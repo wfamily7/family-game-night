@@ -1,1 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Family Game Night: Fake It</title>
+<style>
+  :root { --bg:#10131a; --card:#1c2230; --text:#fff; --accent:#ffd84d; --btn:#2b3550; --muted:#b6c2dc; --ok:#1f7a3d; --bad:#8a2c2c; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans SC",sans-serif; font-size:20px; }
+  main { max-width:760px; margin:0 auto; padding:12px; }
+  h1 { font-size:26px; margin:6px 0 10px; }
+  h2 { font-size:18px; color:var(--muted); margin:12px 0 6px; font-weight:600; }
+  .box { background:var(--card); border-radius:16px; padding:12px 14px; margin:10px 0; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
+  .row button { flex:1 1 22%; }
+  button { font:inherit; font-weight:700; color:var(--text); background:var(--btn); border:3px solid transparent; border-radius:14px; padding:12px 14px; min-height:56px; }
+  button.on { background:var(--accent); color:#000; }
+  button.big { width:100%; font-size:26px; min-height:72px; background:var(--ok); }
+  button:focus-visible { outline:4px solid #fff; }
+  button:disabled { opacity:.5; }
+  input, textarea { font:inherit; font-size:24px; width:100%; padding:12px; border-radius:12px; border:2px solid #3a4560; background:#0b0e14; color:#fff; margin-bottom:10px; }
+  #code { text-transform:uppercase; letter-spacing:6px; text-align:center; font-weight:800; }
+  .roomcode { font-size:22px; text-align:center; }
+  .roomcode b { display:block; font-size:56px; letter-spacing:10px; color:var(--accent); }
+  .q { font-size:30px; font-weight:800; line-height:1.3; text-align:center; }
+  .qnum { color:var(--muted); font-size:18px; text-align:center; margin-bottom:6px; }
+  .prompt { font-size:22px; font-weight:700; text-align:center; margin:8px 0; color:var(--accent); }
+  .msg { font-size:22px; font-weight:700; text-align:center; min-height:1.2em; }
+  .stats { font-size:18px; color:var(--muted); text-align:center; }
+  .opts button { display:block; width:100%; text-align:left; font-size:24px; margin:6px 0; }
+  .ans { background:#0b0e14; border-radius:12px; padding:10px 12px; margin:6px 0; border:3px solid #3a4560; }
+  .ans.real { border-color:var(--ok); background:#12301d; }
+  .ans .t { font-size:24px; font-weight:800; }
+  .ans .who { font-size:17px; color:var(--muted); margin-top:4px; }
+  .pl { display:flex; justify-content:space-between; font-size:24px; padding:6px 8px; border-bottom:1px solid #2b3550; }
+  .pl:last-child { border-bottom:0; }
+  .pl b { color:var(--accent); }
+  .chips span { display:inline-block; background:#2b3550; border-radius:999px; padding:4px 12px; margin:3px; font-size:18px; }
+  .chips span.done { background:var(--ok); }
+  .src { font-size:15px; color:var(--muted); text-align:center; margin-top:8px; word-break:break-all; }
+  .src a { color:var(--muted); }
+  .how { background:var(--card); border-radius:16px; padding:10px 14px; font-size:18px; color:#cfd8ea; line-height:1.45; }
+  .how ol { margin:6px 0 0; padding-left:22px; }
+  .hide { display:none; }
+  small { color:var(--muted); display:block; text-align:center; margin-top:14px; font-size:15px; }
+</style>
+</head>
+<body>
+<main>
+  <p><a href="../" style="color:#ffd84d;font-size:22px;font-weight:700">← All games</a></p>
+  <h1>Fake It</h1>
 
+  <div id="start">
+    <div class="row"><button class="big" id="asHost">Host the board</button></div>
+    <div class="row"><button class="big" id="asPlayer" style="background:var(--btn)">Join a game</button></div>
+  </div>
+
+  <!-- host settings -->
+  <div id="hostSetup" class="box hide">
+    <h2>Number of questions</h2>
+    <div class="row" id="rounds"></div>
+    <h2>Does the host phone also play?</h2>
+    <div class="row" id="hostPlays"></div>
+    <button class="big" id="create">Create room</button>
+  </div>
+
+  <!-- host board -->
+  <div id="hostView" class="hide">
+    <div class="box roomcode">Room code <b id="roomCode">----</b><span id="netStatus" class="stats"></span></div>
+    <div class="box">
+      <div class="qnum" id="hQnum"></div>
+      <div class="q" id="hQ"></div>
+      <div class="prompt" id="hPrompt"></div>
+      <div class="chips" id="hChips"></div>
+      <div id="hOpts"></div>
+      <div class="src" id="hSrc"></div>
+    </div>
+    <div class="box hide" id="hostPlay"></div>
+    <div class="row"><button class="big" id="hNext">Start game</button></div>
+    <div class="box"><h2>Scores</h2><div id="hScores"></div></div>
+    <div class="row"><button id="hNew">New game</button></div>
+  </div>
+
+  <!-- player join -->
+  <div id="joinForm" class="box hide">
+    <h2>Room code</h2>
+    <input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="ABCD">
+    <h2>Your name</h2>
+    <input id="pname" maxlength="20" autocomplete="off" placeholder="Name">
+    <button class="big" id="join">Join</button>
+    <div id="joinStatus" class="stats"></div>
+  </div>
+
+  <!-- player screen -->
+  <div id="playerView" class="hide">
+    <div class="box">
+      <div class="qnum" id="pQnum"></div>
+      <div class="q" id="pQ"></div>
+    </div>
+    <div class="box" id="pPlay"></div>
+    <div class="box"><h2>Scores</h2><div id="pScores"></div><div class="stats" id="pStatus"></div></div>
+  </div>
+
+  <div class="how">
+    <b>How to play</b>
+    <ol>
+      <li>One device is the board. It taps <b>Host the board</b>. Everyone else taps <b>Join a game</b> and types the room code.</li>
+      <li>A strange but true fact appears with a blank. On your phone, write a <b>fake answer</b> that sounds real.</li>
+      <li>All the fakes and the real answer are mixed together. Vote for the one you think is <b>real</b>.</li>
+      <li>Points: <b>2</b> for finding the real answer, <b>1</b> for each person your fake fools.</li>
+    </ol>
+    Answers can be in English or Chinese. Every real answer has a source you can check.
+  </div>
+  <small>Phones connect over the internet through PeerJS. Only game data is sent.</small>
+</main>
+
+<script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
+<script src="questions.js"></script>
+<script>
+const PREFIX = "familygamenight-fake-";
+const $ = id => document.getElementById(id);
+const show = (id, on) => $(id).classList.toggle("hide", !on);
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function group(id, items, value, onPick) {
+  const box = $(id); box.innerHTML = "";
+  items.forEach(([v, label]) => {
+    const b = document.createElement("button");
+    b.textContent = label; b.className = String(v) === String(value) ? "on" : "";
+    b.onclick = () => onPick(v);
+    box.appendChild(b);
+  });
+}
+// Text matching: ignore case, spaces, punctuation and "the/a/an"; allow one typo in longer words.
+function norm(s) { return String(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").replace(/\b(the|a|an)\b/g, " ").replace(/\s+/g, "").trim(); }
+function dist(a, b) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
+    d[i][j] = Math.min(d[i-1][j] + 1, d[i][j-1] + 1, d[i-1][j-1] + (a[i-1] === b[j-1] ? 0 : 1));
+  return d[a.length][b.length];
+}
+function same(x, y) { const a = norm(x), b = norm(y); return a === b || (a.length > 4 && b.length > 4 && dist(a, b) <= 1); }
+function isReal(text, q) { return [q.a, ...(q.alt || [])].some(r => same(text, r)); }
+function host(url) { try { return new URL(url).hostname.replace(/^www\./, ""); } catch (e) { return ""; } }
+function scoreList(box, scores) {
+  box.innerHTML = "";
+  Object.entries(scores).sort((a, b) => b[1] - a[1]).forEach(([n, s]) => {
+    const d = document.createElement("div"); d.className = "pl";
+    const a = document.createElement("span"); a.textContent = n;
+    const b = document.createElement("b"); b.textContent = s;
+    d.append(a, b); box.appendChild(d);
+  });
+  if (!Object.keys(scores).length) box.textContent = "No players yet.";
+}
+// Shows the answers after voting: who wrote each one and who picked it.
+function revealList(box, rv) {
+  box.innerHTML = "";
+  rv.forEach(o => {
+    const d = document.createElement("div"); d.className = "ans" + (o.real ? " real" : "");
+    const t = document.createElement("div"); t.className = "t"; t.textContent = (o.real ? "✓ REAL: " : "") + o.text;
+    const w = document.createElement("div"); w.className = "who";
+    w.textContent = (o.real ? "The truth" : "Fake by " + o.authors.join(", ")) + " · Picked by: " + (o.pickers.length ? o.pickers.join(", ") : "nobody");
+    d.append(t, w); box.appendChild(d);
+  });
+}
+
+/* =========================== HOST =========================== */
+let hs = null, peer = null;
+const conns = {};
+const HOSTNAME = "Host";
+function hSave() { localStorage.setItem("fakeit-host", JSON.stringify(hs)); }
+function hLoad() { try { return JSON.parse(localStorage.getItem("fakeit-host")); } catch (e) { return null; } }
+function newCode() { let s = ""; const L = "ABCDEFGHJKLMNPQRSTUVWXYZ"; for (let i = 0; i < 4; i++) s += L[Math.floor(Math.random() * L.length)]; return s; }
+const curQ = () => QUESTIONS[hs.order[hs.qi]];
+
+function hostSetup() {
+  const old = hLoad() || {};
+  const set = { rounds: old.rounds || 8, hostPlays: old.hostPlays !== false };
+  const draw = () => {
+    group("rounds", [[5,"5"],[8,"8"],[10,"10"],[15,"15"]], set.rounds, v => { set.rounds = v; draw(); });
+    group("hostPlays", [[true,"Yes"],[false,"No, board only"]], set.hostPlays, v => { set.hostPlays = v; draw(); });
+  };
+  draw();
+  $("create").onclick = () => {
+    const used = new Set((old.seen || []));
+    let fresh = [...QUESTIONS.keys()].filter(i => !used.has(i));
+    if (fresh.length < set.rounds) { fresh = [...QUESTIONS.keys()]; used.clear(); }
+    hs = { code: newCode(), rounds: set.rounds, hostPlays: set.hostPlays, players: set.hostPlays ? [HOSTNAME] : [],
+           scores: {}, order: shuffle(fresh).slice(0, set.rounds), qi: 0, phase: "lobby",
+           fakes: {}, votes: {}, options: [], gained: {}, seen: [...used] };
+    if (set.hostPlays) hs.scores[HOSTNAME] = 0;
+    hSave(); openRoom();
+  };
+  show("start", false); show("hostSetup", true);
+}
+function openRoom() {
+  show("start", false); show("hostSetup", false); show("hostView", true);
+  $("roomCode").textContent = hs.code;
+  $("netStatus").textContent = "Connecting…";
+  if (peer) peer.destroy();
+  peer = new Peer(PREFIX + hs.code);
+  peer.on("open", () => { $("netStatus").textContent = "Ready. Players can join now."; });
+  peer.on("error", err => {
+    $("netStatus").textContent = err.type === "unavailable-id" ? "That room code is busy. Wait a few seconds, then reload." : "Connection problem (" + err.type + "). Check the internet, then reload.";
+  });
+  peer.on("disconnected", () => { $("netStatus").textContent = "Reconnecting…"; peer.reconnect(); });
+  peer.on("connection", conn => {
+    conn.on("data", d => {
+      if (!d) return;
+      if (d.t === "join") {
+        let name = String(d.name || "Player").trim().slice(0, 20) || "Player";
+        if (name === HOSTNAME && hs.hostPlays) name = "Host 2";
+        conn.pname = name; conns[name] = conn;
+        if (!hs.players.includes(name)) { hs.players.push(name); hs.scores[name] = 0; }
+      } else if (d.t === "fake") submitFake(conn.pname, d.text);
+      else if (d.t === "vote") submitVote(conn.pname, d.opt);
+      hSave(); hRender(); sendAll();
+    });
+    conn.on("close", () => { if (conns[conn.pname] === conn) delete conns[conn.pname]; hRender(); });
+  });
+  hRender();
+}
+// What a player is told. Fakes and votes of others stay secret until the reveal.
+function stateFor(name) {
+  const q = hs.phase === "lobby" ? null : curQ();
+  const st = { t: "state", phase: hs.phase, you: name, scores: hs.scores, qnum: hs.qi + 1, total: hs.order.length,
+               q: q ? q.q : "", wrote: name in hs.fakes, voted: name in hs.votes, gained: hs.gained[name] || 0 };
+  if (hs.phase === "vote") st.options = hs.options.map(o => ({ id: o.id, text: o.text, mine: o.authors.includes(name) }));
+  if (hs.phase === "reveal" || hs.phase === "over") { st.reveal = revealData(); st.src = q ? q.src : ""; }
+  return st;
+}
+function sendAll() { Object.entries(conns).forEach(([n, c]) => { try { if (c.open) c.send(stateFor(n)); } catch (e) {} }); }
+
+function submitFake(name, text) {
+  if (hs.phase !== "write" || !name) return;
+  text = String(text || "").trim().slice(0, 60);
+  if (!text) return;
+  if (isReal(text, curQ())) { tell(name, "That's actually the real answer! Write a fake one."); return; }
+  hs.fakes[name] = text;
+  if (hs.players.every(p => p in hs.fakes)) toVote();
+}
+function submitVote(name, opt) {
+  if (hs.phase !== "vote" || !name) return;
+  const o = hs.options.find(x => x.id === opt);
+  if (!o || o.authors.includes(name)) return;
+  hs.votes[name] = opt;
+  if (hs.players.every(p => p in hs.votes || !canVote(p))) toReveal();
+}
+function canVote(p) { return hs.options.some(o => !o.authors.includes(p)); }
+function tell(name, text) {
+  if (name === HOSTNAME && hs.hostPlays) { hs.hostNote = text; return; }
+  const c = conns[name]; if (c && c.open) c.send({ t: "note", text });
+}
+function toWrite() { hs.phase = "write"; hs.fakes = {}; hs.votes = {}; hs.options = []; hs.gained = {}; }
+function toVote() {
+  const q = curQ(), opts = [];
+  Object.entries(hs.fakes).forEach(([n, f]) => {
+    const o = opts.find(x => !x.real && same(x.text, f));
+    if (o) o.authors.push(n); else opts.push({ text: f, authors: [n], real: false });
+  });
+  opts.push({ text: q.a, authors: [], real: true });
+  shuffle(opts).forEach((o, i) => o.id = i + 1);
+  hs.options = opts; hs.phase = "vote";
+}
+function toReveal() {
+  hs.gained = {};
+  hs.players.forEach(p => hs.gained[p] = 0);
+  Object.entries(hs.votes).forEach(([voter, id]) => {
+    const o = hs.options.find(x => x.id === id);
+    if (!o) return;
+    if (o.real) hs.gained[voter] += 2;
+    else o.authors.forEach(a => { if (a in hs.gained) hs.gained[a] += 1; });
+  });
+  Object.entries(hs.gained).forEach(([p, g]) => hs.scores[p] = (hs.scores[p] || 0) + g);
+  hs.seen.push(hs.order[hs.qi]);
+  hs.phase = hs.qi + 1 >= hs.order.length ? "over" : "reveal";
+}
+function revealData() {
+  return hs.options.map(o => ({ text: o.text, real: o.real, authors: o.authors,
+    pickers: Object.entries(hs.votes).filter(([, id]) => id === o.id).map(([n]) => n) }))
+    .sort((a, b) => (a.real ? 1 : 0) - (b.real ? 1 : 0));
+}
+// The big button on the board moves the game forward.
+$("hNext").onclick = () => {
+  if (hs.phase === "lobby") { if (!hs.players.length) return; toWrite(); }
+  else if (hs.phase === "write") { if (!Object.keys(hs.fakes).length) return; toVote(); }
+  else if (hs.phase === "vote") toReveal();
+  else if (hs.phase === "reveal") { hs.qi++; toWrite(); }
+  else if (hs.phase === "over") return;
+  hSave(); hRender(); sendAll();
+};
+$("hNew").onclick = () => {
+  if (!confirm("Start a new game? Players stay in the room. Scores go back to 0.")) return;
+  const used = new Set(hs.seen);
+  let fresh = [...QUESTIONS.keys()].filter(i => !used.has(i));
+  if (fresh.length < hs.rounds) { fresh = [...QUESTIONS.keys()]; hs.seen = []; }
+  hs.order = shuffle(fresh).slice(0, hs.rounds); hs.qi = 0; hs.phase = "lobby";
+  hs.players.forEach(p => hs.scores[p] = 0); toWrite(); hs.phase = "lobby";
+  hSave(); hRender(); sendAll();
+};
+function hRender() {
+  const q = hs.phase === "lobby" ? null : curQ();
+  $("hQnum").textContent = q ? "Question " + (hs.qi + 1) + " of " + hs.order.length : "";
+  $("hQ").textContent = q ? q.q : "Waiting for players to join…";
+  const chips = $("hChips"); chips.innerHTML = "";
+  hs.players.forEach(p => {
+    const s = document.createElement("span");
+    const online = p === HOSTNAME && hs.hostPlays ? true : !!(conns[p] && conns[p].open);
+    const done = hs.phase === "write" ? p in hs.fakes : hs.phase === "vote" ? (p in hs.votes || !canVote(p)) : false;
+    s.textContent = (online ? "" : "⚠ ") + p + (done ? " ✓" : "");
+    if (done) s.className = "done";
+    chips.appendChild(s);
+  });
+  const prompts = {
+    lobby: hs.players.length ? "When everyone has joined, tap Start game." : "Players join with the room code above.",
+    write: "Everyone: write a fake answer on your phone.",
+    vote: "Everyone: vote for the answer you think is real.",
+    reveal: "Here's what happened!",
+    over: "Game over! Final scores are below."
+  };
+  $("hPrompt").textContent = prompts[hs.phase];
+  const opts = $("hOpts"); opts.innerHTML = "";
+  if (hs.phase === "vote") hs.options.forEach(o => { const d = document.createElement("div"); d.className = "ans"; d.innerHTML = "<div class='t'></div>"; d.firstChild.textContent = o.id + ". " + o.text; opts.appendChild(d); });
+  if (hs.phase === "reveal" || hs.phase === "over") revealList(opts, revealData());
+  $("hSrc").innerHTML = "";
+  if (q && (hs.phase === "reveal" || hs.phase === "over")) { const a = document.createElement("a"); a.href = q.src; a.target = "_blank"; a.rel = "noopener"; a.textContent = "Source: " + host(q.src); $("hSrc").appendChild(a); }
+  const label = { lobby: "Start game", write: "Everyone's done writing", vote: "Show the answers", reveal: "Next question", over: "Game over" }[hs.phase];
+  $("hNext").textContent = label; $("hNext").disabled = hs.phase === "over";
+  scoreList($("hScores"), hs.scores);
+  hostPlayRender();
+}
+// If the host phone also plays, it gets its own write and vote boxes on the board.
+function hostPlayRender() {
+  const box = $("hostPlay");
+  const on = hs.hostPlays && (hs.phase === "write" || hs.phase === "vote");
+  show("hostPlay", on);
+  if (!on) return;
+  box.innerHTML = "";
+  if (hs.phase === "write") {
+    if (HOSTNAME in hs.fakes) { box.textContent = "Host: your fake answer is in. Waiting for the others…"; return; }
+    box.innerHTML = "<h2>Host, your fake answer (hide the screen!)</h2><input id='hFake' maxlength='60' autocomplete='off'><button class='big' id='hFakeBtn'>Send my fake</button><div class='msg' id='hostMsg'></div>";
+    $("hostMsg").textContent = hs.hostNote || "";
+    $("hFakeBtn").onclick = () => { hs.hostNote = ""; submitFake(HOSTNAME, $("hFake").value); hSave(); hRender(); sendAll(); };
+  } else {
+    if (HOSTNAME in hs.votes) { box.textContent = "Host: your vote is in."; return; }
+    box.innerHTML = "<h2>Host, your vote</h2><div class='opts' id='hVote'></div>";
+    hs.options.filter(o => !o.authors.includes(HOSTNAME)).forEach(o => {
+      const b = document.createElement("button"); b.textContent = o.text;
+      b.onclick = () => { submitVote(HOSTNAME, o.id); hSave(); hRender(); sendAll(); };
+      $("hVote").appendChild(b);
+    });
+  }
+}
+
+/* =========================== PLAYER =========================== */
+let ppeer = null, pconn = null, pst = null, pNote = "";
+function playerJoin() {
+  show("start", false); show("joinForm", true);
+  const s = JSON.parse(localStorage.getItem("fakeit-player") || "{}");
+  $("code").value = s.code || ""; $("pname").value = s.name || "";
+}
+function joinGame() {
+  const code = $("code").value.trim().toUpperCase(), name = $("pname").value.trim();
+  if (code.length !== 4 || !name) { $("joinStatus").textContent = "Type the 4-letter code and your name."; return; }
+  localStorage.setItem("fakeit-player", JSON.stringify({ code, name }));
+  $("joinStatus").textContent = "Connecting…";
+  if (ppeer) ppeer.destroy();
+  ppeer = new Peer();
+  ppeer.on("open", () => {
+    pconn = ppeer.connect(PREFIX + code, { reliable: true });
+    pconn.on("open", () => pconn.send({ t: "join", name }));
+    pconn.on("data", d => {
+      if (!d) return;
+      if (d.t === "state") { pst = d; pRender(); }
+      if (d.t === "note") { pNote = d.text; const m = $("pMsg"); if (m) m.textContent = d.text; }
+    });
+    pconn.on("close", () => { $("pStatus").textContent = "Disconnected. Reload the page and join again with the same name."; });
+  });
+  ppeer.on("error", err => {
+    $("joinStatus").textContent = err.type === "peer-unavailable" ? "No room with that code. Check the code on the board." : "Connection problem (" + err.type + "). Try again.";
+    show("joinForm", true); show("playerView", false);
+  });
+}
+function pRender() {
+  const st = pst;
+  show("joinForm", false); show("playerView", true);
+  $("pQnum").textContent = st.phase === "lobby" ? "" : "Question " + st.qnum + " of " + st.total;
+  $("pQ").textContent = st.phase === "lobby" ? "You're in! Waiting for the host to start…" : st.q;
+  const box = $("pPlay"); box.innerHTML = "";
+  if (st.phase === "lobby") box.textContent = "Get ready to bluff.";
+  else if (st.phase === "write") {
+    if (st.wrote) box.textContent = "Your fake answer is in. Waiting for the others…";
+    else {
+      box.innerHTML = "<h2>Write a fake answer that sounds real</h2><input id='pFake' maxlength='60' autocomplete='off'><button class='big' id='pSend'>Send</button><div class='msg' id='pMsg'></div>";
+      $("pMsg").textContent = pNote;
+      $("pSend").onclick = () => { const v = $("pFake").value.trim(); pNote = ""; $("pMsg").textContent = ""; if (v) pconn.send({ t: "fake", text: v }); };
+      $("pFake").onkeydown = e => { if (e.key === "Enter") $("pSend").click(); };
+    }
+  } else if (st.phase === "vote") {
+    pNote = "";
+    if (st.voted) box.textContent = "Your vote is in. Waiting for the others…";
+    else {
+      box.innerHTML = "<h2>Which one is real?</h2><div class='opts' id='pOpts'></div>";
+      st.options.filter(o => !o.mine).forEach(o => {
+        const b = document.createElement("button"); b.textContent = o.text;
+        b.onclick = () => pconn.send({ t: "vote", opt: o.id });
+        $("pOpts").appendChild(b);
+      });
+    }
+  } else {
+    const g = document.createElement("div"); g.className = "msg";
+    g.textContent = st.phase === "over" ? "Game over! You got " + st.gained + " this round." : "You got " + st.gained + " point" + (st.gained === 1 ? "" : "s") + " this round.";
+    box.appendChild(g);
+    const list = document.createElement("div"); revealList(list, st.reveal); box.appendChild(list);
+    if (st.src) { const s = document.createElement("div"); s.className = "src"; s.textContent = "Source: " + host(st.src); box.appendChild(s); }
+  }
+  scoreList($("pScores"), st.scores);
+  $("pStatus").textContent = "You are " + st.you + ".";
+}
+$("join").onclick = joinGame;
+
+/* =========================== START =========================== */
+$("asHost").onclick = () => {
+  const old = hLoad();
+  if (old && old.code && old.phase && old.phase !== "over" && confirm("Go back to your last room (" + old.code + ")? Tap Cancel to make a new room.")) { hs = old; openRoom(); }
+  else hostSetup();
+};
+$("asPlayer").onclick = playerJoin;
+if (typeof Peer === "undefined") $("start").insertAdjacentHTML("beforeend", "<p class='stats'>Could not load the connection tool. Check the internet and reload.</p>");
+</script>
+</body>
+</html>
