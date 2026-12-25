@@ -1,0 +1,211 @@
+/* Family Game Night: shared look for every game.
+   Style: dark "game night" background, one bright color per game, heavy rounded titles,
+   chunky buttons that press down. Each game links this file AFTER its own <style>. */
+@import url("https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@600;700;800;900&display=swap");
+
+:root {
+  --bg: #0c0f1c;
+  --card: #171c31;
+  --card-hi: #1f2541;
+  --btn: #262d4d;
+  --text: #f5f7ff;
+  --muted: #aab4d8;
+  --accent: #ffd84d;          /* yellow: highlights and Chinese text */
+  --ok: #22b35a;
+  --line: rgba(255, 255, 255, .08);
+  --game: #b9a6ff;            /* each game sets its own bright color below */
+  --on-game: #12142a;         /* dark text on the bright game color */
+  --press: 0 5px 0 rgba(0, 0, 0, .35);
+}
+
+/* One bright color per game, used for the title banner, main buttons and selected choices */
+body[data-game="charades"]       { --game: #ff8a65; }
+body[data-game="heads-up"]       { --game: #64b5ff; }
+body[data-game="pictionary"]     { --game: #6ee7a0; }
+body[data-game="just-one"]       { --game: #5ee0f0; }
+body[data-game="mind-match"]     { --game: #ff9ccf; }
+body[data-game="cross-clues"]    { --game: #c9a2ff; }
+body[data-game="fake-it"]        { --game: #b5e86b; }
+body[data-game="family-feud"]    { --game: #ffd84d; }
+body[data-game="wavelength"]     { --game: #7fe3d6; }
+body[data-game="herd-mentality"] { --game: #ff8fc8; }
+body[data-game="three-rounds"]   { --game: #f2c79b; }
+body[data-game="trivia"]         { --game: #ffc061; }
+body[data-game="undercover"]     { --game: #9fe870; }
+body[data-game="name-snap"]      { --game: #ff9e6b; }
+body[data-game="memory"]         { --game: #9fd3ff; }
+body[data-game="picture-tales"]  { --game: #ffb3a7; }
+body[data-game="dont-say-it"]    { --game: #ff8a80; }
+
+html { background: var(--bg); }
+body {
+  background:
+    radial-gradient(640px 400px at 100% -120px, color-mix(in srgb, var(--game) 30%, transparent), transparent 70%),
+    radial-gradient(520px 380px at -20% 30%, rgba(90, 110, 255, .16), transparent 70%),
+    var(--bg);
+  background-attachment: fixed;
+  color: var(--text);
+  font-family: Nunito, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans SC", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Title banner: big rounded title on the game's own color */
+main > h1 {
+  font-family: Fredoka, Nunito, "Noto Sans SC", sans-serif;
+  font-weight: 700;
+  font-size: 34px;
+  letter-spacing: .3px;
+  color: var(--on-game);
+  background: linear-gradient(135deg, var(--game), color-mix(in srgb, var(--game) 70%, #ffffff));
+  border-radius: 24px;
+  padding: 16px 20px;
+  margin: 6px 0 14px;
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--game) 35%, transparent);
+}
+h1, h2 { font-family: Fredoka, Nunito, "Noto Sans SC", sans-serif; }
+h2 { font-weight: 600; color: var(--muted); letter-spacing: .2px; }
+
+/* "All games" link as a small pill */
+main > p:first-child a {
+  display: inline-block;
+  font-size: 18px !important;
+  font-weight: 800;
+  color: var(--text) !important;
+  text-decoration: none;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 8px 16px;
+}
+a { color: var(--accent); }
+
+/* Chunky buttons that press down */
+button {
+  font-family: inherit;
+  font-weight: 800;
+  border-radius: 18px;
+  border: 0;
+  background: var(--btn);
+  color: var(--text);
+  box-shadow: var(--press);
+  transition: transform .08s ease, box-shadow .08s ease, filter .15s ease;
+}
+button:hover { filter: brightness(1.1); }
+button:active { transform: translateY(4px); box-shadow: 0 1px 0 rgba(0, 0, 0, .35); }
+button:focus-visible { outline: 4px solid #fff; outline-offset: 2px; }
+button:disabled { opacity: .5; }
+
+/* Main action and selected choices use the game color with dark text */
+button.on, button.big, #go {
+  background: var(--game);
+  color: var(--on-game);
+  box-shadow: 0 5px 0 color-mix(in srgb, var(--game) 55%, #000);
+}
+
+/* Panels: soft and roomy, no harsh borders */
+details, .box, .how {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .25);
+}
+summary { font-family: Fredoka, Nunito, sans-serif; font-weight: 600; }
+details.how > summary { font-size: 20px; color: var(--text); cursor: pointer; padding: 4px 0; }
+details.how[open] > summary { margin-bottom: 6px; }
+
+/* Text boxes */
+input, textarea {
+  font-family: inherit;
+  border-radius: 16px;
+  border: 2px solid var(--line);
+  background: #0e1224;
+  color: var(--text);
+}
+input:focus, textarea:focus { outline: none; border-color: var(--game); box-shadow: 0 0 0 4px color-mix(in srgb, var(--game) 30%, transparent); }
+
+small { color: var(--muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  button { transition: none; }
+  button:active { transform: none; }
+}
+
+/* Homepage game names use the title font */
+.games .name { font-family: Fredoka, Nunito, sans-serif; font-weight: 700; }
+
+
+/* ---------- Bigger screens: desktop and TV ---------- */
+a:focus-visible, summary:focus-visible, input:focus-visible { outline: 5px solid var(--accent); outline-offset: 3px; }
+button:focus-visible { outline: 5px solid var(--accent); outline-offset: 3px; }
+@media (min-width: 900px) {
+  main { zoom: 1.2; }
+  body:not([data-game]) main { max-width: 1100px !important; zoom: 1; }
+  body:not([data-game]) .games { grid-template-columns: repeat(2, 1fr); }
+}
+@media (min-width: 1400px) {
+  main { zoom: 1.4; }
+  body:not([data-game]) main { max-width: 1400px !important; zoom: 1.15; }
+  body:not([data-game]) .games { grid-template-columns: repeat(3, 1fr); }
+}
+/* Device: phone, desktop or tv (set by tv.js). */
+html[data-device="desktop"] .phoneonly, html[data-device="tv"] .phoneonly { display: none !important; }
+html[data-device="phone"] .notphone { display: none !important; }
+/* "Playing on" line at the bottom of every page. */
+#deviceLine { margin: 28px 0 8px; text-align: center; color: var(--muted, #9aa3c7); font-size: 18px; }
+#deviceLine button { display: inline-block; width: auto; min-height: 0; margin: 0 0 0 8px; padding: 6px 16px; font-size: 18px; box-shadow: none; }
+/* Laptop and TV: QR code card for games that are best on a phone. */
+#phoneCard { margin: 16px 0; padding: 20px; border-radius: 22px; background: var(--card, #1a1f3a); text-align: center; }
+#phoneCard h2 { margin: 0 0 6px; font-size: 30px; }
+#phoneCard p { margin: 6px 0; font-size: 20px; }
+#phoneCard #qr { width: 240px; max-width: 70%; margin: 12px auto; background: #fff; border-radius: 14px; padding: 8px; }
+#phoneCard #qr svg { display: block; width: 100%; height: auto; }
+#phoneCard .url { word-break: break-all; opacity: .8; font-size: 16px; }
+/* Laptop and TV: secret word hidden until Show word. */
+.peek-hidden > :not(.peek-keep) { display: none !important; }
+.peekBtn { display: block; width: 100%; margin: 10px 0; font-size: 30px; padding: 22px 16px; }
+.peekBtn small { display: block; font-size: 18px; font-weight: 600; opacity: .85; margin-top: 4px; }
+html[data-device="phone"] .peekBtn { display: none; }
+
+/* Room games: "Scan to join" QR code under the room code. */
+.joinqr { margin: 12px auto 0; text-align: center; }
+.joinqr .qrbox { width: 170px; margin: 0 auto; background: #fff; border-radius: 12px; padding: 6px; }
+.joinqr .qrbox svg { display: block; width: 100%; height: auto; }
+.joinqr .qrtext { font-size: 18px; margin-top: 6px; color: var(--muted, #aab4d8); }
+html[data-device="tv"] .joinqr .qrbox, html[data-device="desktop"] .joinqr .qrbox { width: 230px; }
+/* Charades and Pictionary: the word stays hidden until Start. */
+#card #waitMsg { display: none; }
+#card.waiting > :not(#waitMsg) { display: none !important; }
+#card.waiting #waitMsg { display: block; font-size: 26px; padding: 34px 10px; text-align: center; }
+
+/* Notes under buttons: big enough to read. */
+small, .stats { font-size: 18px; }
+/* Space between How to play and the main buttons. */
+details.how { margin-top: 12px; margin-bottom: 12px; }
+/* Charades and Pictionary: Start is the main button. */
+button#start { background: var(--game); color: var(--on-game); box-shadow: 0 5px 0 color-mix(in srgb, var(--game) 55%, #000); }
+/* Same size for every Game settings heading. */
+#settings > summary { font-size: 22px; }
+
+/* 'Welcome back' note after a new game starts on its own. */
+#freshNote { position: fixed; left: 50%; top: 14px; transform: translateX(-50%); z-index: 50; width: min(92vw, 560px); padding: 14px 18px; border-radius: 18px; background: #ffd84d; color: #10131a; font-size: 20px; font-weight: 800; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+
+/* Answers shown after a round ends are turned off for tapping, but must stay easy to read.
+   Buttons that are truly off (like Undo with nothing to undo) still fade. */
+.ans:disabled:not(.dim), .pick:disabled { opacity: 1; cursor: default; }
+
+/* ---------- Laptop and TV: more room for the game itself ---------- */
+/* Slimmer title, and How to play and Game settings side by side while closed. Opening one makes it full width. */
+html:not([data-device="phone"]) body[data-game] main > p:first-child { margin: 0 0 6px; }
+html:not([data-device="phone"]) body[data-game] main > h1 { font-size: 28px; padding: 8px 18px; margin: 2px 0 10px; }
+@media (min-width: 900px) {
+  html:not([data-device="phone"]) body[data-game] main > details:not([open]) { display: inline-block; width: calc(50% - 12px); vertical-align: top; margin: 0 6px 10px 0; }
+}
+/* Room games: QR code beside its text, smaller. The "Hide QR code" button frees the space once everyone has joined. */
+html:not([data-device="phone"]) .joinqr { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; }
+html:not([data-device="phone"]) .joinqr .qrbox { width: 150px !important; margin: 0; }
+html:not([data-device="phone"]) .joinqr .qrtext { margin: 0; max-width: 260px; text-align: left; }
+.joinqr .qrToggle { width: auto; min-height: 0; padding: 8px 16px; font-size: 18px; box-shadow: none; }
+.joinqr.qr-off .qrbox, .joinqr.qr-off .qrtext { display: none; }
+html[data-device="phone"] .joinqr .qrToggle { display: none; }
+/* TV: small notes, labels and pinyin are hard to read from across the room. */
+html[data-device="tv"] main :is(.how, h2, small, #cat, #sub, .stats, .qnum, .hint, .topic, .chip, .chips span, .steps span, .ans .py, .labels .py) { font-size: 22px; }

@@ -9,6 +9,12 @@
   * { box-sizing:border-box; }
   body { margin:0; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans SC",sans-serif; font-size:20px; text-align:center; }
   main { max-width:640px; margin:0 auto; padding:12px; }
+  main > p:first-child { text-align:left; margin:8px 0; }
+  details { text-align:left; padding:16px 18px; margin:12px 0; }
+  details > summary { font-size:22px; cursor:pointer; }
+  details p { font-size:20px; line-height:1.4; }
+  details .row { display:flex; flex-direction:column; gap:10px; margin-top:10px; }
+  details .row button { font-size:22px; min-height:60px; width:100%; }
   .top { display:flex; justify-content:space-between; align-items:center; gap:8px; }
   .home { color:var(--accent); font-size:22px; font-weight:700; }
   h1 { font-size:26px; margin:6px 0 10px; text-align:left; }
@@ -18,7 +24,61 @@
   .slot { background:#1d4fd8; border:3px solid var(--accent); border-radius:14px; padding:14px 16px; min-height:64px;
           font-size:26px; font-weight:700; display:flex; justify-content:space-between; align-items:center; text-align:left; }
   .slot.hidden { justify-content:center; color:var(--accent); }
-  .slot.peek { color:#b9c8ee; font-style:italic; }
+  .slot.peek { color:#b9c8ee; font-style:italic; width:100%; margin:0; cursor:pointer; }
+  @media (max-width:500px) { .slot { min-height:50px; padding:8px 14px; font-size:22px; } #question { font-size:24px; } }   /* less scrolling on phones */
+  /* Laptop and TV: two columns of answers (1-4 left, 5-8 right) and tighter spacing so everything fits on one screen */
+  html:not([data-device="phone"]) main { max-width:1000px; padding:6px 12px; }
+  html:not([data-device="phone"]) #board { grid-template-columns:1fr 1fr; grid-template-rows:repeat(4,auto); grid-auto-flow:column; gap:6px; margin:4px 0; }
+  html:not([data-device="phone"]) .slot { min-height:46px; padding:4px 14px; font-size:24px; border-width:2px; border-radius:12px; margin:0; }
+  html:not([data-device="phone"]) .slot.hidden { font-size:28px; }
+  html:not([data-device="phone"]) button.slot.hidden { color:var(--accent); cursor:pointer; }
+  html:not([data-device="phone"]) button.slot.hidden:focus-visible { outline:4px solid #fff; background:#2d63f0; }
+  html:not([data-device="phone"]) #question { font-size:26px; min-height:0; padding:8px 12px; border-radius:14px; }
+  html:not([data-device="phone"]) #status { font-size:22px; min-height:1.3em; margin:4px; }
+  html:not([data-device="phone"]) #strikes { font-size:34px; }
+  html:not([data-device="phone"]) #pot { font-size:22px; margin:0; }
+  html:not([data-device="phone"]) .guessrow { margin:4px 0; }
+  html:not([data-device="phone"]) .guessrow input { font-size:22px; padding:8px 12px; }
+  html:not([data-device="phone"]) button { min-height:48px; padding:6px 14px; margin:2px; }
+  html:not([data-device="phone"]) .teams { margin:4px 0; }
+  html:not([data-device="phone"]) .team { padding:4px 8px; }
+  html:not([data-device="phone"]) .score { font-size:36px; }
+  html:not([data-device="phone"]) details { margin:4px 0; padding:6px 14px; }
+  html:not([data-device="phone"]) .guessrow { display:inline-flex; width:46%; margin:2px 0; vertical-align:middle; }
+  html:not([data-device="phone"]) .guessrow[style*="none"] { display:none; }
+  html:not([data-device="phone"]) .team { display:flex; align-items:center; gap:10px; }
+  html:not([data-device="phone"]) .team input { flex:1; min-width:0; padding:4px; }
+  html:not([data-device="phone"]) .score { font-size:34px; min-width:3ch; }
+  html:not([data-device="phone"]) .slot { min-height:42px; }
+  @media (max-height:820px) {   /* laptop screens: squeeze a little more so the scores stay in view */
+    html:not([data-device="phone"]) .guessrow { width:36%; }
+    html:not([data-device="phone"]) .guessrow input { padding:4px 10px; }
+    html:not([data-device="phone"]) .slot { min-height:36px; font-size:22px; }
+    html:not([data-device="phone"]) .slot.hidden { font-size:24px; }
+    html:not([data-device="phone"]) #question { padding:4px 10px; font-size:24px; }
+    html:not([data-device="phone"]) #strikes { font-size:28px; }
+    html:not([data-device="phone"]) .slot { min-height:32px; padding:2px 14px; }
+    html:not([data-device="phone"]) #status { margin:2px; font-size:20px; }
+    html:not([data-device="phone"]) button { min-height:42px; }
+    html:not([data-device="phone"]) .score { font-size:30px; }
+  }
+  html:not([data-device="phone"]) #strikes, html:not([data-device="phone"]) #pot { display:inline-block; vertical-align:middle; margin:0 14px; }
+  /* Guess box and buttons stay at the bottom of the screen, so no scrolling past the board. */
+  #controls { position:sticky; bottom:0; z-index:5; background:var(--bg); padding:6px 0 4px; box-shadow:0 -8px 12px var(--bg); }
+  #controls .btns { display:flex; gap:6px; justify-content:center; flex-wrap:wrap; }
+  #controls .btns button { margin:0; }
+  #controls .guessrow { margin:0 0 6px; }
+  @media (max-width:500px) {   /* keep the bar short so most of the board still shows */
+    #controls .btns { flex-wrap:nowrap; }
+    #controls .btns button { flex:1; min-height:44px; padding:6px 8px; font-size:17px; }
+    #controls .guessrow input { font-size:20px; padding:8px 10px; }
+    #controls .guessrow button { min-height:48px; margin:0; }
+  }
+  #bigx { position:fixed; inset:0; display:none; align-items:center; justify-content:center; pointer-events:none; z-index:20;
+          font-size:45vmin; font-weight:900; color:#ff3b3b; text-shadow:0 0 30px #000, 0 0 8px #000; }
+  #bigx.show { display:flex; animation:xpop .9s ease-out forwards; }
+  @keyframes xpop { 0% { transform:scale(.6); opacity:0; } 15% { transform:scale(1.1); opacity:1; } 70% { opacity:1; } 100% { opacity:0; } }
+  @media (prefers-reduced-motion: reduce) { #bigx.show { animation:none; } }
   #strikes { font-size:48px; color:#ff6b6b; height:1.2em; }
   #pot { font-size:24px; margin:4px; }
   .guessrow { display:flex; gap:8px; margin:8px 0; }
@@ -34,30 +94,55 @@
   .x { background:#c62828; }
   .next { background:#1f7a3d; }
   .small { background:var(--btn); font-size:20px; }
-  .credit { color:var(--muted); display:block; text-align:center; margin-top:14px; font-size:15px; }
+  .credit { color:var(--muted); display:block; text-align:center; margin-top:14px; font-size:18px; }
   .credit a { color:var(--muted); }
 </style>
+<link rel="stylesheet" href="../shared/style.css">
+<script src="../shared/tv.js"></script>
 </head>
-<body>
+<body data-game="family-feud">
 <main>
-<div class="top">
-  <a class="home" href="../">← All games</a>
-  <button class="small" id="hostBtn" onclick="toggleHost()">Host mode: off</button>
-</div>
+<p><a href="../">← All games</a></p>
 <h1>Family Feud</h1>
+
+<details class="how"><summary>How to play</summary><ol style="margin:6px 0 0;padding-left:22px">
+<li><b>Face-off:</b> one player from each team stands up. Read the question. Whoever buzzes in (slaps the table) first answers. Tap their team, then type the answer. The higher answer wins control. A top answer wins right away.</li>
+<li>The team in control guesses one answer at a time. Type it and tap <b>Guess</b>, or tap <b>✗ Wrong</b> if they are stuck. An answer already on the board does not count as wrong.</li>
+<li>After 3 wrong guesses, the other team gets one guess to steal all the round points.</li>
+<li>The first team to the winning score wins. Tapped the wrong thing? Tap <b>↩ Undo</b>.</li></ol></details>
+<details id="settings"><summary>Game settings</summary>
+  <p id="hostHelp">Host mode shows all the answers to the person holding the phone. The host taps an answer when a team says it. Turn it on only if the host is not playing.</p>
+  <div class="row"><button id="hostBtn" onclick="askHost()">Host mode: off</button></div>
+  <div class="row"><button id="sndBtn" onclick="s.sound=!s.sound; save()">Sound: on</button></div>
+  <div class="row"><button id="foBtn" onclick="s.faceoff=!s.faceoff; save()">Face-off: on</button></div>
+  <p>Points to win</p>
+  <div class="row" id="goals" style="flex-direction:row;flex-wrap:wrap"></div>
+  <div class="row"><button id="newgame" onclick="resetGame()">New game (clear scores)</button></div>
+</details>
 <div id="question"></div>
 <div id="status"></div>
+<button class="next" id="nextTop" onclick="nextQuestion()" style="width:100%;display:none">Next question</button>
+<div id="buzz" class="teams" style="display:none">
+  <button class="go" style="flex:1" onclick="buzz(0)" id="buzz0">Team 1 buzzed first</button>
+  <button class="go" style="flex:1" onclick="buzz(1)" id="buzz1">Team 2 buzzed first</button>
+</div>
 <div id="board"></div>
 <div id="strikes"></div>
 <div id="pot">Round points: 0</div>
 
-<div class="guessrow">
+<div id="bigx" aria-hidden="true">✗</div>
+<div id="controls">
+<div class="guessrow" id="guessRow">
   <input id="guess" placeholder="Type your guess" autocomplete="off" autocorrect="off"
          onkeydown="if(event.key==='Enter') submitGuess()">
   <button class="go" onclick="submitGuess()">Guess</button>
 </div>
-<button class="x" id="xBtn" onclick="miss()">✗ Wrong</button>
-<button class="small" onclick="undoStrike()">Undo ✗</button>
+<div class="btns">
+<button class="x" id="xBtn" onclick="remember(); miss()">✗ Wrong</button>
+<button class="small" id="undoBtn" onclick="undo()">↩ Undo</button>
+<button class="small" id="hostQuick" onclick="askHost()">Host mode: off</button>
+</div>
+</div>
 
 <div class="teams">
   <div class="team" id="team0"><input id="name0" value="Team 1" onchange="save()">
@@ -66,13 +151,14 @@
     <div class="score" id="score1">0</div></div>
 </div>
 <button class="next" onclick="nextQuestion()">Next question</button>
-<button class="small" onclick="resetGame()">New game</button>
+
 
 <small class="credit">Questions from <a href="https://github.com/iesl/protoqa-data">ProtoQA</a> (Boratko et al., 2020), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></small>
 </main>
 
 <script src="questions.js"></script>
 <script>
+let peekUntil = 0, peekTimer = null;   // host peek on laptop and TV
 // ---------- Answer matching (allows typos, plurals, extra words) ----------
 const STOP = new Set(["a","an","the","my","your","some","of","to","and","on","in","at","for",
   "with","their","his","her","it","they","you","i","go","get","do","is","are","be"]);
@@ -116,17 +202,18 @@ function fit(g, a) {
   const near = (x, list) => Math.min(...list.map(y => dist(x, y)));
   if (aw.every(w => gw.some(x => close(x, w))))                        // guess holds the answer
     return 300 - aw.reduce((t, w) => t + near(w, gw), 0);
-  const big = gw.filter(x => x.length >= 4);
+  const last = aw[aw.length - 1];
+  const big = gw.filter(x => x.length >= 4 || (aw.length > 1 && x === last));   // a short word counts if it is the answer's last word
   if (big.length && big.every(x => aw.some(w => close(x, w))))         // answer holds the guess
     return 200 - big.reduce((t, x) => t + near(x, aw), 0);
   return 0;
 }
-function findMatch(text) {
+function findMatch(text, withShown) {
   const gw = words(text);
   if (!gw.w.length) return -1;
   let best = -1, bestFit = 0;
   answers().forEach(([list], k) => {
-    if (s.shown.includes(k)) return;
+    if (s.shown.includes(k) && !withShown) return;
     list.split("|").forEach(alias => {
       const f = fit(gw, words(alias));
       if (f > bestFit) { bestFit = f; best = k; }
@@ -138,11 +225,14 @@ function findMatch(text) {
 // ---------- Game state ----------
 let s = JSON.parse(localStorage.getItem("feud"));
 if (!s || !s.order || s.order.length !== QUESTIONS.length || s.phase === undefined) s = fresh();
+if (s.faceoff === undefined) s.faceoff = true;
+if (s.goal === undefined) s.goal = 300;
+if (s.sound === undefined) s.sound = true;
 
 function fresh() {
   return { order: shuffle([...QUESTIONS.keys()]), i: 0, shown: [], strikes: 0,
            scores: [0,0], names: ["Team 1","Team 2"], control: 0,
-           phase: "play", msg: "", host: false };
+           phase: "buzz", msg: "", host: false, faceoff: true, goal: 300, fo: null };
 }
 function shuffle(arr) {
   for (let i = arr.length - 1; i > 0; i--) {
@@ -158,16 +248,60 @@ function other(t) { return 1 - t; }
 function name(t) { return s.names[t]; }
 
 // ---------- Moves ----------
+// Undo: a copy of the game before each guess or tap.
+let hist = [];
+function remember() { hist.push(JSON.stringify(s)); if (hist.length > 30) hist.shift(); }
+function undo() { if (!hist.length) return; s = JSON.parse(hist.pop()); save(); }
+const busy = () => s.phase === "done" || s.phase === "over" || s.phase === "buzz";
+
 function submitGuess() {
   const box = document.getElementById("guess");
   const text = box.value.trim();
   box.value = "";
-  if (s.phase === "done" || !text) return;
-  const k = findMatch(text);
+  if (busy() || !text) return;
+  const k = findMatch(text, true);
+  if (k >= 0 && s.shown.includes(k)) { s.msg = label(k) + " is already on the board. Try another answer."; save(); return; }
+  remember();
   if (k >= 0) correct(k); else miss(text);
 }
+// ---------- face-off ----------
+function buzz(t) {
+  if (s.phase !== "buzz") return;
+  remember();
+  s.fo = { first: t, team: t, best: -1 }; s.phase = "faceoff";
+  s.msg = name(t) + ": what's your answer?";
+  save();
+}
+function winControl(t, before) {
+  s.control = t; s.phase = "play"; s.strikes = 0; s.fo = null;
+  if (s.shown.length === answers().length) return endRound(t, "cleared the board:");
+  s.msg = before + " " + name(t) + " wins the face-off and plays!";
+  save();
+}
+function faceHit(k) {
+  s.shown.push(k);
+  const f = s.fo, second = other(f.first);
+  if (f.team === f.first) {
+    if (k === 0) return winControl(f.first, label(k) + " is the top answer!");
+    f.best = k; f.team = second;
+    s.msg = label(k) + " is on the board. " + name(second) + ": can you name a higher answer?";
+    return save();
+  }
+  const win = f.best < 0 || k < f.best ? second : f.first;
+  winControl(win, label(k) + " is on the board.");
+}
+function faceMiss(said) {
+  const f = s.fo, second = other(f.first);
+  if (f.team === f.first) { f.team = second; s.msg = said + name(second) + ": your chance to answer."; return save(); }
+  if (f.best >= 0) return winControl(f.first, said);
+  f.team = f.first;
+  s.msg = said + "Nobody got one. Two new players face off. " + name(f.first) + " answers first.";
+  save();
+}
 function correct(k) {
-  if (s.phase === "done" || s.shown.includes(k)) return;
+  if (busy() || s.shown.includes(k)) return;
+  dingFx();
+  if (s.phase === "faceoff") return faceHit(k);
   s.shown.push(k);
   if (s.phase === "steal") return endRound(other(s.control), "stole it with " + label(k) + ":");
   if (s.shown.length === answers().length) return endRound(s.control, "cleared the board:");
@@ -175,8 +309,10 @@ function correct(k) {
   save();
 }
 function miss(text) {
-  if (s.phase === "done") return;
+  if (busy()) return;
   const said = text ? "\"" + text + "\" is not on the board. " : "Not on the board. ";
+  strikeFx();
+  if (s.phase === "faceoff") return faceMiss(said);
   if (s.phase === "steal") return endRound(s.control, "keeps the points:", said);
   s.strikes++;
   if (s.strikes >= 3) {
@@ -187,66 +323,128 @@ function miss(text) {
   }
   save();
 }
-function undoStrike() {
-  if (s.phase === "steal") { s.phase = "play"; s.strikes = 2; }
-  else if (s.phase === "play" && s.strikes > 0) s.strikes--;
-  else return;
-  s.msg = "✗ taken back. " + name(s.control) + "'s turn.";
-  save();
-}
 function endRound(winner, how, before = "") {
   const pts = pot();
   s.scores[winner] += pts;
   s.phase = "done";
   s.msg = before + name(winner) + " " + how + " +" + pts + " points!";
   s.shown = answers().map((_, k) => k);
+  if (s.goal && s.scores[winner] >= s.goal) { s.phase = "over"; s.msg += " " + name(winner) + " wins the game!"; }
   save();
 }
 function nextQuestion() {
-  s.i++; s.shown = []; s.strikes = 0; s.phase = "play";
+  if (s.phase === "over") { s.scores = [0, 0]; s.control = 1; }   // Play again: same teams, scores back to 0
+  remember();
+  s.i++; s.shown = []; s.strikes = 0; s.fo = null;
   s.control = other(s.control);
-  s.msg = name(s.control) + " goes first.";
+  s.phase = s.faceoff ? "buzz" : "play";
+  s.msg = s.faceoff ? "" : name(s.control) + " goes first.";
   save();
 }
+// Back after 6 hours (see shared/tv.js): scores go to 0, team names stay, and the next question comes up.
+window.fgnFresh = () => { s.scores = [0,0]; s.control = 1; nextQuestion(); };
 function resetGame() {
   if (!confirm("Start a new game?")) return;
   const host = s.host;
-  s = fresh(); s.host = host; s.msg = name(0) + " goes first.";
+  const fo = s.faceoff, goal = s.goal, names = s.names;
+  s = fresh(); s.host = host; s.faceoff = fo; s.goal = goal; s.names = names;
+  s.phase = fo ? "buzz" : "play"; s.msg = fo ? "" : name(0) + " goes first.";
   save();
 }
 function toggleHost() { s.host = !s.host; save(); }
+function askHost() {
+  if (!s.host && !confirm("Host mode shows all the answers on this screen. Only the host should look. Turn it on?")) return;
+  toggleHost();
+}
+// ---------- sound and the big ✗ ----------
+let ac = null;
+function tone(freq, ms, delay, type) {
+  if (!s.sound) return;
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === "suspended") ac.resume();
+    const o = ac.createOscillator(), g = ac.createGain(), t0 = ac.currentTime + (delay || 0) / 1000;
+    o.type = type || "sine"; o.frequency.value = freq; g.gain.value = 0.3; o.connect(g); g.connect(ac.destination);
+    o.start(t0); o.stop(t0 + ms / 1000);
+  } catch (e) {}
+}
+function strikeFx() {
+  tone(140, 450, 0, "sawtooth");
+  if (s.sound && navigator.vibrate) navigator.vibrate(200);
+  const x = document.getElementById("bigx");
+  x.classList.remove("show"); void x.offsetWidth; x.classList.add("show");
+}
+function dingFx() { tone(880, 140); tone(1320, 220, 120); }
 
 // ---------- Screen ----------
 function draw() {
   document.getElementById("question").textContent = current().q;
-  document.getElementById("status").textContent = s.msg || (name(s.control) + " goes first.");
+  document.getElementById("status").textContent = s.phase === "buzz" ? "Face-off! One player from each team. Read the question. Who buzzed in first?"
+    : s.msg || (name(s.control) + " goes first.");
+  document.getElementById("buzz").style.display = s.phase === "buzz" ? "flex" : "none";
+  [0,1].forEach(t => document.getElementById("buzz" + t).textContent = name(t) + " buzzed first");
+  const typing = !busy();
+  document.getElementById("guessRow").style.display = typing ? "" : "none";
+  document.getElementById("xBtn").style.display = typing ? "" : "none";
+  document.getElementById("undoBtn").disabled = !hist.length;
+  document.getElementById("foBtn").textContent = "Face-off: " + (s.faceoff ? "on" : "off");
+  const gb = document.getElementById("goals"); gb.innerHTML = "";
+  [[200,"200"],[300,"300"],[500,"500"],[0,"No limit"]].forEach(([v, l]) => {
+    const b = document.createElement("button"); b.textContent = l; b.style.flex = "1";
+    if (s.goal === v) { b.style.background = "var(--accent)"; b.style.color = "#000"; }
+    b.onclick = () => { s.goal = v; save(); }; gb.appendChild(b);
+  });
   const board = document.getElementById("board");
   board.innerHTML = "";
   answers().forEach(([_, pts], k) => {
-    const d = document.createElement("div");
     const open = s.shown.includes(k);
+    const d = document.createElement(!open && s.host ? "button" : "div");
     if (open) {
       d.className = "slot";
       d.innerHTML = `<span>${label(k)}</span><b>${pts}</b>`;
+    } else if (s.host && window.FGN_DEVICE !== "phone") {
+      // Laptop and TV: the shared screen shows only the number. The host reads the answers on a phone or the printed list and presses the number (works with a TV remote).
+      d.className = "slot hidden";
+      d.textContent = Date.now() < peekUntil ? (k + 1) + ". " + label(k) : k + 1;   // "Host peek" shows the answers for a few seconds
+      d.setAttribute("aria-label", "Reveal answer " + (k + 1));
+      d.onclick = () => { if (busy()) return; remember(); correct(k); };
     } else if (s.host) {
       d.className = "slot peek";
       d.innerHTML = `<span>${k + 1}. ${label(k)}</span><b>${pts}</b>`;
-      d.onclick = () => correct(k);
+      d.onclick = () => { if (busy()) return; remember(); correct(k); };
     } else {
       d.className = "slot hidden";
       d.textContent = k + 1;
     }
     board.appendChild(d);
   });
-  document.getElementById("strikes").textContent = "✗".repeat(s.strikes);
+  document.getElementById("strikes").textContent = s.phase === "faceoff" || s.phase === "buzz" ? "" : "✗".repeat(s.strikes);
   document.getElementById("pot").textContent = "Round points: " + pot();
+  document.getElementById("nextTop").style.display = s.phase === "done" || s.phase === "over" ? "" : "none";   // right under the result, no scrolling
+  document.querySelectorAll("button.next").forEach(b => b.textContent = s.phase === "over" ? "Play again" : "Next question");
   document.getElementById("hostBtn").textContent = "Host mode: " + (s.host ? "on" : "off");
-  document.getElementById("xBtn").style.display = s.host ? "" : "none";
+  document.getElementById("hostQuick").textContent = "Host mode: " + (s.host ? "on" : "off");
+  // Laptop and TV host mode: a button that shows the answers to the host for 8 seconds while the teams look away.
+  let pk = document.getElementById("hostPeek");
+  if (!pk) {
+    pk = document.createElement("button"); pk.id = "hostPeek"; pk.className = "small"; pk.type = "button";
+    pk.onclick = () => {
+      if (Date.now() < peekUntil) { peekUntil = 0; draw(); return; }
+      peekUntil = Date.now() + 8000; draw();
+      clearTimeout(peekTimer); peekTimer = setTimeout(() => { peekUntil = 0; draw(); }, 8000);
+    };
+    document.getElementById("hostQuick").after(pk);
+  }
+  pk.style.display = s.host && window.FGN_DEVICE !== "phone" && s.phase !== "done" && s.phase !== "over" ? "" : "none";
+  pk.textContent = Date.now() < peekUntil ? "Hide answers" : "Host peek: show answers (teams look away)";
+  document.getElementById("sndBtn").textContent = "Sound: " + (s.sound ? "on" : "off");
+  if (window.FGN_DEVICE !== "phone") document.getElementById("hostHelp").textContent =
+    "Host mode lets you play without typing. The screen shows only the numbers 1 to 8, not the answers. The host reads the answers privately (on a phone or a printed list) and presses the matching number when a team says it, or ✗ Wrong. Turn it on only if the host is not playing.";
   [0,1].forEach(t => {
     document.getElementById("score" + t).textContent = s.scores[t];
     document.getElementById("name" + t).value = s.names[t];
     document.getElementById("team" + t).classList.toggle("on",
-      s.phase !== "done" && (s.phase === "steal" ? t === other(s.control) : t === s.control));
+      s.phase === "faceoff" ? t === s.fo.team : s.phase === "play" ? t === s.control : s.phase === "steal" ? t === other(s.control) : false);
   });
 }
 function save() {

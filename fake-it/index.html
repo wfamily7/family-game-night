@@ -32,34 +32,67 @@
   .ans { background:#0b0e14; border-radius:12px; padding:10px 12px; margin:6px 0; border:3px solid #3a4560; }
   .ans.real { border-color:var(--ok); background:#12301d; }
   .ans .t { font-size:24px; font-weight:800; }
-  .ans .who { font-size:17px; color:var(--muted); margin-top:4px; }
+  .ans .who { font-size:18px; color:var(--muted); margin-top:4px; }
   .pl { display:flex; justify-content:space-between; font-size:24px; padding:6px 8px; border-bottom:1px solid #2b3550; }
   .pl:last-child { border-bottom:0; }
   .pl b { color:var(--accent); }
   .chips span { display:inline-block; background:#2b3550; border-radius:999px; padding:4px 12px; margin:3px; font-size:18px; }
   .chips span.done { background:var(--ok); }
-  .src { font-size:15px; color:var(--muted); text-align:center; margin-top:8px; word-break:break-all; }
+  .src { font-size:18px; color:var(--muted); text-align:center; margin-top:8px; word-break:break-all; }
   .src a { color:var(--muted); }
   .how { background:var(--card); border-radius:16px; padding:10px 14px; font-size:18px; color:#cfd8ea; line-height:1.45; }
   .how ol { margin:6px 0 0; padding-left:22px; }
   .hide { display:none; }
-  small { color:var(--muted); display:block; text-align:center; margin-top:14px; font-size:15px; }
+  small { color:var(--muted); display:block; text-align:center; margin-top:14px; font-size:18px; }
+  /* Laptop and TV, once the game has started: slim room code strip, and the main button stays at the bottom of the screen. */
+  html:not([data-device="phone"]) #hostView.playing .roomcode { display:flex; align-items:center; justify-content:center; gap:14px; flex-wrap:nowrap; white-space:nowrap; padding:6px 14px; margin:6px 0; font-size:20px; }
+  html:not([data-device="phone"]) #hostView.playing .roomcode b { display:inline; font-size:28px; letter-spacing:5px; }
+  html:not([data-device="phone"]) #hostView.playing .roomcode .joinqr { margin:0; }
+  html:not([data-device="phone"]) #hostView.playing .roomcode .joinqr .qrToggle { padding:4px 12px; font-size:16px; white-space:nowrap; }
+  html:not([data-device="phone"]) #hostView.playing .roomcode .stats { font-size:16px; }
+  @media (max-width:899px) { html:not([data-device="phone"]) #hostView.playing .roomcode { flex-wrap:wrap; white-space:normal; } }
+  html:not([data-device="phone"]) #hostView.playing .box { padding:8px 14px; margin:6px 0; }
+  html:not([data-device="phone"]) #hostView.playing .q { font-size:28px; line-height:1.2; }
+  html:not([data-device="phone"]) #hostView.playing .prompt { margin:4px 0; font-size:20px; }
+  html:not([data-device="phone"]) #hostView.playing .msg:empty { display:none; }
+  html:not([data-device="phone"]) #hostView.playing .ans { margin:5px 0; padding:6px 12px; }
+  html:not([data-device="phone"]) #hostView.playing .ans .t { font-size:22px; }
+  html:not([data-device="phone"]) #hostView.late #hChips { display:none; }
+  html:not([data-device="phone"]) #hostView.playing #hOpts { display:grid; grid-template-columns:1fr 1fr 1fr; gap:0 10px; }
+  html:not([data-device="phone"]) body:has(#hostView.playing) main { max-width:1100px; }
+  html:not([data-device="phone"]) #hostView.playing #nextRow { position:sticky; bottom:6px; z-index:5; margin:6px 0; }
+  html:not([data-device="phone"]) #hostView.playing #nextRow button { min-height:60px; font-size:24px; box-shadow:0 0 0 6px var(--bg), 0 5px 0 color-mix(in srgb, var(--game) 55%, #000); }
 </style>
+<link rel="stylesheet" href="../shared/style.css">
+<script src="../shared/tv.js"></script>
 </head>
-<body>
+<body data-game="fake-it">
 <main>
   <p><a href="../" style="color:#ffd84d;font-size:22px;font-weight:700">← All games</a></p>
   <h1>Fake It</h1>
 
+  <details class="how"><summary>How to play</summary><ol>
+      <li>One screen shows the game for everyone: a phone, laptop or TV. On it, tap <b>Start a game here</b>. Everyone else taps <b>Join with my phone</b>, then scans the square code or types the room code.</li>
+      <li>A strange but true fact appears with a blank. On your phone, write a <b>fake answer</b> that sounds real.</li>
+      <li>All the fakes and the real answer are mixed together. Vote for the one you think is <b>real</b>.</li>
+      <li>Points: <b>2</b> for finding the real answer, <b>1</b> for each person your fake fools.</li>
+    </ol>
+    Every real answer has a source you can check.
+  </details>
+
   <div id="start">
-    <div class="row"><button class="big" id="asHost">Host the board</button></div>
-    <div class="row"><button class="big" id="asPlayer" style="background:var(--btn)">Join a game</button></div>
+    <div class="row"><button class="big" id="asHost">Start a game here</button></div>
+    <div class="row"><button class="big" id="asPlayer" style="background:var(--btn);color:var(--text);box-shadow:var(--press)">Join with my phone</button></div>
   </div>
 
   <!-- host settings -->
   <div id="hostSetup" class="box hide">
     <h2>Number of questions</h2>
     <div class="row" id="rounds"></div>
+    <h2>Time to write a fake</h2>
+    <div class="row" id="wtimes"></div>
+    <h2>Time to vote</h2>
+    <div class="row" id="vtimes"></div>
     <h2>Does the host phone also play?</h2>
     <div class="row" id="hostPlays"></div>
     <button class="big" id="create">Create room</button>
@@ -72,12 +105,13 @@
       <div class="qnum" id="hQnum"></div>
       <div class="q" id="hQ"></div>
       <div class="prompt" id="hPrompt"></div>
+      <div class="msg" id="hTimer"></div>
       <div class="chips" id="hChips"></div>
       <div id="hOpts"></div>
       <div class="src" id="hSrc"></div>
     </div>
     <div class="box hide" id="hostPlay"></div>
-    <div class="row"><button class="big" id="hNext">Start game</button></div>
+    <div class="row" id="nextRow"><button class="big" id="hNext">Start game</button></div>
     <div class="box"><h2>Scores</h2><div id="hScores"></div></div>
     <div class="row"><button id="hNew">New game</button></div>
   </div>
@@ -95,6 +129,7 @@
   <!-- player screen -->
   <div id="playerView" class="hide">
     <div class="box">
+      <div class="msg" id="pTimer"></div>
       <div class="qnum" id="pQnum"></div>
       <div class="q" id="pQ"></div>
     </div>
@@ -102,16 +137,7 @@
     <div class="box"><h2>Scores</h2><div id="pScores"></div><div class="stats" id="pStatus"></div></div>
   </div>
 
-  <div class="how">
-    <b>How to play</b>
-    <ol>
-      <li>One device is the board. It taps <b>Host the board</b>. Everyone else taps <b>Join a game</b> and types the room code.</li>
-      <li>A strange but true fact appears with a blank. On your phone, write a <b>fake answer</b> that sounds real.</li>
-      <li>All the fakes and the real answer are mixed together. Vote for the one you think is <b>real</b>.</li>
-      <li>Points: <b>2</b> for finding the real answer, <b>1</b> for each person your fake fools.</li>
-    </ol>
-    Answers can be in English or Chinese. Every real answer has a source you can check.
-  </div>
+  
   <small>Phones connect over the internet through PeerJS. Only game data is sent.</small>
 </main>
 
@@ -168,8 +194,27 @@ function revealList(box, rv) {
 
 /* =========================== HOST =========================== */
 let hs = null, peer = null;
-const conns = {};
+const conns = {}, cidOf = {};
+let hTick = null;
 const HOSTNAME = "Host";
+const fmt = s => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+const remaining = () => hs && hs.deadline ? Math.max(0, Math.ceil((hs.deadline - Date.now()) / 1000)) : 0;
+function winners() {
+  if (!hs.players.length) return [];
+  const top = Math.max(...hs.players.map(p => hs.scores[p] || 0));
+  return hs.players.filter(p => (hs.scores[p] || 0) === top);
+}
+function hostTick() {
+  if (!hs || !hs.deadline || (hs.phase !== "write" && hs.phase !== "vote")) { $("hTimer").textContent = ""; return; }
+  const rem = remaining();
+  $("hTimer").textContent = fmt(rem);
+  if (rem > 0) { Object.values(conns).forEach(c => { try { if (c.open) c.send({ t: "tick", rem }); } catch (e) {} }); return; }
+  if (hs.phase === "write") {
+    if (!Object.keys(hs.fakes).length) hs.deadline = Date.now() + hs.wt * 1000;   // nobody wrote yet: give more time
+    else toVote();
+  } else toReveal();
+  hSave(); hRender(); sendAll();
+}
 function hSave() { localStorage.setItem("fakeit-host", JSON.stringify(hs)); }
 function hLoad() { try { return JSON.parse(localStorage.getItem("fakeit-host")); } catch (e) { return null; } }
 function newCode() { let s = ""; const L = "ABCDEFGHJKLMNPQRSTUVWXYZ"; for (let i = 0; i < 4; i++) s += L[Math.floor(Math.random() * L.length)]; return s; }
@@ -177,17 +222,19 @@ const curQ = () => QUESTIONS[hs.order[hs.qi]];
 
 function hostSetup() {
   const old = hLoad() || {};
-  const set = { rounds: old.rounds || 8, hostPlays: old.hostPlays !== false };
+  const set = { rounds: old.rounds || 8, hostPlays: old.hostPlays === true, wt: old.wt || 0, vt: old.vt || 0 };
   const draw = () => {
     group("rounds", [[5,"5"],[8,"8"],[10,"10"],[15,"15"]], set.rounds, v => { set.rounds = v; draw(); });
-    group("hostPlays", [[true,"Yes"],[false,"No, board only"]], set.hostPlays, v => { set.hostPlays = v; draw(); });
+    group("wtimes", [[0,"No limit"],[60,"60 sec"],[90,"90 sec"]], set.wt, v => { set.wt = v; draw(); });
+    group("vtimes", [[0,"No limit"],[30,"30 sec"],[60,"60 sec"]], set.vt, v => { set.vt = v; draw(); });
+    group("hostPlays", [[false,"No, board only"],[true,"Yes"]], set.hostPlays, v => { set.hostPlays = v; draw(); });
   };
   draw();
   $("create").onclick = () => {
     const used = new Set((old.seen || []));
     let fresh = [...QUESTIONS.keys()].filter(i => !used.has(i));
     if (fresh.length < set.rounds) { fresh = [...QUESTIONS.keys()]; used.clear(); }
-    hs = { code: newCode(), rounds: set.rounds, hostPlays: set.hostPlays, players: set.hostPlays ? [HOSTNAME] : [],
+    hs = { code: newCode(), rounds: set.rounds, hostPlays: set.hostPlays, wt: set.wt, vt: set.vt, deadline: 0, players: set.hostPlays ? [HOSTNAME] : [],
            scores: {}, order: shuffle(fresh).slice(0, set.rounds), qi: 0, phase: "lobby",
            fakes: {}, votes: {}, options: [], gained: {}, seen: [...used] };
     if (set.hostPlays) hs.scores[HOSTNAME] = 0;
@@ -198,8 +245,11 @@ function hostSetup() {
 function openRoom() {
   show("start", false); show("hostSetup", false); show("hostView", true);
   $("roomCode").textContent = hs.code;
+  if (window.FGN) FGN.joinQR($("roomCode").parentNode, hs.code);   // phones scan this to join
+  if (hs.phase !== "lobby") document.querySelector(".joinqr")?.setOff?.(true);
   $("netStatus").textContent = "Connecting…";
   if (peer) peer.destroy();
+  clearInterval(hTick); hTick = setInterval(hostTick, 1000);
   peer = new Peer(PREFIX + hs.code);
   peer.on("open", () => { $("netStatus").textContent = "Ready. Players can join now."; });
   setTimeout(() => { if (peer && !peer.open) $("netStatus").textContent = "Still connecting… The free connection server may be slow. Wait a minute, then reload."; }, 12000);
@@ -213,6 +263,10 @@ function openRoom() {
       if (d.t === "join") {
         let name = String(d.name || "Player").trim().slice(0, 20) || "Player";
         if (name === HOSTNAME && hs.hostPlays) name = "Host 2";
+        const cid = String(d.cid || "");
+        // Same name from a different phone while the first one is still connected: refuse.
+        if (conns[name] && conns[name] !== conn && conns[name].open && cidOf[name] && cidOf[name] !== cid) { conn.send({ t: "taken" }); return; }
+        cidOf[name] = cid;
         conn.pname = name; conns[name] = conn;
         if (!hs.players.includes(name)) { hs.players.push(name); hs.scores[name] = 0; }
       } else if (d.t === "fake") submitFake(conn.pname, d.text);
@@ -227,7 +281,8 @@ function openRoom() {
 function stateFor(name) {
   const q = hs.phase === "lobby" ? null : curQ();
   const st = { t: "state", phase: hs.phase, you: name, scores: hs.scores, qnum: hs.qi + 1, total: hs.order.length,
-               q: q ? q.q : "", wrote: name in hs.fakes, voted: name in hs.votes, gained: hs.gained[name] || 0 };
+               q: q ? q.q : "", wrote: name in hs.fakes, voted: name in hs.votes, gained: hs.gained[name] || 0,
+               rem: remaining(), winners: hs.phase === "over" ? winners() : [] };
   if (hs.phase === "vote") st.options = hs.options.map(o => ({ id: o.id, text: o.text, mine: o.authors.includes(name) }));
   if (hs.phase === "reveal" || hs.phase === "over") { st.reveal = revealData(); st.src = q ? q.src : ""; }
   return st;
@@ -254,7 +309,7 @@ function tell(name, text) {
   if (name === HOSTNAME && hs.hostPlays) { hs.hostNote = text; return; }
   const c = conns[name]; if (c && c.open) c.send({ t: "note", text });
 }
-function toWrite() { hs.phase = "write"; hs.fakes = {}; hs.votes = {}; hs.options = []; hs.gained = {}; }
+function toWrite() { hs.phase = "write"; hs.fakes = {}; hs.votes = {}; hs.options = []; hs.gained = {}; hs.deadline = hs.wt ? Date.now() + hs.wt * 1000 : 0; }
 function toVote() {
   const q = curQ(), opts = [];
   Object.entries(hs.fakes).forEach(([n, f]) => {
@@ -264,8 +319,10 @@ function toVote() {
   opts.push({ text: q.a, authors: [], real: true });
   shuffle(opts).forEach((o, i) => o.id = i + 1);
   hs.options = opts; hs.phase = "vote";
+  hs.deadline = hs.vt ? Date.now() + hs.vt * 1000 : 0;
 }
 function toReveal() {
+  hs.deadline = 0;
   hs.gained = {};
   hs.players.forEach(p => hs.gained[p] = 0);
   Object.entries(hs.votes).forEach(([voter, id]) => {
@@ -285,22 +342,25 @@ function revealData() {
 }
 // The big button on the board moves the game forward.
 $("hNext").onclick = () => {
-  if (hs.phase === "lobby") { if (!hs.players.length) return; toWrite(); }
+  if (hs.phase === "lobby") { if (!hs.players.length) return; toWrite(); document.querySelector(".joinqr")?.setOff?.(true); }   // hide the join QR once play starts; its button shows it again
   else if (hs.phase === "write") { if (!Object.keys(hs.fakes).length) return; toVote(); }
   else if (hs.phase === "vote") toReveal();
   else if (hs.phase === "reveal") { hs.qi++; toWrite(); }
-  else if (hs.phase === "over") return;
+  else if (hs.phase === "over") { newGame(); return; }
   hSave(); hRender(); sendAll();
 };
 $("hNew").onclick = () => {
   if (!confirm("Start a new game? Players stay in the room. Scores go back to 0.")) return;
+  newGame();
+};
+function newGame() {
   const used = new Set(hs.seen);
   let fresh = [...QUESTIONS.keys()].filter(i => !used.has(i));
   if (fresh.length < hs.rounds) { fresh = [...QUESTIONS.keys()]; hs.seen = []; }
   hs.order = shuffle(fresh).slice(0, hs.rounds); hs.qi = 0; hs.phase = "lobby";
-  hs.players.forEach(p => hs.scores[p] = 0); toWrite(); hs.phase = "lobby";
+  hs.players.forEach(p => hs.scores[p] = 0); toWrite(); hs.phase = "lobby"; hs.deadline = 0;
   hSave(); hRender(); sendAll();
-};
+}
 function hRender() {
   const q = hs.phase === "lobby" ? null : curQ();
   $("hQnum").textContent = q ? "Question " + (hs.qi + 1) + " of " + hs.order.length : "";
@@ -314,21 +374,28 @@ function hRender() {
     if (done) s.className = "done";
     chips.appendChild(s);
   });
+  const waiting = hs.phase === "write" ? hs.players.filter(p => !(p in hs.fakes))
+                : hs.phase === "vote" ? hs.players.filter(p => !(p in hs.votes) && canVote(p)) : [];
+  const wait = waiting.length ? " Waiting for: " + waiting.join(", ") + "." : "";
+  const win = hs.phase === "over" ? winners() : [];
   const prompts = {
-    lobby: hs.players.length ? "When everyone has joined, tap Start game." : "Players join with the room code above.",
-    write: "Everyone: write a fake answer on your phone.",
-    vote: "Everyone: vote for the answer you think is real.",
+    lobby: hs.players.length ? "When everyone has joined, tap Start game." + (hs.players.length < 3 ? " Fake It is best with 3 or more players." : "") : "Players join with the room code above.",
+    write: "Everyone: write a fake answer on your phone." + wait,
+    vote: "Everyone: vote for the answer you think is real." + wait,
     reveal: "Here's what happened!",
-    over: "Game over! Final scores are below."
+    over: "Game over!" + (win.length > 1 ? " Tie: " + win.join(" and ") + "." : win.length ? " Winner: " + win[0] + "." : "") + " Final scores are below."
   };
+  $("hTimer").textContent = hs.deadline && (hs.phase === "write" || hs.phase === "vote") ? fmt(remaining()) : "";
   $("hPrompt").textContent = prompts[hs.phase];
   const opts = $("hOpts"); opts.innerHTML = "";
   if (hs.phase === "vote") hs.options.forEach(o => { const d = document.createElement("div"); d.className = "ans"; d.innerHTML = "<div class='t'></div>"; d.firstChild.textContent = o.id + ". " + o.text; opts.appendChild(d); });
   if (hs.phase === "reveal" || hs.phase === "over") revealList(opts, revealData());
   $("hSrc").innerHTML = "";
   if (q && (hs.phase === "reveal" || hs.phase === "over")) { const a = document.createElement("a"); a.href = q.src; a.target = "_blank"; a.rel = "noopener"; a.textContent = "Source: " + host(q.src); $("hSrc").appendChild(a); }
-  const label = { lobby: "Start game", write: "Everyone's done writing", vote: "Show the answers", reveal: "Next question", over: "Game over" }[hs.phase];
-  $("hNext").textContent = label; $("hNext").disabled = hs.phase === "over";
+  const label = { lobby: "Start game", write: "Move on without waiting", vote: "Show answers now", reveal: "Next question", over: "Play again" }[hs.phase];
+  $("hostView").classList.toggle("playing", hs.phase !== "lobby");
+  $("hostView").classList.toggle("late", hs.phase === "vote" || hs.phase === "reveal" || hs.phase === "over");
+  $("hNext").textContent = label; $("hNext").disabled = false;
   scoreList($("hScores"), hs.scores);
   hostPlayRender();
 }
@@ -337,8 +404,10 @@ function hostPlayRender() {
   const box = $("hostPlay");
   const on = hs.hostPlays && (hs.phase === "write" || hs.phase === "vote");
   show("hostPlay", on);
-  if (!on) return;
-  box.innerHTML = "";
+  if (!on) { box.dataset.key = ""; return; }
+  const key = hs.phase + ":" + hs.qi + ":" + (HOSTNAME in hs.fakes) + ":" + (HOSTNAME in hs.votes);
+  if (box.dataset.key === key && box.firstChild) { if ($("hostMsg")) $("hostMsg").textContent = hs.hostNote || ""; return; }   // keep what the host is typing
+  box.dataset.key = key; box.innerHTML = "";
   if (hs.phase === "write") {
     if (HOSTNAME in hs.fakes) { box.textContent = "Host: your fake answer is in. Waiting for the others…"; return; }
     box.innerHTML = "<h2>Host, your fake answer (hide the screen!)</h2><input id='hFake' maxlength='60' autocomplete='off'><button class='big' id='hFakeBtn'>Send my fake</button><div class='msg' id='hostMsg'></div>";
@@ -356,31 +425,54 @@ function hostPlayRender() {
 }
 
 /* =========================== PLAYER =========================== */
-let ppeer = null, pconn = null, pst = null, pNote = "";
+let ppeer = null, pconn = null, pst = null, pNote = "", retryT = null, stopped = false, joinedOnce = false;
+const cid = localStorage.getItem("fakeit-cid") || (() => { const c = Math.random().toString(36).slice(2); localStorage.setItem("fakeit-cid", c); return c; })();
 function playerJoin() {
   show("start", false); show("joinForm", true);
   const s = JSON.parse(localStorage.getItem("fakeit-player") || "{}");
-  $("code").value = s.code || ""; $("pname").value = s.name || "";
+  $("code").value = window.FGN && FGN.stale ? "" : s.code || ""; $("pname").value = s.name || "";
 }
+function pStatus(msg) { (pst ? $("pStatus") : $("joinStatus")).textContent = msg; }
 function joinGame() {
   const code = $("code").value.trim().toUpperCase(), name = $("pname").value.trim();
   if (code.length !== 4 || !name) { $("joinStatus").textContent = "Type the 4-letter code and your name."; return; }
   localStorage.setItem("fakeit-player", JSON.stringify({ code, name }));
-  $("joinStatus").textContent = "Connecting…";
-  if (ppeer) ppeer.destroy();
-  ppeer = new Peer();
-  setTimeout(() => { if (!pconn || !pconn.open) $("joinStatus").textContent = "Still connecting… Check the code. If it is right, wait a minute and tap Join again."; }, 12000);
-  ppeer.on("open", () => {
-    pconn = ppeer.connect(PREFIX + code, { reliable: true });
-    pconn.on("open", () => pconn.send({ t: "join", name }));
-    pconn.on("data", d => {
+  sessionStorage.setItem("fakeit-active", "1");
+  $("joinStatus").textContent = "Connectingâ€¦";
+  stopped = false; joinedOnce = false; pst = null;
+  connectHost(code, name);
+}
+// Connects to the host. If the connection drops, tries again every 3 seconds with the same name.
+function connectHost(code, name) {
+  clearTimeout(retryT);
+  if (ppeer) { try { ppeer.destroy(); } catch (e) {} }
+  const mine = ppeer = new Peer();
+  const retry = msg => {
+    if (ppeer !== mine || stopped) return;
+    if (msg) pStatus(msg);
+    clearTimeout(retryT);
+    retryT = setTimeout(() => { if (ppeer === mine && !stopped) connectHost(code, name); }, 3000);
+  };
+  setTimeout(() => { if (!joinedOnce && ppeer === mine && !stopped) $("joinStatus").textContent = "Still connectingâ€¦ Check the code. If it is right, wait a minute and tap Join again."; }, 12000);
+  mine.on("open", () => {
+    const c = pconn = mine.connect(PREFIX + code, { reliable: true });
+    c.on("open", () => c.send({ t: "join", name, cid }));
+    c.on("data", d => {
       if (!d) return;
-      if (d.t === "state") { pst = d; pRender(); }
+      if (d.t === "state") { joinedOnce = true; pst = d; pRender(); }
       if (d.t === "note") { pNote = d.text; const m = $("pMsg"); if (m) m.textContent = d.text; }
+      if (d.t === "tick") { $("pTimer").textContent = fmt(d.rem); }
+      if (d.t === "taken") {
+        stopped = true; pst = null; sessionStorage.removeItem("fakeit-active");
+        show("playerView", false); show("joinForm", true);
+        $("joinStatus").textContent = "That name is in use. Pick another name.";
+      }
     });
-    pconn.on("close", () => { $("pStatus").textContent = "Disconnected. Reload the page and join again with the same name."; });
+    c.on("close", () => { if (pconn === c) retry("Lost the connection. Reconnectingâ€¦"); });
   });
-  ppeer.on("error", err => {
+  mine.on("error", err => {
+    if (joinedOnce) { retry("Waiting for the hostâ€¦"); return; }
+    stopped = true;
     $("joinStatus").textContent = err.type === "peer-unavailable" ? "No room with that code. Check the code on the board." : "Connection problem (" + err.type + "). Try again.";
     show("joinForm", true); show("playerView", false);
   });
@@ -388,14 +480,22 @@ function joinGame() {
 function pRender() {
   const st = pst;
   show("joinForm", false); show("playerView", true);
+  $("pTimer").textContent = st.rem && (st.phase === "write" || st.phase === "vote") ? fmt(st.rem) : "";
   $("pQnum").textContent = st.phase === "lobby" ? "" : "Question " + st.qnum + " of " + st.total;
   $("pQ").textContent = st.phase === "lobby" ? "You're in! Waiting for the host to start…" : st.q;
-  const box = $("pPlay"); box.innerHTML = "";
+  const box = $("pPlay");
+  // Keep what the player is typing: only rebuild the box when the step changes.
+  const key = st.phase + ":" + st.qnum + ":" + st.wrote + ":" + st.voted;
+  if ((st.phase === "write" || st.phase === "vote") && box.dataset.key === key && box.firstChild) {
+    scoreList($("pScores"), st.scores); $("pStatus").textContent = "You are " + st.you + ".";
+    return;
+  }
+  box.dataset.key = key; box.innerHTML = "";
   if (st.phase === "lobby") box.textContent = "Get ready to bluff.";
   else if (st.phase === "write") {
     if (st.wrote) box.textContent = "Your fake answer is in. Waiting for the others…";
     else {
-      box.innerHTML = "<h2>Write a fake answer that sounds real</h2><input id='pFake' maxlength='60' autocomplete='off'><button class='big' id='pSend'>Send</button><div class='msg' id='pMsg'></div>";
+      box.innerHTML = "<h2>Write a fake answer that sounds real</h2>" + (st.qnum === 1 ? "<div class='stats'>Tip: use the same length and style as a true fact.</div>" : "") + "<input id='pFake' maxlength='60' autocomplete='off'><button class='big' id='pSend'>Send</button><div class='msg' id='pMsg'></div>";
       $("pMsg").textContent = pNote;
       $("pSend").onclick = () => { const v = $("pFake").value.trim(); pNote = ""; $("pMsg").textContent = ""; if (v) pconn.send({ t: "fake", text: v }); };
       $("pFake").onkeydown = e => { if (e.key === "Enter") $("pSend").click(); };
@@ -413,7 +513,7 @@ function pRender() {
     }
   } else {
     const g = document.createElement("div"); g.className = "msg";
-    g.textContent = st.phase === "over" ? "Game over! You got " + st.gained + " this round." : "You got " + st.gained + " point" + (st.gained === 1 ? "" : "s") + " this round.";
+    g.textContent = st.phase === "over" ? "Game over! " + (st.winners.length > 1 ? "Tie: " + st.winners.join(" and ") + "." : st.winners.length ? "Winner: " + st.winners[0] + "." : "") + " You got " + st.gained + " this round." : "You got " + st.gained + " point" + (st.gained === 1 ? "" : "s") + " this round.";
     box.appendChild(g);
     const list = document.createElement("div"); revealList(list, st.reveal); box.appendChild(list);
     if (st.src) { const s = document.createElement("div"); s.className = "src"; s.textContent = "Source: " + host(st.src); box.appendChild(s); }
@@ -426,10 +526,17 @@ $("join").onclick = joinGame;
 /* =========================== START =========================== */
 $("asHost").onclick = () => {
   const old = hLoad();
-  if (old && old.code && old.phase && old.phase !== "over" && confirm("Go back to your last room (" + old.code + ")? Tap Cancel to make a new room.")) { hs = old; openRoom(); }
+  if (old && old.code && old.phase && old.phase !== "over" && !(window.FGN && FGN.stale) && confirm("Go back to your last room (" + old.code + ")? Tap Cancel to make a new room.")) { hs = old; openRoom(); }
   else hostSetup();
 };
 $("asPlayer").onclick = playerJoin;
+// Opened from the board's QR code: go straight to Join with the room code filled in.
+const joinCode = new URLSearchParams(location.search).get("join");
+if (joinCode) { $("asPlayer").click(); $("code").value = joinCode.toUpperCase().slice(0, 4); $("pname").focus(); }
+else if (sessionStorage.getItem("fakeit-active")) {   // reloaded in the middle of a game: rejoin with the same code and name
+  const sv = JSON.parse(localStorage.getItem("fakeit-player") || "{}");
+  if (sv.code && sv.name) { playerJoin(); joinGame(); }
+}
 if (typeof Peer === "undefined") $("start").insertAdjacentHTML("beforeend", "<p class='stats'>Could not load the connection tool. Check the internet and reload.</p>");
 </script>
 </body>

@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Family Game Night: Picture Tales</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; font-size:20px; }
+  main { max-width:1200px; margin:0 auto; padding:14px; }
+  h1 { margin:6px 0 10px; }
+  h2 { font-size:20px; margin:12px 0 6px; }
+  .box { padding:14px 16px; margin:12px 0; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
+  .row button { flex:1 1 22%; }
+  button { font-size:20px; padding:12px 14px; min-height:56px; }
+  button.big { width:100%; font-size:26px; min-height:72px; }
+  input { font-size:24px; width:100%; padding:12px; margin-bottom:10px; }
+  #code { text-transform:uppercase; letter-spacing:6px; text-align:center; font-weight:900; }
+  .roomcode { font-size:20px; text-align:center; color:var(--muted); }
+  .roomcode b { display:block; font-size:58px; letter-spacing:10px; color:var(--accent); }
+  .stats { font-size:18px; color:var(--muted); text-align:center; }
+  .say { font-size:30px; font-weight:900; text-align:center; line-height:1.3; margin:6px 0; }
+  .clue { font-size:40px; font-weight:900; text-align:center; color:var(--accent); margin:8px 0; }
+  .chips { text-align:center; }
+  .chips span { display:inline-block; background:var(--btn); border-radius:999px; padding:6px 14px; margin:4px; font-size:20px; font-weight:700; }
+  .chips span.done { background:var(--ok, #22b35a); color:#10131a; }
+  .chips span.teller { background:var(--accent); color:#10131a; }
+  .msg { font-size:24px; font-weight:900; text-align:center; margin:8px 0; }
+  .pl { display:flex; justify-content:space-between; align-items:center; font-size:24px; padding:8px 4px; border-bottom:1px solid var(--line); }
+  .pl:last-child { border-bottom:0; }
+  .pl b { color:var(--accent); }
+  .how { padding:12px 16px; font-size:20px; margin-top:12px; }
+  .how ol { margin:6px 0 0; padding-left:22px; line-height:1.45; }
+  .hide { display:none !important; }
+  small { display:block; text-align:center; margin-top:14px; }
+
+  /* Cards: tall, like real picture cards (2 wide by 3 tall). */
+  .cards { display:grid; gap:14px; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); }
+  .card { position:relative; display:block; width:100%; padding:0; border-radius:16px; overflow:hidden; background:#0d1122;
+          border:4px solid transparent; aspect-ratio:2 / 3; min-height:0; box-shadow:0 8px 20px rgba(0,0,0,.35); }
+  .card img { width:100%; height:100%; object-fit:cover; display:block; }
+  .card .num { position:absolute; left:8px; top:8px; background:rgba(0,0,0,.75); color:#fff; font-size:26px; font-weight:900;
+               min-width:44px; height:44px; line-height:44px; text-align:center; border-radius:12px; }
+  .card .tag { position:absolute; left:0; right:0; bottom:0; background:rgba(0,0,0,.78); color:#fff; font-size:18px; font-weight:700;
+               padding:8px 10px; text-align:left; line-height:1.3; }
+  .card.story { border-color:var(--accent); }
+  .card.mine { opacity:.55; }
+  .card.chosen { border-color:var(--ok, #22b35a); }
+  /* Board on a laptop or TV: big cards in one or two rows. */
+  #hCards { grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); }
+  /* Keep each card short enough that a row fits on the screen. */
+  html[data-device="tv"] #hCards, html[data-device="desktop"] #hCards { grid-template-columns:repeat(auto-fit, minmax(120px, 180px)); justify-content:center; }
+  /* Phone: three small cards per row. Tap one to see it big. */
+  #pCards { grid-template-columns:repeat(3, 1fr); gap:10px; }
+  /* Laptop and TV, once the game has started: all cards in one row, tighter text, and the main button stays at the bottom of the screen. */
+  html:not([data-device="phone"]) #hostView.playing > .box { padding:8px 14px; margin:6px 0; }
+  html:not([data-device="phone"]) #hostView.playing .say { font-size:26px; line-height:1.2; margin:2px 0; }
+  html:not([data-device="phone"]) #hostView.playing .clue { font-size:34px; margin:2px 0; }
+  html:not([data-device="phone"]) #hostView.playing .msg { font-size:22px; margin:4px 0; }
+  html:not([data-device="phone"]) #hostView.playing .msg:empty { display:none; }
+  html:not([data-device="phone"]) #hostView.late #hChips { display:none; }
+  html:not([data-device="phone"]) #hostView.playing #hCards { display:flex; flex-wrap:nowrap; justify-content:center; gap:10px; }
+  html:not([data-device="phone"]) #hostView.playing #hCards .card { flex:1 1 0; min-width:0; max-width:190px; border-width:3px; }
+  @media (max-height:800px) { html:not([data-device="phone"]) #hostView.playing #hCards .card { max-width:135px; } }
+  html:not([data-device="phone"]) #hostView.playing #hCards .card .num { font-size:20px; min-width:34px; height:34px; line-height:34px; }
+  html:not([data-device="phone"]) #hostView.playing #hCards .card .tag { font-size:15px; padding:5px 7px; }
+  html:not([data-device="phone"]) #hostView.playing #nextRow { position:sticky; bottom:6px; z-index:5; margin:6px 0; }
+  html:not([data-device="phone"]) #hostView.playing #nextRow button { min-height:60px; font-size:24px; box-shadow:0 0 0 6px var(--bg), 0 5px 0 color-mix(in srgb, var(--game) 55%, #000); }
+  #zoom { position:fixed; inset:0; z-index:40; background:rgba(6,8,16,.96); display:flex; flex-direction:column; align-items:center;
+          justify-content:center; padding:14px; gap:12px; }
+  #zoom img { max-width:100%; max-height:62vh; border-radius:16px; }
+  #zoom .row { width:100%; max-width:520px; }
+  #zoom input { max-width:520px; }
+</style>
+<link rel="stylesheet" href="../shared/style.css">
+<script src="../shared/tv.js"></script>
+</head>
+<body data-game="picture-tales">
+<main>
+  <p><a href="../" style="font-size:22px;font-weight:800">← All games</a></p>
+  <h1>Picture Tales</h1>
+
+  <details class="how"><summary>How to play</summary><ol>
+      <li>The laptop or TV shows the game for everyone. On it, tap <b>Start a game here</b>. Everyone else taps <b>Join with my phone</b>, then scans the square code. Each phone holds a secret hand of picture cards. 3 to 8 players.</li>
+      <li>One player is the <b>storyteller</b>. They pick one card from their hand and say a clue out loud: a word, a sentence, a song or even a sound.</li>
+      <li>Everyone else picks the card from their own hand that best fits the clue. With 3 players, each picks two.</li>
+      <li>The cards are mixed and shown on the big screen with numbers. Everyone except the storyteller votes on their phone for the storyteller's card. You can't vote for your own card.</li>
+      <li>Points: if everyone or nobody finds the storyteller's card, the storyteller gets 0 and everyone else gets 2. Otherwise the storyteller and each player who found it get 3. Everyone except the storyteller also gets 1 point for each vote on their own card.</li>
+      <li>Then the next player is the storyteller. The first to reach the goal (30 points in the real game) wins.</li>
+    </ol>
+  </details>
+
+  <div id="start">
+    <div class="row"><button class="big" id="asHost">Start a game here</button></div>
+    <div class="row"><button class="big" id="asPlayer" style="background:var(--btn);color:var(--text);box-shadow:var(--press)">Join with my phone</button></div>
+    <p class="stats">Best with a laptop or TV for the big pictures, and one phone per player.</p>
+  </div>
+
+  <!-- board: settings -->
+  <div id="hostSetup" class="box hide">
+    <h2>Points to win</h2>
+    <div class="row" id="goals"></div>
+    <p class="stats" id="cardCount">Looking for picture cards…</p>
+    <button class="big" id="create">Create room</button>
+  </div>
+
+  <!-- board -->
+  <div id="hostView" class="hide">
+    <div class="box roomcode" id="roomBox">Room code <b id="roomCode">----</b><span id="netStatus" class="stats"></span></div>
+    <div class="box hide" id="starterBox"><h2>Who is the first storyteller?</h2><div class="row" id="starter"></div></div>
+    <div class="box">
+      <div class="stats" id="codeLine"></div>
+      <div class="say" id="hSay"></div>
+      <div class="clue" id="hClue"></div>
+      <div class="chips" id="hChips"></div>
+      <div class="msg" id="hMsg"></div>
+      <div class="cards" id="hCards"></div>
+    </div>
+    <div class="row" id="nextRow"><button class="big" id="hNext">Start game</button></div>
+    <div class="row hide" id="skipRow"><button id="hSkip">Go on without the missing players</button></div>
+    <div class="box"><h2>Points</h2><div id="hScores"></div></div>
+    <div class="row"><button id="hNew">New game</button></div>
+    <p class="stats" id="hSample"></p>
+  </div>
+
+  <!-- phone: join -->
+  <div id="joinForm" class="box hide">
+    <h2>Room code</h2>
+    <input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="ABCD">
+    <h2>Your name</h2>
+    <input id="pname" maxlength="20" autocomplete="off" placeholder="Name">
+    <button class="big" id="join">Join</button>
+    <div id="joinStatus" class="stats"></div>
+  </div>
+
+  <!-- phone: player -->
+  <div id="playerView" class="hide">
+    <div class="box">
+      <div class="say" id="pSay"></div>
+      <div class="clue" id="pClue"></div>
+      <div class="stats" id="pHint"></div>
+    </div>
+    <div class="cards" id="pCards"></div>
+    <div class="box"><h2>Points</h2><div id="pScores"></div><div class="stats" id="pStatus"></div></div>
+  </div>
+
+  <small>Phones connect over the internet through PeerJS. Only game data is sent. The pictures load from this website.</small>
+</main>
+
+<div id="zoom" class="hide" role="dialog" aria-label="Card">
+  <img id="zImg" alt="">
+  <input id="zClue" maxlength="60" autocomplete="off" placeholder="Type your clue for the screen (you can skip this)">
+  <div class="row"><button class="big" id="zGo"></button></div>
+  <div class="row"><button id="zBack">Back</button></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
+<script>if (typeof Peer === "undefined") document.write('<script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"><\/script>');</script>
+<script src="cards.js"></script>
+<script>
+const PREFIX = "familygamenight-tales-";
+const $ = id => document.getElementById(id);
+const show = (id, on) => $(id).classList.toggle("hide", !on);
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function group(id, items, value, onPick) {
+  const box = $(id); box.innerHTML = "";
+  items.forEach(([v, label]) => {
+    const b = document.createElement("button");
+    b.textContent = label; b.className = String(v) === String(value) ? "on" : "";
+    b.onclick = () => onPick(v);
+    box.appendChild(b);
+  });
+}
+
+// ---------- picture cards ----------
+// A card id is a file path like "images/012.jpg", or "sample:12" when the images folder is empty.
+const SAMPLE_COLORS = ["#4da3ff","#ff7a59","#5ad17a","#c77dff","#ffd84d","#4dd0e1","#f48fb1","#bcaaa4","#9ccc65","#ffb74d"];
+function cardSrc(id) {
+  if (!String(id).startsWith("sample:")) return id;
+  const n = Number(id.slice(7)), c = SAMPLE_COLORS[n % SAMPLE_COLORS.length], c2 = SAMPLE_COLORS[(n * 3 + 4) % SAMPLE_COLORS.length];
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">` +
+    `<stop offset="0" stop-color="${c}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs><rect width="200" height="300" fill="url(#g)"/>` +
+    `<circle cx="${40 + (n * 37) % 120}" cy="${60 + (n * 53) % 120}" r="${20 + (n * 7) % 30}" fill="#fff" opacity=".35"/>` +
+    `<text x="100" y="215" font-family="sans-serif" font-size="64" font-weight="900" text-anchor="middle" fill="#10131a" opacity=".75">${n}</text>` +
+    `<text x="100" y="260" font-family="sans-serif" font-size="18" text-anchor="middle" fill="#10131a" opacity=".7">sample card</text></svg>`;
+  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+}
+function cardEl(id, opts) {
+  opts = opts || {};
+  const b = document.createElement(opts.onClick ? "button" : "div");
+  b.className = "card" + (opts.cls ? " " + opts.cls : "");
+  if (opts.onClick) { b.type = "button"; b.onclick = opts.onClick; b.setAttribute("aria-label", opts.label || "Card"); }
+  const img = document.createElement("img"); img.src = cardSrc(id); img.alt = opts.label || "Picture card"; img.loading = "lazy"; b.appendChild(img);
+  if (opts.num) { const n = document.createElement("div"); n.className = "num"; n.textContent = opts.num; b.appendChild(n); }
+  if (opts.tag) { const t = document.createElement("div"); t.className = "tag"; t.textContent = opts.tag; b.appendChild(t); }
+  return b;
+}
+// Finds the pictures in the images folder: 001.jpg, 002.jpg … (or .png). Stops after 10 missing numbers in a row.
+async function findCards() {
+  const exists = url => new Promise(ok => {
+    fetch(url, { method: "HEAD", cache: "no-store" }).then(r => ok(r.ok)).catch(() => {
+      const im = new Image(); im.onload = () => ok(true); im.onerror = () => ok(false); im.src = url;   // opened from files, not a website
+    });
+  });
+  const found = []; let miss = 0;
+  for (let i = 1; i <= MAX_CARDS && miss < 10; i += 10) {
+    const batch = [];
+    for (let k = i; k < i + 10 && k <= MAX_CARDS; k++) batch.push(k);
+    const res = await Promise.all(batch.map(async k => {
+      const base = "images/" + String(k).padStart(3, "0");
+      for (const ext of CARD_TYPES) if (await exists(base + "." + ext)) return base + "." + ext;
+      return null;
+    }));
+    res.forEach(r => { if (r) { found.push(r); miss = 0; } else miss++; });
+  }
+  return found;
+}
+
+/* =========================== BOARD (laptop or TV) =========================== */
+let hs = null, peer = null, found = null;
+const conns = {}, cidOf = {};
+function hSave() { localStorage.setItem("tales-host", JSON.stringify(hs)); }
+function hLoad() { try { return JSON.parse(localStorage.getItem("tales-host")); } catch (e) { return null; } }
+function newCode() { let s = ""; const L = "ABCDEFGHJKLMNPQRSTUVWXYZ"; for (let i = 0; i < 4; i++) s += L[Math.floor(Math.random() * L.length)]; return s; }
+// Rulebook: 7 cards with 3 players, 6 otherwise. With few pictures, hands get smaller (at least 3 cards).
+const handSize = () => Math.max(3, Math.min(hs.players.length === 3 ? 7 : 6, Math.floor(hs.cards / Math.max(1, hs.players.length))));
+const picksEach = () => hs.players.length === 3 ? 2 : 1;            // rulebook: 2 cards each with 3 players
+const teller = () => hs.players[hs.teller % hs.players.length];
+const others = () => hs.players.filter(p => p !== teller());
+const needCards = n => n * 3;                                       // at least 3 cards in each hand
+
+// When the pile runs out, used cards are mixed back in, but the cards from the last round stay out if possible.
+function draw() {
+  if (!hs.deck.length) {
+    const recent = hs.recent || [], older = hs.discard.filter(id => !recent.includes(id));
+    if (older.length) { hs.deck = shuffle(older); hs.discard = hs.discard.filter(id => recent.includes(id)); }
+    else { hs.deck = shuffle(hs.discard); hs.discard = []; }
+  }
+  return hs.deck.pop();
+}
+function fillHands() { hs.players.forEach(p => { hs.hands[p] = hs.hands[p] || []; while (hs.hands[p].length < handSize() && (hs.deck.length || hs.discard.length)) hs.hands[p].push(draw()); }); }
+
+function hostSetup() {
+  const old = hLoad() || {};
+  const set = { goal: old.goal || 30 };
+  const drawSet = () => group("goals", [[15,"15 (short)"],[20,"20"],[30,"30 (real game)"]], set.goal, v => { set.goal = v; drawSet(); });
+  drawSet();
+  show("start", false); show("hostSetup", true);
+  $("create").disabled = true;
+  findCards().then(list => {
+    found = list;
+    $("cardCount").textContent = list.length ? list.length + " picture cards found." + (list.length < 84 ? " With fewer than 84, the same pictures come back more often." : "") :
+      "No pictures in the images folder yet. The game will use numbered sample cards so you can try it.";
+    $("create").disabled = false;
+  });
+  $("create").onclick = () => {
+    const ids = found.length ? found : Array.from({ length: 84 }, (_, i) => "sample:" + (i + 1));
+    hs = { code: newCode(), goal: set.goal, cards: ids.length, sample: !found.length, players: [], waiting: [], scores: {}, hands: {},
+           deck: shuffle(ids.slice()), discard: [], teller: 0, phase: "lobby", clue: "", story: null, picks: {}, table: [], votes: {}, last: {}, msg: "", winner: "" };
+    hSave(); openRoom();
+  };
+}
+function openRoom() {
+  show("start", false); show("hostSetup", false); show("hostView", true);
+  $("roomCode").textContent = hs.code;
+  if (window.FGN) FGN.joinQR($("roomBox"), hs.code);   // phones scan this to join
+  if (hs.phase !== "lobby") document.querySelector(".joinqr")?.setOff?.(true);
+  $("netStatus").textContent = "Connecting…";
+  if (peer) peer.destroy();
+  peer = new Peer(PREFIX + hs.code);
+  peer.on("open", () => { $("netStatus").textContent = "Ready. Players can join now."; });
+  setTimeout(() => { if (peer && !peer.open) $("netStatus").textContent = "Still connecting… The free connection server may be slow. Wait a minute, then reload."; }, 12000);
+  peer.on("error", err => {
+    $("netStatus").textContent = err.type === "unavailable-id" ? "That room code is busy. Wait a few seconds, then reload." : "Connection problem (" + err.type + "). Check the internet, then reload.";
+  });
+  peer.on("disconnected", () => { $("netStatus").textContent = "Reconnecting…"; peer.reconnect(); });
+  peer.on("connection", conn => {
+    conn.on("data", d => {
+      if (!d) return;
+      if (d.t === "join") {
+        const name = String(d.name || "Player").trim().slice(0, 20) || "Player";
+        const cid = String(d.cid || "");
+        if (conns[name] && conns[name] !== conn && conns[name].open && cidOf[name] && cidOf[name] !== cid) { conn.send({ t: "taken" }); return; }
+        cidOf[name] = cid;
+        conn.pname = name; conns[name] = conn;
+        if (!hs.players.includes(name) && !hs.waiting.includes(name)) {
+          if (hs.phase === "lobby" && hs.players.length < 8) { hs.players.push(name); hs.scores[name] = 0; }
+          else if (hs.players.length + hs.waiting.length < 8) hs.waiting.push(name);   // joins at the next round
+        }
+      } else if (d.t === "tell") tell(conn.pname, d.card, d.clue);
+      else if (d.t === "pick") pick(conn.pname, d.cards);
+      else if (d.t === "vote") vote(conn.pname, d.n);
+      hSave(); hRender(); sendAll();
+    });
+    conn.on("close", () => { if (conns[conn.pname] === conn) delete conns[conn.pname]; hRender(); });
+  });
+  hRender();
+}
+function stateFor(name) {
+  const st = { t: "state", phase: hs.phase, you: name, teller: hs.phase === "lobby" ? "" : teller(), clue: hs.clue, goal: hs.goal,
+               scores: hs.scores, waiting: hs.waiting.includes(name), hand: hs.hands[name] || [], picksEach: hs.players.length ? picksEach() : 1,
+               picked: !!hs.picks[name], told: !!hs.story, storyCard: hs.phase !== "lobby" && name === teller() ? hs.story : null, voted: name in hs.votes, winner: hs.winner, winners: hs.winners || 1, last: hs.last };
+  if (["vote", "reveal", "over"].includes(hs.phase)) {
+    st.table = hs.table.map(c => ({ id: c.id, mine: c.owner === name }));
+    st.myVote = hs.votes[name];
+  }
+  if (hs.phase === "reveal" || hs.phase === "over") {
+    st.table = hs.table.map(c => ({ id: c.id, mine: c.owner === name, owner: c.owner, story: c.owner === teller(),
+                                    voters: Object.keys(hs.votes).filter(v => hs.table[hs.votes[v]] === c) }));
+    st.msg = hs.msg;
+  }
+  return st;
+}
+function sendAll() { Object.entries(conns).forEach(([n, c]) => { try { if (c.open) c.send(stateFor(n)); } catch (e) {} }); }
+
+function startRound() {
+  hs.players.push(...hs.waiting.filter(p => !hs.players.includes(p))); hs.waiting.forEach(p => { if (!(p in hs.scores)) hs.scores[p] = 0; }); hs.waiting = [];
+  fillHands();
+  hs.phase = "tell"; hs.clue = ""; hs.story = null; hs.picks = {}; hs.table = []; hs.votes = {}; hs.last = {}; hs.msg = "";
+}
+function take(name, id) { const h = hs.hands[name] || [], i = h.indexOf(id); if (i < 0) return false; h.splice(i, 1); return true; }
+function tell(name, id, clue) {
+  if (hs.phase !== "tell" || name !== teller() || !take(name, id)) return;
+  hs.story = id; hs.clue = String(clue || "").trim().slice(0, 60); hs.phase = "pick";
+}
+function pick(name, ids) {
+  if (hs.phase !== "pick" || name === teller() || hs.picks[name] || !others().includes(name)) return;
+  ids = (ids || []).slice(0, picksEach());
+  if (ids.length !== picksEach() || !ids.every(id => (hs.hands[name] || []).includes(id))) return;
+  ids.forEach(id => take(name, id)); hs.picks[name] = ids;
+  if (others().every(p => hs.picks[p])) toVote();
+}
+function toVote() {
+  hs.table = shuffle([{ id: hs.story, owner: teller() }, ...Object.entries(hs.picks).flatMap(([p, ids]) => ids.map(id => ({ id, owner: p })))]);
+  hs.phase = "vote";
+}
+function voters() { return others().filter(p => hs.picks[p]); }   // players who put a card on the table this round
+function vote(name, n) {
+  if (hs.phase !== "vote" || !voters().includes(name) || name in hs.votes) return;
+  n = Number(n); const c = hs.table[n];
+  if (!c || c.owner === name) return;                              // rulebook: you can't vote for your own card
+  hs.votes[name] = n;
+  if (voters().every(p => p in hs.votes)) score();
+}
+function score() {
+  const t = teller(), vs = Object.keys(hs.votes), storyIdx = hs.table.findIndex(c => c.owner === t);
+  const finders = vs.filter(v => hs.votes[v] === storyIdx);
+  const pts = {}; hs.players.forEach(p => pts[p] = 0);
+  if (!finders.length || finders.length === vs.length) {
+    others().forEach(p => pts[p] += 2);
+    hs.msg = finders.length ? "Everyone found it. Too easy! The storyteller gets 0, everyone else gets 2." : "Nobody found it. Too hard! The storyteller gets 0, everyone else gets 2.";
+  } else {
+    pts[t] += 3; finders.forEach(p => pts[p] += 3);
+    hs.msg = finders.join(", ") + " found the storyteller's card. They and " + t + " get 3.";
+  }
+  vs.forEach(v => { const owner = hs.table[hs.votes[v]].owner; if (owner !== t) pts[owner] += 1; });   // 1 point per vote on your card
+  Object.entries(pts).forEach(([p, v]) => hs.scores[p] = (hs.scores[p] || 0) + v);
+  hs.last = pts;
+  hs.discard.push(...hs.table.map(c => c.id)); hs.recent = hs.table.map(c => c.id);
+  const top = Math.max(...hs.players.map(p => hs.scores[p]));
+  if (top >= hs.goal) {
+    const w = hs.players.filter(p => hs.scores[p] === top);
+    hs.winner = w.length > 1 ? w.slice(0, -1).join(", ") + " and " + w[w.length - 1] : w[0]; hs.winners = w.length; hs.phase = "over";
+  }
+  else hs.phase = "reveal";
+  if (navigator.vibrate) navigator.vibrate(80);
+}
+$("hNext").onclick = () => {
+  if (hs.phase === "lobby") {
+    if (hs.players.length < 3) return;
+    if (hs.cards < needCards(hs.players.length)) { $("hSay").textContent = "This needs at least " + needCards(hs.players.length) + " picture cards for " + hs.players.length + " players. Add more pictures, or play with fewer people."; return; }
+    hs.teller = hs.first == null || hs.first < 0 ? Math.floor(Math.random() * hs.players.length) : hs.first; startRound();
+    document.querySelector(".joinqr")?.setOff?.(true);   // hide the join QR once play starts; its button shows it again
+  } else if (hs.phase === "reveal") { hs.teller = (hs.teller + 1) % hs.players.length; startRound(); }
+  else if (hs.phase === "over") { newGame(); return; }
+  else return;
+  hSave(); hRender(); sendAll();
+};
+// Someone's phone went quiet: go on with the players who are done.
+$("hSkip").onclick = () => {
+  if (hs.phase === "tell") { hs.teller = (hs.teller + 1) % hs.players.length; startRound(); }   // storyteller's phone is off: next player tells
+  else if (hs.phase === "pick" && Object.keys(hs.picks).length >= 1) toVote();
+  else if (hs.phase === "vote" && Object.keys(hs.votes).length >= 1) score();
+  else return;
+  hSave(); hRender(); sendAll();
+};
+$("hNew").onclick = () => {
+  if (!confirm("Start a new game? Players stay in the room. Points go back to 0.")) return;
+  newGame();
+};
+function newGame() {
+  hs.players.forEach(p => { hs.scores[p] = 0; hs.discard.push(...(hs.hands[p] || [])); hs.hands[p] = []; });
+  hs.discard.push(...hs.table.map(c => c.id), ...Object.values(hs.picks || {}).flat(), hs.story);
+  // Every card back in the pile once: table cards may already be in the discard pile.
+  hs.deck = shuffle([...new Set(hs.deck.concat(hs.discard).filter(Boolean))]); hs.discard = []; hs.picks = {};
+  hs.winner = ""; hs.winners = 0; hs.phase = "lobby"; hs.table = []; hs.clue = ""; hs.story = null; hs.last = {};
+  hSave(); hRender(); sendAll();
+}
+function scoreList(box, scores, players, goal, last) {
+  box.innerHTML = "";
+  players.slice().sort((a, b) => (scores[b] || 0) - (scores[a] || 0)).forEach(p => {
+    const d = document.createElement("div"); d.className = "pl";
+    const a = document.createElement("span"); a.textContent = p;
+    const b = document.createElement("b"); b.textContent = (scores[p] || 0) + " / " + goal + (last && last[p] ? "  (+" + last[p] + ")" : "");
+    d.append(a, b); box.appendChild(d);
+  });
+  if (!players.length) box.textContent = "No players yet.";
+}
+function hRender() {
+  const ph = hs.phase, t = ph === "lobby" ? "" : teller();
+  $("hostView").classList.toggle("playing", ph !== "lobby");
+  $("hostView").classList.toggle("late", ph === "vote" || ph === "reveal" || ph === "over");
+  show("roomBox", ph === "lobby");   // after the start, the big code box gives its space to the cards
+  $("codeLine").textContent = ph === "lobby" ? "" : "Room code " + hs.code + " (to join again)";
+  show("starterBox", ph === "lobby" && hs.players.length >= 3);
+  if (ph === "lobby" && hs.players.length >= 3) group("starter", [[-1, "Random"], ...hs.players.map((p, i) => [i, p])], hs.first == null ? -1 : hs.first, v => { hs.first = Number(v); hSave(); hRender(); });
+  const say = {
+    lobby: hs.players.length < 3 ? "Waiting for players to join… (3 to 8 players)" : "When everyone has joined, tap Start game.",
+    tell: t + " is the storyteller. Pick a card on your phone and say a clue out loud.",
+    pick: "Everyone else: pick the card from your hand that fits the clue" + (picksEach() === 2 ? " (pick two)." : "."),
+    vote: "Which card is " + t + "'s? Vote on your phone. You can't vote for your own card.",
+    reveal: "Here are the answers!", over: "🏆 " + hs.winner + (hs.winners > 1 ? " win!" : " wins!")
+  }[ph];
+  $("hSay").textContent = say;
+  $("hClue").textContent = ph !== "lobby" && ph !== "tell" ? (hs.clue ? "“" + hs.clue + "”" : "") : "";
+  const chips = $("hChips"); chips.innerHTML = "";
+  hs.players.concat(hs.waiting).forEach(p => {
+    const s = document.createElement("span");
+    const online = !!(conns[p] && conns[p].open);
+    const done = (ph === "tell" && p === t && hs.story) || (ph === "pick" && hs.picks[p]) || (ph === "vote" && p in hs.votes);
+    s.textContent = (online ? "" : "⚠ ") + p + (p === t ? " (storyteller)" : "") + (hs.waiting.includes(p) ? " (next round)" : "") + (done ? " ✓" : "");
+    s.className = p === t ? "teller" : done ? "done" : "";
+    chips.appendChild(s);
+  });
+  $("hMsg").textContent = ph === "reveal" || ph === "over" ? hs.msg : "";
+  const box = $("hCards"); box.innerHTML = "";
+  if (ph === "vote") hs.table.forEach((c, i) => box.appendChild(cardEl(c.id, { num: i + 1, label: "Card " + (i + 1) })));
+  if (ph === "reveal" || ph === "over") hs.table.forEach((c, i) => {
+    const vs = Object.keys(hs.votes).filter(v => hs.votes[v] === i);
+    const story = c.owner === t;
+    box.appendChild(cardEl(c.id, { num: i + 1, cls: story ? "story" : "", label: "Card " + (i + 1),
+      tag: (story ? "★ Storyteller: " : "") + c.owner + (vs.length ? " · votes: " + vs.join(", ") : " · no votes") }));
+  });
+  const label = { lobby: "Start game", tell: "Waiting for the storyteller…", pick: "Waiting for cards…", vote: "Waiting for votes…", reveal: "Next round", over: "Play again" }[ph];
+  $("hNext").textContent = label; $("hNext").disabled = !["lobby", "reveal", "over"].includes(ph) || (ph === "lobby" && hs.players.length < 3);
+  show("skipRow", ph === "tell" || ph === "pick" || ph === "vote");
+  $("hSkip").textContent = ph === "tell" ? "Skip this storyteller" : "Go on without the missing players";
+  scoreList($("hScores"), hs.scores, hs.players, hs.goal, ph === "reveal" || ph === "over" ? hs.last : null);
+  $("hSample").textContent = hs.sample ? "Using sample cards. Put your pictures in the images folder as 001.jpg, 002.jpg … to use them." : hs.cards + " picture cards." + (hs.players.length >= 3 ? " " + handSize() + " cards in each hand." : "");
+}
+
+/* =========================== PHONE (player) =========================== */
+let ppeer = null, pconn = null, pst = null, chosen = [], retryT = null, stopped = false, joinedOnce = false;
+const cid = localStorage.getItem("tales-cid") || (() => { const c = Math.random().toString(36).slice(2); localStorage.setItem("tales-cid", c); return c; })();
+function playerJoin() {
+  show("start", false); show("joinForm", true);
+  const s = JSON.parse(localStorage.getItem("tales-player") || "{}");
+  $("code").value = window.FGN && FGN.stale ? "" : s.code || ""; $("pname").value = s.name || "";
+}
+function pStatus(msg) { (pst ? $("pStatus") : $("joinStatus")).textContent = msg; }
+function joinGame() {
+  const code = $("code").value.trim().toUpperCase(), name = $("pname").value.trim();
+  if (code.length !== 4 || !name) { $("joinStatus").textContent = "Type the 4-letter code and your name."; return; }
+  localStorage.setItem("tales-player", JSON.stringify({ code, name }));
+  sessionStorage.setItem("tales-active", "1");
+  $("joinStatus").textContent = "Connecting…";
+  stopped = false; joinedOnce = false; pst = null;
+  connectHost(code, name);
+}
+// Connects to the board. If the connection drops, tries again every 3 seconds with the same name, so the hand comes back.
+function connectHost(code, name) {
+  clearTimeout(retryT);
+  if (ppeer) { try { ppeer.destroy(); } catch (e) {} }
+  const mine = ppeer = new Peer();
+  const retry = msg => {
+    if (ppeer !== mine || stopped) return;
+    if (msg) pStatus(msg);
+    clearTimeout(retryT);
+    retryT = setTimeout(() => { if (ppeer === mine && !stopped) connectHost(code, name); }, 3000);
+  };
+  setTimeout(() => { if (!joinedOnce && ppeer === mine && !stopped) $("joinStatus").textContent = "Still connecting… Check the code. If it is right, wait a minute and tap Join again."; }, 12000);
+  mine.on("open", () => {
+    const c = pconn = mine.connect(PREFIX + code, { reliable: true });
+    c.on("open", () => c.send({ t: "join", name, cid }));
+    c.on("data", d => {
+      if (!d) return;
+      if (d.t === "state") { joinedOnce = true; if (!pst || pst.phase !== d.phase) chosen = []; pst = d; pRender(); }
+      if (d.t === "taken") {
+        stopped = true; pst = null; sessionStorage.removeItem("tales-active");
+        show("playerView", false); show("joinForm", true);
+        $("joinStatus").textContent = "That name is in use. Pick another name.";
+      }
+    });
+    c.on("close", () => { if (pconn === c) retry("Lost the connection. Reconnecting…"); });
+  });
+  mine.on("error", err => {
+    if (joinedOnce) { retry("Waiting for the big screen…"); return; }
+    stopped = true;
+    $("joinStatus").textContent = err.type === "peer-unavailable" ? "No room with that code. Check the code on the big screen." : "Connection problem (" + err.type + "). Try again.";
+    show("joinForm", true); show("playerView", false);
+  });
+}
+// Big view of one card, with the action button under it.
+function zoom(id, goText, onGo, withClue) {
+  $("zImg").src = cardSrc(id); $("zGo").textContent = goText;
+  show("zClue", !!withClue); $("zClue").value = "";
+  $("zGo").onclick = () => { const clue = $("zClue").value; show("zoom", false); onGo(clue); };
+  show("zoom", true); $("zGo").focus();
+}
+$("zBack").onclick = () => show("zoom", false);
+document.addEventListener("keydown", e => { if (e.key === "Escape") show("zoom", false); });
+function pRender() {
+  const st = pst, me = st.you, isTeller = st.teller === me;
+  show("joinForm", false); show("playerView", true);
+  const box = $("pCards"); box.innerHTML = "";
+  let say = "", hint = "";
+  $("pClue").textContent = st.clue && !["lobby", "tell"].includes(st.phase) ? "“" + st.clue + "”" : "";
+  if (st.waiting) { say = "You're in! You'll join at the next round."; }
+  else if (st.phase === "lobby") { say = "You're in! Waiting for the game to start…"; }
+  else if (st.phase === "tell") {
+    if (isTeller && !st.told) {
+      say = "You're the storyteller!"; hint = "Tap a card to see it big. Choose one, then say a clue out loud.";
+      st.hand.forEach(id => box.appendChild(cardEl(id, { onClick: () => zoom(id, "Use this card", clue => pconn.send({ t: "tell", card: id, clue }), true) })));
+    } else { say = st.teller + " is choosing a card…"; hint = "Your cards:"; st.hand.forEach(id => box.appendChild(cardEl(id))); }
+  } else if (st.phase === "pick") {
+    if (isTeller) { say = "Others are picking cards for your clue…"; if (st.storyCard) box.appendChild(cardEl(st.storyCard, { tag: "Your card" })); }
+    else if (st.picked) { say = "Your card is in. Waiting for the others…"; }
+    else {
+      const need = st.picksEach;
+      say = need === 2 ? "Pick two cards that fit the clue." : "Pick the card that best fits the clue.";
+      hint = need === 2 ? "Chosen " + chosen.length + " of 2. Tap a card to see it big." : "Tap a card to see it big.";
+      st.hand.forEach(id => box.appendChild(cardEl(id, { cls: chosen.includes(id) ? "chosen" : "", onClick: () => {
+        if (chosen.includes(id)) { chosen = chosen.filter(x => x !== id); pRender(); return; }
+        zoom(id, need === 2 ? "Choose this card" : "Give this card", () => {
+          chosen.push(id);
+          if (chosen.length >= need) { pconn.send({ t: "pick", cards: chosen.slice(0, need) }); }
+          pRender();
+        });
+      } })));
+    }
+  } else if (st.phase === "vote") {
+    if (isTeller) { say = "Everyone is voting. Don't give it away!"; if (st.storyCard) box.appendChild(cardEl(st.storyCard, { tag: "Your card" })); }
+    else if (st.voted) { say = "Vote in. Waiting for the others…"; }
+    else {
+      say = "Which card is " + st.teller + "'s?"; hint = "Look at the big screen. Tap a number to vote. Your own card is dimmed.";
+      st.table.forEach((c, i) => box.appendChild(cardEl(c.id, { num: i + 1, cls: c.mine ? "mine" : "", label: "Card " + (i + 1),
+        onClick: c.mine ? () => { $("pHint").textContent = "That's your card. Pick another one."; } : () => zoom(c.id, "Vote for card " + (i + 1), () => pconn.send({ t: "vote", n: i })) })));
+    }
+  } else if (st.phase === "reveal" || st.phase === "over") {
+    say = st.phase === "over" ? "🏆 " + st.winner + (st.winners > 1 ? " win!" : " wins!") : "You got " + (st.last[me] || 0) + " points this round.";
+    hint = st.msg || "";
+    st.table.forEach((c, i) => box.appendChild(cardEl(c.id, { num: i + 1, cls: c.story ? "story" : "", tag: (c.story ? "★ " : "") + c.owner + (c.voters && c.voters.length ? " · votes: " + c.voters.join(", ") : "") })));
+  }
+  $("pSay").textContent = say; $("pHint").textContent = hint;
+  const names = Object.keys(st.scores);
+  scoreList($("pScores"), st.scores, names, st.goal, st.phase === "reveal" || st.phase === "over" ? st.last : null);
+  $("pStatus").textContent = "You are " + me + (isTeller ? ", the storyteller this round." : ".");
+}
+$("join").onclick = joinGame;
+
+/* =========================== START =========================== */
+$("asHost").onclick = () => {
+  const old = hLoad();
+  if (old && old.code && old.phase && old.phase !== "over" && !(window.FGN && FGN.stale) && confirm("Go back to your last room (" + old.code + ")? Tap Cancel to make a new room.")) { hs = old; openRoom(); }
+  else hostSetup();
+};
+$("asPlayer").onclick = playerJoin;
+// Opened from the board's QR code: go straight to Join with the room code filled in.
+const joinCode = new URLSearchParams(location.search).get("join");
+if (joinCode) { $("asPlayer").click(); $("code").value = joinCode.toUpperCase().slice(0, 4); $("pname").focus(); }
+else if (sessionStorage.getItem("tales-active")) {   // reloaded in the middle of a game: rejoin with the same code and name
+  const sv = JSON.parse(localStorage.getItem("tales-player") || "{}");
+  if (sv.code && sv.name) { playerJoin(); joinGame(); }
+}
+if (typeof Peer === "undefined") $("start").insertAdjacentHTML("beforeend", "<p class='stats'>Could not load the connection tool. Check the internet and reload.</p>");
+</script>
+</body>
+</html>

@@ -27,7 +27,7 @@
   .team.now { background:#2b3550; font-weight:800; }
   .team b { font-size:32px; }
   .how { background:var(--card); border-radius:16px; padding:10px 14px; font-size:18px; color:#cfd8ea; line-height:1.4; }
-  small { color:var(--muted); display:block; text-align:center; margin-top:14px; font-size:15px; }
+  small { color:var(--muted); display:block; text-align:center; margin-top:14px; font-size:18px; }
 
   /* play screen */
   #play { display:none; position:fixed; inset:0; z-index:10; background:var(--bg); }
@@ -50,7 +50,8 @@
   #zPass { left:0; } #zOk { right:0; }
   .zlabel { position:absolute; bottom:10px; font-size:5vmin; font-weight:800; pointer-events:none; }
   #lPass { left:14px; color:#ffb347; } #lOk { right:14px; color:#5ad17a; }
-  #quit { position:absolute; top:8px; left:8px; z-index:2; font-size:18px; min-height:44px; padding:6px 12px; }
+  #quit { position:absolute; bottom:8px; left:50%; transform:translateX(-50%); z-index:2; font-size:18px; min-height:44px; padding:6px 12px; }
+  #hint { display:none; position:absolute; top:12vmin; left:0; right:0; text-align:center; font-size:20px; color:#000; background:var(--accent); margin:0 10vw; border-radius:10px; padding:6px; pointer-events:none; z-index:2; }
   #results { display:none; position:absolute; inset:0; overflow:auto; padding:20px; background:var(--bg); z-index:3; }
   #results.flash { animation:flash 0.5s step-end 6; }
   @keyframes flash { 50% { background:#c62828; } }
@@ -61,17 +62,21 @@
   .r.ok { background:#1f5a32; } .r.no { background:#4a2b2b; }
   #done { width:100%; font-size:28px; min-height:72px; margin-top:12px; background:var(--accent); color:#000; }
 </style>
+<link rel="stylesheet" href="../shared/style.css">
+<script src="../shared/tv.js"></script>
 </head>
-<body>
+<body data-game="heads-up" data-best="phone">
 <main>
   <p><a href="../" style="color:#ffd84d;font-size:22px;font-weight:700">← All games</a></p>
   <h1>Heads Up</h1>
+
+  <details class="how"><summary>How to play</summary>One person guesses. They hold the phone sideways on their forehead, screen facing out, so they cannot see the word. Everyone else sees the word and gives clues. Clues can be words, sounds or acting. Nobody may say the word, or any part of it.<p>Got it? Tilt the phone down so the screen faces the floor. Or a helper taps the side of the screen that is on THEIR right. Want to skip? Tilt the phone up so the screen faces the ceiling. Or a helper taps the side on THEIR left.</p><p><b>Simple:</b> everyone is one group. The score is the total of correct words.<br><b>Teams:</b> each turn, one person on the team guesses and their teammates give clues. The team gets 1 point per correct word.<br><b>Players:</b> each turn, one player guesses and everyone else gives clues. The guesser gets 1 point per correct word.</p><p class="notphone">On a laptop or TV: the guesser sits with their back to the screen. Someone else presses → for correct and ← to pass.</p></details>
 
   <div id="score"></div>
   <div id="banner" role="status"></div>
   <button id="go">Start turn</button>
 
-  <details id="settings" open>
+  <details id="settings">
     <summary>Game settings</summary>
     <h2>Mode</h2>
     <div class="row" id="modes"></div>
@@ -81,6 +86,8 @@
     </div>
     <h2>Number of rounds</h2>
     <div class="row" id="roundsSel"></div>
+    <h2>Get-ready countdown</h2>
+    <div class="row" id="preps"></div>
     <h2>Round length</h2>
     <div class="row" id="lens"></div>
     <h2>Generation (famous people and characters)</h2>
@@ -91,13 +98,14 @@
     <div class="row" id="langs"></div>
     <h2>Category</h2>
     <div class="row" id="cats"></div>
-    <h2>Controls</h2>
-    <div class="row" id="ctrls"></div>
+    <h2 class="phoneonly">Controls</h2>
+    <div class="row phoneonly" id="ctrls"></div>
+    <p class="phoneonly" style="font-size:18px;color:var(--muted);margin:0 0 8px">Tilt needs the phone held sideways, with auto-rotate on. If tilt does not work, pick Tap only.</p>
     <div class="row"><button id="newgame">New game (clear scores)</button></div>
   </details>
 
-  <div class="how">Turn the phone sideways and hold it on your forehead, screen facing out. Others give clues. Tilt down or tap the right side when you get it. Tilt up or tap the left side to pass.</div>
-  <small>Guesses in English or Chinese both count. Photos from Wikimedia Commons.</small>
+  
+  <small>Photos from Wikimedia Commons.</small>
 </main>
 
 <div id="play">
@@ -114,8 +122,9 @@
   <div id="flashText"></div>
   <button class="zone" id="zPass" aria-label="Pass"></button>
   <button class="zone" id="zOk" aria-label="Correct"></button>
-  <div class="zlabel" id="lPass">◀ PASS</div>
-  <div class="zlabel" id="lOk">CORRECT ▶</div>
+  <div class="zlabel" id="lPass">◀ PASS<span class="notphone"> (← key)</span></div>
+  <div class="zlabel" id="lOk">CORRECT ▶<span class="notphone"> (→ key)</span></div>
+  <div id="hint">Tilt not working? Tap the sides of the screen.</div>
   <button id="quit">End turn</button>
   <div id="results" role="alertdialog" aria-labelledby="resTitle">
     <h2 id="resTitle"></h2>
@@ -135,11 +144,12 @@ const DIFFS = [["mix","Mixed"],["1","Easy"],["2","Medium"],["3","Hard"],["ramp",
 const GENS = [["all","All ages"],["mil","Millennial"],["genz","Gen Z"],["mix","Mix of all"]];
 const COLORS = ["#4da3ff","#ff7a59","#5ad17a","#c77dff","#ffd84d","#4dd0e1","#f48fb1","#bcaaa4"];
 const LENS = [[30,"30 sec"],[60,"1 min"],[90,"90 sec"],[120,"2 min"],[180,"3 min"]];
+const PREPS = [[3,"3 sec"],[5,"5 sec"],[10,"10 sec"]];
 const ROUNDS = [[1,"1"],[3,"3"],[5,"5"],[10,"10"],[0,"No limit"]];
 const MAX = { teams: 6, players: 8 };
 
 const $ = id => document.getElementById(id);
-let st = Object.assign({ cat:"All", lang:"en", diff:"mix", gen:"mix", ctrl:"tilt", mode:"simple", nTeams:2, nPlayers:4, len:60, rounds:3,
+let st = Object.assign({ cat:"All", lang:"en", diff:"mix", gen:"mix", ctrl:"tilt", prep:5, mode:"simple", nTeams:2, nPlayers:4, len:60, rounds:3,
   scores:[], turn:0, correct:0, used:[], round:1, history:[], over:false,
   teamNames:[], playerNames:[] }, JSON.parse(localStorage.getItem("headsup") || "{}"));
 for (let i = 0; i < 8; i++) {
@@ -153,6 +163,7 @@ const count = () => st.mode === "teams" ? st.nTeams : st.nPlayers;
 const names = () => st.mode === "teams" ? st.teamNames : st.playerNames;
 const nameOf = i => names()[i];
 
+let cdt = null, gotTilt = false, tiltDenied = false, hintT = null;
 let START = st.len, left = START, t = null, current = null, phase = "off", turnList = [], armed = false;
 const used = new Set(st.used); // words already shown this game (cleared by "New game")
 
@@ -213,6 +224,7 @@ function render() {
   $("sideLabel").textContent = st.mode === "teams" ? "Number of teams" : "Number of players";
   group("sides", opts, st[key], v => { st[key] = v; if (st.turn >= v) st.turn = 0; });
   group("roundsSel", ROUNDS, st.rounds, v => { st.rounds = v; });
+  group("preps", PREPS, st.prep, v => { st.prep = v; });
   group("lens", LENS, st.len, v => { st.len = v; START = v; });
   group("gens", GENS, st.gen, v => { st.gen = v; });
   group("diffs", DIFFS, st.diff, v => { st.diff = v; });
@@ -251,6 +263,11 @@ function rename(i) {
   if (v && v.trim()) { names()[i] = v.trim().slice(0, 20); save(); render(); }
 }
 function banner(text) { $("banner").textContent = text; $("banner").style.display = text ? "block" : "none"; }
+// Back after 6 hours (see shared/tv.js): new game, same names and settings, and the words already played stay used.
+window.fgnFresh = () => {
+  Object.assign(st, { scores:[0,0,0,0,0,0,0,0], turn:0, correct:0, round:1, history:[], over:false });
+  save(); render(); banner("");
+};
 $("newgame").onclick = () => {
   Object.assign(st, { scores:[0,0,0,0,0,0,0,0], turn:0, correct:0, used:[], round:1, history:[], over:false });
   used.clear(); save(); render(); banner("");
@@ -285,31 +302,39 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 // ---------- a turn ----------
 function drawTime() { $("ptime").textContent = Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0"); $("ptime").className = left <= 10 ? "low" : ""; }
 async function startTurn() {
+  if (phase !== "off") return;   // a second tap or OK press must not start another turn
   if (st.over) { banner("Game over. Press New game to play again."); return; }
+  phase = "starting";
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   soundOn(); keepAwake(true); banner("");
+  gotTilt = false; tiltDenied = false; $("hint").style.display = "none"; $("quit").textContent = "End turn";
   if (st.ctrl === "tilt" && window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === "function") {
-    try { await DeviceOrientationEvent.requestPermission(); } catch (e) {}
+    try { const r = await DeviceOrientationEvent.requestPermission(); if (r !== "granted") tiltDenied = true; } catch (e) { tiltDenied = true; }
   }
   try { const r = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); if (r) r.catch(() => {}); } catch (e) {}
   turnList = []; left = START; drawTime();
   $("results").style.display = "none"; $("results").classList.remove("flash");
   $("stage").style.visibility = ""; $("play").className = "show";
   phase = "count";
-  let n = 3;
+  let n = st.prep || 5;
   const count = () => {
     $("pphoto").style.display = "none"; $("pcat").textContent = "";
     $("pen").textContent = n; $("pzh").textContent = "Put the phone on your forehead"; $("ppy").textContent = "";
     tone(600, 120);
   };
   count();
-  const c = setInterval(() => {
+  cdt = setInterval(() => {
     n--;
     if (n > 0) { count(); return; }
-    clearInterval(c);
+    clearInterval(cdt); cdt = null;
     if (phase !== "count") return;
     tone(900, 250);
     phase = "word"; armed = false; showWord();
     t = setInterval(tick, 1000);
+    if (st.ctrl === "tilt" && (window.FGN_DEVICE || "phone") === "phone") {   // tilt is for phones only
+      clearTimeout(hintT);
+      hintT = setTimeout(() => { if (phase === "word" && (tiltDenied || !gotTilt)) $("hint").style.display = "block"; }, 4000);
+    }
   }, 1000);
 }
 function answer(ok) {
@@ -331,7 +356,7 @@ function tick() {
   if (left <= 0) endPlay();
 }
 function endPlay() {
-  clearInterval(t); t = null;
+  clearInterval(t); t = null; clearInterval(cdt); cdt = null; clearTimeout(hintT); $("hint").style.display = "none";
   if (phase === "off" || phase === "done") return;
   const timeUp = left <= 0;
   phase = "done";
@@ -341,6 +366,8 @@ function endPlay() {
   $("results").classList.remove("flash"); void $("results").offsetWidth;
   if (timeUp) $("results").classList.add("flash");
   renderResults(timeUp);
+  $("results").style.pointerEvents = timeUp ? "none" : "";   // stray taps from the last second cannot change a word
+  if (timeUp) setTimeout(() => { $("results").style.pointerEvents = ""; }, 1200);
   $("done").focus();
 }
 function renderResults(timeUp) {
@@ -382,16 +409,29 @@ function finishTurn() {
 $("go").onclick = startTurn;
 $("zOk").onclick = () => answer(true);
 $("zPass").onclick = () => answer(false);
-$("quit").onclick = () => { if (phase === "count") phase = "word"; endPlay(); };
+let quitArm = null;
+$("quit").onclick = () => {
+  if (!quitArm) {
+    $("quit").textContent = "Tap again to end";
+    quitArm = setTimeout(() => { quitArm = null; $("quit").textContent = "End turn"; }, 3000);
+    return;
+  }
+  clearTimeout(quitArm); quitArm = null; $("quit").textContent = "End turn";
+  endPlay();
+};
 $("done").onclick = finishTurn;
 document.addEventListener("keydown", e => {
+  if (phase === "off" || phase === "done") return;
+  if (e.key === "ArrowLeft" || e.key === "ArrowRight") e.preventDefault();   // left and right belong to the game during a turn
   if (phase !== "word") return;
   if (e.key === "ArrowRight") answer(true);
   if (e.key === "ArrowLeft") answer(false);
 });
 // Tilt: phone sideways on the forehead. Screen facing the floor = correct, facing the ceiling = pass.
 window.addEventListener("deviceorientation", e => {
-  if (st.ctrl !== "tilt" || phase !== "word" || e.gamma == null || e.beta == null) return;
+  if (st.ctrl !== "tilt" || e.gamma == null || e.beta == null) return;
+  gotTilt = true;
+  if (phase !== "word") return;
   const g = Math.abs(e.gamma), b = Math.abs(e.beta);
   if (!armed) { if (g > 65) armed = true; return; }   // wait until the phone is upright on the forehead
   if (g < 35) { armed = false; answer(b > 90); }

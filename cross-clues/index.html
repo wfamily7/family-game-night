@@ -29,7 +29,7 @@
   .grid th { background:#2b3550; border-radius:10px; padding:6px 2px; font-size:16px; vertical-align:top; word-wrap:break-word; }
   .grid th .lab { color:var(--accent); font-size:20px; display:block; }
   .grid th .zh { color:var(--accent); font-weight:600; display:block; }
-  .grid th .py { color:#cfe3ff; font-weight:400; font-size:13px; display:block; }
+  .grid th .py { color:#cfe3ff; font-weight:400; font-size:16px; display:block; }
   .grid td { background:#0b0e14; border:2px solid #3a4560; border-radius:10px; height:64px; text-align:center; font-size:26px; font-weight:800; padding:0; }
   .grid td button { width:100%; height:100%; min-height:60px; background:transparent; border:0; border-radius:8px; color:var(--muted); font-size:18px; padding:0; }
   .grid td.ok { background:var(--ok); border-color:var(--ok); }
@@ -49,21 +49,90 @@
   .how { background:var(--card); border-radius:16px; padding:10px 14px; font-size:18px; color:#cfd8ea; line-height:1.45; }
   .how ol { margin:6px 0 0; padding-left:22px; }
   .hide { display:none; }
-  small { color:var(--muted); display:block; text-align:center; margin-top:14px; font-size:15px; }
+  small { color:var(--muted); display:block; text-align:center; margin-top:14px; font-size:18px; }
+  .grid th { overflow-wrap:break-word; word-break:normal; hyphens:none; }
+  html[data-device="tv"] .grid th { font-size:20px; }
+  html[data-device="tv"] .grid th .py { font-size:18px; }
+  .legend { font-size:20px; line-height:1.5; margin-top:10px; }
+  .legend b { color:var(--accent); display:inline-block; min-width:1.6em; }
+  .legend h3 { font-size:18px; color:var(--muted); margin:8px 0 2px; font-weight:600; }
+  .legend .py { color:#cfe3ff; }
+  #ask .prompt { margin-bottom:10px; }
+  #ask button { margin-bottom:8px; }
+  #ask #askNo { color:var(--text); }
+  .clues { font-size:20px; text-align:center; margin-top:8px; color:#cfd8ea; }
+  .clues b { color:var(--accent); }
+  .turn { color:var(--accent); }
+  #peekBtn { width:100%; margin-bottom:10px; }
+  #clueBox input { margin-bottom:8px; }
+  #clueBox button { width:100%; }
+  #removeBtn { width:100%; margin-top:6px; }
+  /* Laptop and TV: board on the left, room code and players on the right, so the board shows without scrolling. */
+  @media (min-width:900px) {
+    html body main { max-width:1500px; }
+    html body #hostView:not(.hide) { display:grid; grid-template-columns:minmax(0,1.7fr) minmax(0,1fr); gap:0 16px; align-items:start; }
+    html body #hostView #sideCol { grid-column:2; grid-row:1; }
+    html body #hostView #boardCol { grid-column:1; grid-row:1; }
+    html body #hostView .roomcode b { font-size:48px; }
+    html body #hostView .qrbox { max-width:200px; margin:8px auto 0; }
+    html body #hostView .players button { flex:1 1 45%; min-height:48px; padding:8px; }
+    html body #hostView #sideCol .box { margin-top:0; margin-bottom:10px; }
+    html body #hostView #boardCol .box:first-child { margin-top:0; }
+  }
+  /* Laptop and TV: shorter grid header cells (letter and English on one line, Chinese and pinyin on the next). */
+  html:not([data-device="phone"]) .grid { border-spacing:3px; }
+  html:not([data-device="phone"]) .grid th { padding:3px 2px; line-height:1.2; }
+  html:not([data-device="phone"]) .grid th .lab { display:inline; margin-right:6px; font-size:18px; }
+  html:not([data-device="phone"]) .grid th .zh, html:not([data-device="phone"]) .grid th .py { display:inline-block; margin:0 3px; }
+  html:not([data-device="phone"]) .grid th .py { font-size:14px; }
+  html[data-device="tv"] .grid th { font-size:18px; }
+  html[data-device="tv"] .grid th .py { font-size:15px; }
+  html:not([data-device="phone"]) .grid td { height:54px; }
+  html:not([data-device="phone"]) .grid td button { min-height:50px; }
+  /* Laptop and TV, once the game has started: room code is a slim one-line strip, so the prompt and players stay on screen. */
+  html:not([data-device="phone"]) #hostView.playing .roomcode { display:flex; align-items:center; justify-content:center; gap:14px; flex-wrap:wrap; padding:6px 14px; margin-bottom:8px; font-size:20px; }
+  html:not([data-device="phone"]) #hostView.playing .roomcode b { display:inline; font-size:30px; letter-spacing:6px; }
+  html:not([data-device="phone"]) #hostView.playing .roomcode .joinqr { margin:0; }
+  html:not([data-device="phone"]) #hostView.playing .roomcode .joinqr .qrToggle { padding:4px 12px; font-size:16px; }
+  html:not([data-device="phone"]) #hostView.playing #netStatus { font-size:16px; }
+  html:not([data-device="phone"]) #hostView.playing .prompt { font-size:22px; margin:2px 0; }
+  html:not([data-device="phone"]) #hostView.playing #msg { font-size:20px; }
+  html:not([data-device="phone"]) #hostView.playing h2 { margin:6px 0 4px; font-size:16px; }
+  html:not([data-device="phone"]) #hostView.playing .box { margin:6px 0; padding:8px 12px; }
+  html:not([data-device="phone"]) #hostView.playing .stats { font-size:16px; }
+  html:not([data-device="phone"]) #hostView.playing .roomcode { flex-wrap:nowrap; }
+  html:not([data-device="phone"]) #hostView.playing .roomcode b { font-size:26px; letter-spacing:4px; }
+  html:not([data-device="phone"]) #hostView.playing .roomcode, html:not([data-device="phone"]) #hostView.playing .roomcode .qrToggle { white-space:nowrap; }
+  @media (max-width:899px) { html:not([data-device="phone"]) #hostView.playing .roomcode { flex-wrap:wrap; white-space:normal; } }
+  html:not([data-device="phone"]) #hostView.playing .players { gap:6px; margin-bottom:4px; }
+  html:not([data-device="phone"]) #hostView.playing .players button { min-height:40px; padding:4px 6px; font-size:17px; box-shadow:none; }
+  html:not([data-device="phone"]) #hostView.playing #removeBtn { min-height:40px; margin-top:2px; padding:4px; font-size:17px; }
 </style>
+<link rel="stylesheet" href="../shared/style.css">
+<script src="../shared/tv.js"></script>
 </head>
-<body>
+<body data-game="cross-clues">
 <main>
   <p><a href="../" style="color:#ffd84d;font-size:22px;font-weight:700">← All games</a></p>
   <h1>Cross Clues</h1>
 
+  <details class="how"><summary>How to play</summary><ol>
+      <li>One screen shows the game for everyone: a phone, laptop or TV. On it, tap <b>Start a game here</b>. Everyone else taps <b>Join with my phone</b>, then scans the square code or types the room code.</li>
+      <li>The host taps <b>Start game</b>. Each phone has a secret square, like B3, and its two words. Tap <b>Show my square</b> to see it.</li>
+      <li>The board says who is <b>Next up</b>. That player says <b>one word</b> that links their two words. It can't be a word on the grid, a square name like B4, or a clue someone already used. Typing it on the phone first is optional. It adds the clue to the board's list and catches repeats.</li>
+      <li>Everyone else agrees on a square. The host taps that square. If someone else gave the clue, tap their name first.</li>
+      <li>Right: that square turns green. Wrong: the real square turns red and is lost. The square the group picked stays open. Either way the clue giver gets a new square.</li>
+      <li>You all play together. Try to fill the whole grid.</li>
+    </ol>
+  </details>
+
   <!-- choose a role -->
   <div id="start">
     <div class="row">
-      <button class="big" id="asHost">Host the board</button>
+      <button class="big" id="asHost">Start a game here</button>
     </div>
     <div class="row">
-      <button class="big" id="asPlayer" style="background:var(--btn)">Join a game</button>
+      <button class="big" id="asPlayer" style="background:var(--btn);color:var(--text);box-shadow:var(--press)">Join with my phone</button>
     </div>
   </div>
 
@@ -79,23 +148,31 @@
   </div>
 
   <!-- host: room and board -->
+  <div class="box hide" id="ask"><div class="prompt" id="askText"></div><button class="big" id="askYes"></button><button class="big" id="askNo" style="background:var(--btn)"></button></div>
+
   <div id="hostView" class="hide">
-    <div class="box roomcode">Room code <b id="roomCode">----</b><span id="netStatus" class="stats"></span></div>
-    <div class="box">
-      <h2>Players</h2>
-      <div class="row players" id="players"></div>
-      <div class="prompt" id="prompt"></div>
-      <div id="msg" role="status"></div>
+    <div id="sideCol">
+      <div class="box roomcode">Room code <b id="roomCode">----</b><span id="netStatus" class="stats"></span></div>
+      <div class="box">
+        <div class="prompt" id="prompt"></div>
+        <div id="msg" role="status"></div>
+        <h2>Players</h2>
+        <div class="row players" id="players"></div>
+        <button id="removeBtn">Remove a player</button>
+      </div>
     </div>
-    <div class="box"><table class="grid" id="hgrid"></table><div class="stats" id="stats"></div></div>
-    <div class="row">
-      <button class="big" id="startGame">Start game</button>
+    <div id="boardCol">
+      <div class="box"><table class="grid" id="hgrid"></table><div class="stats" id="stats"></div><div class="clues" id="hclues"></div></div>
+      <div class="row">
+        <button class="big" id="startGame">Start game</button>
+      </div>
+      <div class="row">
+        <button id="undoBtn">Undo last result</button>
+        <button id="myCardBtn">Show my card</button>
+        <button id="newGame">New game</button>
+      </div>
+      <div class="box card hide" id="hostCard"></div>
     </div>
-    <div class="row">
-      <button id="myCardBtn">Show my card</button>
-      <button id="newGame">New game</button>
-    </div>
-    <div class="box card hide" id="hostCard"></div>
   </div>
 
   <!-- player: join -->
@@ -111,21 +188,20 @@
   <!-- player: my card -->
   <div id="playerView" class="hide">
     <div class="box"><div id="pmsg" role="status"></div><div class="stats" id="pstatus"></div></div>
-    <div class="box card" id="pcard"></div>
-    <div class="box"><table class="grid" id="pgrid"></table><div class="stats" id="pstats"></div></div>
+    <div class="box">
+      <button class="big" id="peekBtn">Show my square</button>
+      <div class="card hide" id="pcard"></div>
+    </div>
+    <div class="box hide" id="clueBox">
+      <h2>Your clue (optional): type it, then say it out loud</h2>
+      <input id="clueIn" maxlength="24" autocomplete="off" placeholder="One word">
+      <button id="clueSend">Send my clue to the board</button>
+      <div class="stats" id="clueStatus"></div>
+    </div>
+    <div class="box"><table class="grid" id="pgrid"></table><div class="stats" id="pstats"></div><div class="clues" id="pclues"></div></div>
   </div>
 
-  <div class="how">
-    <b>How to play</b>
-    <ol>
-      <li>One device is the board: a phone, laptop or TV. It taps <b>Host the board</b>. Everyone else taps <b>Join a game</b> and types the room code.</li>
-      <li>The host taps <b>Start game</b>. Each phone shows a secret square, like B3, and its two words.</li>
-      <li>Say <b>one word</b> that links your two words. It can't be a word on the grid or a clue someone already used.</li>
-      <li>Everyone else agrees on a square. The host taps who gave the clue, then that square.</li>
-      <li>Right: the square turns green. Wrong: it turns red and is lost. Either way you get a new square.</li>
-      <li>You all play together. Try to fill the whole grid.</li>
-    </ol>
-  </div>
+  
   <small>Phones connect over the internet through PeerJS. Only game data is sent.</small>
 </main>
 
@@ -158,15 +234,34 @@ function wordOf(state, cell) {
 // Draws the grid. onCell(cell) is called when an empty square is tapped (host only).
 function drawGrid(table, state, onCell, mine) {
   table.innerHTML = "";
+  let lg = table.parentNode.querySelector(".legend");
+  if (!lg) { lg = document.createElement("div"); lg.className = "legend"; table.after(lg); }
+  lg.innerHTML = "";
   if (!state.rows || !state.rows.length) return;
   const zh = state.lang === "zh";
+  // On a phone the grid headers show only A, B, C and 1, 2, 3. The words are listed under the grid, in full.
+  const compact = window.FGN_DEVICE === "phone" || matchMedia("(max-width: 600px)").matches;
   const head = document.createElement("tr");
   head.appendChild(document.createElement("th"));
-  state.cols.forEach((w, c) => head.appendChild(axis(String(c + 1), w, zh)));
+  state.cols.forEach((w, c) => head.appendChild(axis(String(c + 1), w, zh, compact)));
   table.appendChild(head);
+  if (compact) {
+    const list = (title, words, label) => {
+      const h = document.createElement("h3"); h.textContent = title; lg.appendChild(h);
+      words.forEach((w, i) => {
+        const d = document.createElement("div");
+        const b = document.createElement("b"); b.textContent = label(i);
+        d.append(b, w[0]);
+        if (zh) { const z = document.createElement("span"); z.className = "py"; z.textContent = " · " + w[1] + " · " + w[2]; d.append(z); }
+        lg.appendChild(d);
+      });
+    };
+    list("Rows", state.rows, i => LETTERS[i]);
+    list("Columns", state.cols, i => String(i + 1));
+  }
   state.rows.forEach((w, r) => {
     const tr = document.createElement("tr");
-    tr.appendChild(axis(LETTERS[r], w, zh));
+    tr.appendChild(axis(LETTERS[r], w, zh, compact));
     state.cols.forEach((_, c) => {
       const cell = cellName(r, c), td = document.createElement("td");
       const f = state.filled[cell];
@@ -180,11 +275,13 @@ function drawGrid(table, state, onCell, mine) {
     table.appendChild(tr);
   });
 }
-function axis(label, w, zh) {
+function axis(label, w, zh, compact) {
   const th = document.createElement("th");
   const l = document.createElement("span"); l.className = "lab"; l.textContent = label;
+  th.append(l);
+  if (compact) return th;
   const e = document.createElement("span"); e.textContent = w[0];
-  th.append(l, e);
+  th.append(e);
   if (zh) {
     const z = document.createElement("span"); z.className = "zh"; z.textContent = w[1];
     const p = document.createElement("span"); p.className = "py"; p.textContent = w[2];
@@ -206,16 +303,90 @@ function cardHTML(box, state, cell) {
     if (zh) { add("wz", w[1]); add("wp", w[2]); }
   });
 }
+function cluesText(box, clues) {
+  box.innerHTML = "";
+  if (!clues || !clues.length) return;
+  box.append("Clues used: ");
+  clues.forEach((c, i) => { const b = document.createElement("b"); b.textContent = c.w; box.append(b); if (i < clues.length - 1) box.append(", "); });
+}
 function statsText(state) {
   const vals = Object.values(state.filled);
   const ok = vals.filter(v => v === "ok").length, x = vals.filter(v => v === "x").length;
   return "Filled " + ok + " of " + state.n * state.n + " · Lost " + x;
 }
 
+// A question shown on the page, with two big buttons (pop-up boxes are awkward with a TV remote).
+function ask(text, yesLabel, noLabel, onYes, onNo) {
+  $("askText").textContent = text; $("askYes").textContent = yesLabel; $("askNo").textContent = noLabel;
+  const done = fn => () => { show("ask", false); if (fn) fn(); };
+  $("askYes").onclick = done(onYes); $("askNo").onclick = done(onNo);
+  show("ask", true);
+  $("ask").scrollIntoView({ block: "center" });
+  $("askYes").focus();
+}
+// Keeps the screen on while a room is open, where the browser allows it.
+let wake = null;
+function keepAwake() {
+  try { if (navigator.wakeLock) navigator.wakeLock.request("screen").then(l => { wake = l; }).catch(() => {}); } catch (e) {}
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && (peer || joined) && (!wake || wake.released)) keepAwake(); });
+
 /* =========================== HOST =========================== */
 let hs = null, peer = null;
 const conns = {};          // player name -> connection
-let hostCardOpen = false;
+let hostCardOpen = false, hostCardTimer = null, removeMode = false;
+
+function isOnline(p) { return (p === "Host" && hs.hostPlays) || !!(conns[p] && conns[p].open); }
+// The next player, after `after`, who has a card. Players who are connected come first.
+function nextUp(after) {
+  const withCard = hs.players.filter(p => hs.hands[p]);
+  if (!withCard.length) return null;
+  const ready = withCard.filter(isOnline), pool = ready.length ? ready : withCard;
+  const order = hs.players, i = order.indexOf(after);
+  for (let k = 1; k <= order.length; k++) { const p = order[(i + k + order.length) % order.length]; if (pool.includes(p)) return p; }
+  return pool[0];
+}
+function checkOver() {
+  if (!hs.started || hs.over || hs.deck.length || !Object.values(hs.hands).every(v => !v)) return;
+  hs.over = true; hs.sel = null;
+  const ok = Object.values(hs.filled).filter(v => v === "ok").length, total = hs.n * hs.n;
+  const verdict = ok === total ? "Every square is right!" : ok * 4 >= total * 3 ? "Great game." : ok * 2 >= total ? "Good game." : "Good try. Play again.";
+  hs.last += " Game over! You filled " + ok + " of " + total + ". " + verdict;
+}
+function removePlayer(p) {
+  const card = hs.hands[p];
+  const idx = hs.players.indexOf(p), before = hs.players[(idx - 1 + hs.players.length) % hs.players.length];
+  if (card) { hs.deck.push(card); shuffle(hs.deck); }
+  delete hs.hands[p]; delete hs.ids[p];
+  hs.players = hs.players.filter(x => x !== p);
+  if (p === "Host") { hs.hostPlays = false; hostCardOpen = false; }
+  const c = conns[p];
+  if (c) { delete conns[p]; try { c.send({ t: "removed" }); } catch (e) {} setTimeout(() => { try { c.close(); } catch (e) {} }, 800); }
+  if (hs.started) hs.players.forEach(q => { if (!hs.hands[q] && hs.deck.length) hs.hands[q] = hs.deck.pop(); });
+  if (hs.sel === p) hs.sel = hs.started ? nextUp(before === p ? null : before) : null;
+  hs.undo = null; removeMode = false;
+  hs.last = p + " left the game." + (card ? " Their square went back in the pile." : "");
+  checkOver();
+  hostSave(); hostRender(); sendAll();
+}
+// A clue typed on a player's phone. It must be one word, not on the grid, not a square name, not used before.
+function takeClue(name, conn, text) {
+  const w = String(text || "").trim();
+  const bad = why => { try { conn.send({ t: "clueBad", why }); } catch (e) {} };
+  if (!hs.started || hs.over) return bad("The game is not running.");
+  if (!hs.hands[name]) return bad("You have no square right now.");
+  if (!w || /\s/.test(w)) return bad("Use one word, with no spaces.");
+  const low = w.toLowerCase();
+  if (/^[a-e][1-5]$/.test(low)) return bad("A square name like B4 is not allowed.");
+  const gridWords = hs.rows.concat(hs.cols).flatMap(x => [x[0], x[1]]).join(" ").toLowerCase().split(/\s+/);
+  if (gridWords.includes(low) || hs.rows.concat(hs.cols).some(x => x[1] === w)) return bad("That word is on the grid. Pick another.");
+  if (hs.clues.some(c => c.w.toLowerCase() === low)) return bad("Someone already used that clue. Pick another.");
+  hs.clues.push({ w, by: name });
+  hs.sel = name;
+  hs.last = name + "'s clue: " + w.toUpperCase();
+  try { conn.send({ t: "clueOk" }); } catch (e) {}
+  hostSave(); hostRender(); sendAll();
+}
 
 function hostLoad() { try { return JSON.parse(localStorage.getItem("crossclues-host")); } catch (e) { return null; } }
 function hostSave() { localStorage.setItem("crossclues-host", JSON.stringify(hs)); }
@@ -223,7 +394,7 @@ function newCode() { let s = ""; const L = "ABCDEFGHJKLMNPQRSTUVWXYZ"; for (let 
 
 function hostSetupView() {
   const old = hostLoad() || {};
-  const set = { n: old.n || 4, lang: old.lang || "en", hostPlays: old.hostPlays !== false };
+  const set = { n: old.n || 4, lang: old.lang || "en", hostPlays: old.hostPlays != null ? old.hostPlays : window.FGN_DEVICE === "phone" };
   const draw = () => {
     group("sizes", [[3,"3 × 3"],[4,"4 × 4"],[5,"5 × 5"]], set.n, v => { set.n = v; draw(); });
     group("langs", [["en","English only"],["zh","English + 中文 + pīnyīn"]], set.lang, v => { set.lang = v; draw(); });
@@ -232,7 +403,7 @@ function hostSetupView() {
   draw();
   $("create").onclick = () => {
     hs = { code: newCode(), n: set.n, lang: set.lang, hostPlays: set.hostPlays, rows: [], cols: [], filled: {},
-           deck: [], hands: {}, players: [], started: false, over: false, sel: null, last: "" };
+           deck: [], hands: {}, players: [], started: false, over: false, sel: null, last: "", ids: {}, clues: [] };
     if (hs.hostPlays) hs.players.push("Host");
     hostSave(); openRoom();
   };
@@ -240,8 +411,12 @@ function hostSetupView() {
 }
 function openRoom() {
   show("start", false); show("hostSetup", false); show("hostView", true);
+  hs.ids = hs.ids || {}; hs.clues = hs.clues || [];
   $("roomCode").textContent = hs.code;
+  if (window.FGN) FGN.joinQR($("roomCode").parentNode, hs.code);   // phones scan this to join
+  if (hs.started) document.querySelector(".joinqr")?.setOff?.(true);
   $("netStatus").textContent = "Connecting…";
+  keepAwake();
   if (peer) peer.destroy();
   peer = new Peer(PREFIX + hs.code);
   peer.on("open", () => { $("netStatus").textContent = "Ready. Players can join now."; });
@@ -253,9 +428,20 @@ function openRoom() {
   peer.on("disconnected", () => { $("netStatus").textContent = "Reconnecting…"; peer.reconnect(); });
   peer.on("connection", conn => {
     conn.on("data", d => {
+      if (d && d.t === "clue" && conn.pname && conns[conn.pname] === conn) { takeClue(conn.pname, conn, d.text); return; }
       if (!d || d.t !== "join") return;
       let name = String(d.name || "Player").trim().slice(0, 20) || "Player";
+      const id = String(d.id || "");
       if (name === "Host" && hs.hostPlays) name = "Host 2";
+      // Same name from a different phone while the first phone is still connected: ask for another name.
+      const old = conns[name];
+      if (hs.players.includes(name) && hs.ids[name] && hs.ids[name] !== id && old && old.open) {
+        try { conn.send({ t: "taken" }); } catch (e) {}
+        setTimeout(() => { try { conn.close(); } catch (e) {} }, 800);
+        return;
+      }
+      if (old && old !== conn) { try { old.close(); } catch (e) {} }
+      hs.ids[name] = id;
       conn.pname = name;
       conns[name] = conn;
       if (!hs.players.includes(name)) hs.players.push(name);
@@ -268,7 +454,8 @@ function openRoom() {
 }
 function stateFor(name) {
   return { t: "state", n: hs.n, lang: hs.lang, rows: hs.rows, cols: hs.cols, filled: hs.filled,
-           started: hs.started, over: hs.over, msg: hs.last, card: hs.hands[name] || null, you: name };
+           started: hs.started, over: hs.over, msg: hs.last, card: hs.hands[name] || null, you: name,
+           turn: hs.sel, clues: hs.clues };
 }
 function sendAll() { Object.entries(conns).forEach(([name, c]) => { try { if (c.open) c.send(stateFor(name)); } catch (e) {} }); }
 
@@ -276,25 +463,36 @@ function startGame() {
   const pool = shuffle(AXIS_CATS.flatMap(k => (DATA[k] || []).filter(w => w[4] <= 2 && w[0].length <= 14)));
   const pickWords = pool.slice(0, hs.n * 2).map(w => [w[0], w[1], w[2]]);
   hs.rows = pickWords.slice(0, hs.n); hs.cols = pickWords.slice(hs.n);
-  hs.filled = {}; hs.sel = null; hs.over = false; hs.started = true;
+  hs.filled = {}; hs.sel = null; hs.over = false; hs.started = true; hs.undo = null;
   const cells = []; for (let r = 0; r < hs.n; r++) for (let c = 0; c < hs.n; c++) cells.push(cellName(r, c));
   hs.deck = shuffle(cells); hs.hands = {};
   hs.players.forEach(p => { hs.hands[p] = hs.deck.pop() || null; });
+  hs.clues = [];
+  hs.sel = nextUp(null);
   hs.last = "Game on! Give your clues.";
+  document.querySelector(".joinqr")?.setOff?.(true);   // hide the join QR once play starts; the button shows it again
   hostSave(); hostRender(); sendAll();
 }
 function resolve(cell) {
   const who = hs.sel, real = hs.hands[who];
   if (!who || !real) return;
   if (cell === real) { hs.filled[real] = "ok"; hs.last = "✓ Right! " + who + "'s square was " + real + "."; }
-  else { hs.filled[real] = "x"; hs.last = "✗ Not " + cell + ". " + who + "'s square was " + real + "."; }
-  hs.hands[who] = hs.deck.pop() || null;
-  hs.sel = null;
-  if (!hs.deck.length && Object.values(hs.hands).every(v => !v)) {
-    hs.over = true;
-    hs.last += " Game over! " + statsText(hs) + ".";
-  }
+  else { hs.filled[real] = "x"; hs.last = "✗ Wrong. " + who + "'s real square was " + real + ". It turns red and is lost."; }
+  const drawn = hs.deck.pop() || null;
+  hs.hands[who] = drawn;
+  hs.undo = { who, real, drawn, sel: who };
+  hs.sel = nextUp(who);
+  checkOver();
   if (navigator.vibrate) navigator.vibrate(cell === real ? 80 : [60, 60, 60]);
+  hostSave(); hostRender(); sendAll();
+}
+function undoLast() {
+  const u = hs.undo; if (!u) return;
+  delete hs.filled[u.real];
+  if (u.drawn) hs.deck.push(u.drawn);
+  hs.hands[u.who] = u.real;
+  hs.over = false; hs.undo = null; hs.sel = u.who;
+  hs.last = "Undone. Tap the square the group picked for " + u.who + ".";
   hostSave(); hostRender(); sendAll();
 }
 function hostRender() {
@@ -302,87 +500,179 @@ function hostRender() {
   const box = $("players"); box.innerHTML = "";
   hs.players.forEach(p => {
     const b = document.createElement("button");
-    const online = p === "Host" && hs.hostPlays ? true : !!(conns[p] && conns[p].open);
+    const online = isOnline(p);
     const hasCard = !!hs.hands[p];
-    b.textContent = (online ? "" : "⚠ ") + p + (hs.started ? (hasCard ? "" : " (no card)") : "");
+    b.textContent = (removeMode ? "✕ " : "") + p + (online ? "" : " · not connected") + (hs.started && !hasCard ? " · no card" : "");
     if (!online) b.classList.add("off");
-    if (hs.sel === p) b.classList.add("on");
-    b.onclick = () => { if (!hs.started || hs.over || !hasCard) return; hs.sel = hs.sel === p ? null : p; hostRender(); };
+    if (hs.sel === p && !removeMode) b.classList.add("on");
+    b.onclick = () => {
+      if (removeMode) { ask("Remove " + p + " from the game?" + (hasCard ? " Their square goes back in the pile." : ""), "Yes, remove " + p, "No", () => removePlayer(p), () => { removeMode = false; hostRender(); }); return; }
+      if (!hs.started || hs.over || !hasCard) return;
+      hs.sel = p; hostRender();
+    };
     box.appendChild(b);
   });
   if (!hs.players.length) box.textContent = "Waiting for players to join…";
+  $("removeBtn").style.display = hs.players.length ? "" : "none";
+  $("removeBtn").textContent = removeMode ? "Cancel: keep everyone" : "Remove a player";
   // prompt
   let prompt = "";
-  if (!hs.started) prompt = "When everyone has joined, tap Start game.";
+  if (removeMode) prompt = "Tap the name of the player to remove.";
+  else if (!hs.started) prompt = "When everyone has joined, tap Start game.";
   else if (hs.over) prompt = "Game over! Tap New game to play again.";
   else if (!hs.sel) prompt = "Who gave the clue? Tap their name.";
-  else prompt = "Now tap the square the group picked for " + hs.sel + ".";
+  else prompt = "Next up: " + hs.sel + ". Tap the square the group picks. (Not " + hs.sel + "? Tap the right name.)";
   $("prompt").textContent = prompt;
   $("msg").textContent = hs.last;
-  drawGrid($("hgrid"), hs, hs.started && !hs.over && hs.sel ? resolve : null, null);
+  drawGrid($("hgrid"), hs, hs.started && !hs.over && hs.sel && !removeMode ? resolve : null, null);
+  cluesText($("hclues"), hs.started ? hs.clues : []);
   $("stats").textContent = hs.started ? statsText(hs) + " · Cards left " + (hs.deck.length + Object.values(hs.hands).filter(Boolean).length) : "";
+  $("hostView").classList.toggle("playing", !!hs.started);
   show("startGame", !hs.started);
+  $("undoBtn").style.display = hs.started && hs.undo ? "" : "none";
   $("myCardBtn").style.display = hs.hostPlays && hs.started ? "" : "none";
   $("myCardBtn").textContent = hostCardOpen ? "Hide my card" : "Show my card";
   show("hostCard", hostCardOpen && hs.hostPlays);
   if (hostCardOpen) cardHTML($("hostCard"), hs, hs.hands["Host"]);
 }
 $("startGame").onclick = startGame;
-$("myCardBtn").onclick = () => { hostCardOpen = !hostCardOpen; hostRender(); };
-$("newGame").onclick = () => {
-  if (!confirm("Start a new game? Players stay in the room.")) return;
-  hs.started = false; hs.over = false; hs.rows = []; hs.cols = []; hs.filled = {}; hs.hands = {}; hs.deck = []; hs.sel = null; hs.last = "";
-  hostCardOpen = false; hostSave(); hostRender(); sendAll();
+// The host's card is on the shared screen, so everyone else looks away first. It hides again after 8 seconds.
+$("myCardBtn").onclick = () => {
+  clearTimeout(hostCardTimer);
+  if (hostCardOpen) { hostCardOpen = false; hostRender(); return; }
+  ask("Everyone except the host, look away now.", "Show my card", "Cancel", () => {
+    hostCardOpen = true; hostRender();
+    $("hostCard").scrollIntoView({ block: "center" });
+    hostCardTimer = setTimeout(() => { hostCardOpen = false; hostRender(); }, 8000);
+  });
 };
+$("removeBtn").onclick = () => { removeMode = !removeMode; hostRender(); };
+$("undoBtn").onclick = undoLast;
+$("newGame").onclick = () => ask("Start a new game? Players stay in the room.", "Yes, new game", "No, keep playing", () => {
+  hs.started = false; hs.over = false; hs.rows = []; hs.cols = []; hs.filled = {}; hs.hands = {}; hs.deck = []; hs.sel = null; hs.last = ""; hs.undo = null; hs.clues = [];
+  hostCardOpen = false; hostSave(); hostRender(); sendAll();
+});
 
 /* =========================== PLAYER =========================== */
-let pconn = null, ppeer = null, lastCard = null;
+let pconn = null, ppeer = null, lastCard = null, peekOpen = false, lastState = null;
+// A random id for this phone, so the host can tell two people with the same name apart.
+const myId = (() => { let v = localStorage.getItem("crossclues-id"); if (!v) { v = Math.random().toString(36).slice(2, 10); localStorage.setItem("crossclues-id", v); } return v; })();
 function playerJoinView() {
   show("start", false); show("joinForm", true);
   const saved = JSON.parse(localStorage.getItem("crossclues-player") || "{}");
-  $("code").value = saved.code || ""; $("pname").value = saved.name || "";
+  $("code").value = window.FGN && FGN.stale ? "" : saved.code || ""; $("pname").value = saved.name || "";
 }
 function joinGame() {
   const code = $("code").value.trim().toUpperCase(), name = $("pname").value.trim();
   if (code.length !== 4 || !name) { $("joinStatus").textContent = "Type the 4-letter code and your name."; return; }
   localStorage.setItem("crossclues-player", JSON.stringify({ code, name }));
   $("joinStatus").textContent = "Connecting…";
-  if (ppeer) ppeer.destroy();
+  pcode = code; pname = name; joined = false;
+  connectPlayer();
+  setTimeout(() => { if (!joined) $("joinStatus").textContent = "Still connecting… Check the code. If it is right, wait a minute and tap Join again."; }, 12000);
+}
+// Connects to the host. If the connection drops (for example the phone slept), it tries again by itself.
+let pcode = null, pname = null, joined = false, pgen = 0, retryTimer = null;
+function connectPlayer() {
+  clearTimeout(retryTimer);
+  const gen = ++pgen, mine = () => gen === pgen;
+  if (ppeer) { try { ppeer.destroy(); } catch (e) {} }
   ppeer = new Peer();
-  setTimeout(() => { if (!pconn || !pconn.open) $("joinStatus").textContent = "Still connecting… Check the code. If it is right, wait a minute and tap Join again."; }, 12000);
   ppeer.on("open", () => {
-    pconn = ppeer.connect(PREFIX + code, { reliable: true });
-    pconn.on("open", () => { pconn.send({ t: "join", name }); });
-    pconn.on("data", d => { if (d && d.t === "state") playerRender(d); });
-    pconn.on("close", () => { $("pstatus").textContent = "Disconnected. Reload the page and join again with the same name."; });
+    if (!mine()) return;
+    pconn = ppeer.connect(PREFIX + pcode, { reliable: true });
+    pconn.on("open", () => { if (mine()) pconn.send({ t: "join", name: pname, id: myId }); });
+    pconn.on("data", d => {
+      if (!mine() || !d) return;
+      if (d.t === "state") { joined = true; playerRender(d); }
+      else if (d.t === "taken") stopPlayer("Someone is already playing as " + pname + ". Add a letter, like " + pname + "2.", true);
+      else if (d.t === "removed") stopPlayer("The host took you out of the game. Tap Join to come back.");
+      else if (d.t === "clueOk") { $("clueIn").value = ""; $("clueStatus").textContent = "Sent. Now say it out loud."; }
+      else if (d.t === "clueBad") $("clueStatus").textContent = d.why;
+    });
+    pconn.on("close", () => { if (mine()) lost("Connection lost. Reconnecting…"); });
+    pconn.on("error", () => { if (mine()) lost("Connection lost. Reconnecting…"); });
   });
   ppeer.on("error", err => {
+    if (!mine()) return;
+    if (joined) { lost("Connection lost. Reconnecting…"); return; }
     $("joinStatus").textContent = err.type === "peer-unavailable" ? "No room with that code. Check the code on the board." : "Connection problem (" + err.type + "). Try again.";
     show("joinForm", true); show("playerView", false);
   });
+  ppeer.on("disconnected", () => { if (mine() && joined) lost("Connection lost. Reconnecting…"); });
 }
+// Stops reconnecting and goes back to the Join form with a message.
+function stopPlayer(text, fixName) {
+  joined = false; pgen++; clearTimeout(retryTimer);
+  try { if (ppeer) ppeer.destroy(); } catch (e) {}
+  show("playerView", false); show("joinForm", true);
+  $("joinStatus").textContent = text;
+  if (fixName) $("pname").focus();
+}
+function lost(text) {
+  if (!joined) return;
+  $("pstatus").textContent = text;
+  clearTimeout(retryTimer);
+  retryTimer = setTimeout(connectPlayer, 3000);
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && joined && (!pconn || !pconn.open)) connectPlayer();
+});
 function playerRender(st) {
   show("joinForm", false); show("playerView", true);
-  $("pmsg").textContent = st.msg || "";
-  $("pstatus").textContent = "You are " + st.you + ".";
-  cardHTML($("pcard"), st, st.card);
-  if (st.card && st.card !== lastCard) {
-    $("pcard").classList.remove("flash"); void $("pcard").offsetWidth; $("pcard").classList.add("flash");
-    if (navigator.vibrate && lastCard !== null) navigator.vibrate(120);
+  lastState = st;
+  const myTurn = st.started && !st.over && st.card && st.turn === st.you;
+  $("pmsg").textContent = myTurn ? "Your turn! Give a one-word clue." : (st.msg || "");
+  $("pmsg").classList.toggle("turn", !!myTurn);
+  $("pstatus").textContent = "You are " + st.you + "." + (myTurn && st.msg ? " " + st.msg : "") + (!myTurn && st.started && !st.over && st.turn ? " Next up: " + st.turn + "." : "");
+  // The secret square stays covered until this phone's owner taps Show. A new square covers it again.
+  if (st.card !== lastCard) {
+    peekOpen = false;
+    if (st.card) {
+      $("peekBtn").classList.remove("flash"); void $("peekBtn").offsetWidth; $("peekBtn").classList.add("flash");
+      if (navigator.vibrate && lastCard !== null) navigator.vibrate(120);
+    }
   }
   lastCard = st.card;
-  drawGrid($("pgrid"), st, null, st.card);
+  drawPeek();
+  show("clueBox", !!(st.started && !st.over && st.card));
   $("pstats").textContent = st.started ? statsText(st) : "";
+  cluesText($("pclues"), st.started ? st.clues : []);
 }
+function drawPeek() {
+  const st = lastState; if (!st) return;
+  const has = !!st.card;
+  $("peekBtn").style.display = has ? "" : "none";
+  $("peekBtn").textContent = peekOpen ? "Hide my square" : "Show my square (others look away)";
+  show("pcard", peekOpen || !has);
+  cardHTML($("pcard"), st, st.card);
+  drawGrid($("pgrid"), st, null, peekOpen ? st.card : null);
+}
+$("peekBtn").onclick = () => { peekOpen = !peekOpen; drawPeek(); };
+$("clueSend").onclick = () => {
+  const text = $("clueIn").value.trim();
+  if (!text) { $("clueStatus").textContent = "Type one word first."; return; }
+  if (!pconn || !pconn.open) { $("clueStatus").textContent = "Not connected. Wait a moment and try again."; return; }
+  $("clueStatus").textContent = "Sending…";
+  pconn.send({ t: "clue", text });
+};
+$("clueIn").addEventListener("keydown", e => { if (e.key === "Enter") $("clueSend").click(); });
 $("join").onclick = joinGame;
 
 /* =========================== START =========================== */
 $("asHost").onclick = () => {
   const old = hostLoad();
-  if (old && old.code && old.players && confirm("Go back to your last room (" + old.code + ")? Tap Cancel to make a new room.")) { hs = old; openRoom(); }
-  else hostSetupView();
+  if (old && old.code && old.players && !(window.FGN && FGN.stale)) {
+    show("start", false);
+    ask("Go back to your last room (" + old.code + ")?", "Go back to room " + old.code, "Make a new room", () => { hs = old; openRoom(); }, hostSetupView);
+  } else hostSetupView();
 };
 $("asPlayer").onclick = playerJoinView;
+// A TV is never a player's phone, so it only offers to start a game.
+if (window.FGN_DEVICE === "tv") $("asPlayer").parentNode.style.display = "none";
+// Opened from the board's QR code: go straight to Join with the room code filled in.
+const joinCode = new URLSearchParams(location.search).get("join");
+if (joinCode) { $("asPlayer").click(); $("code").value = joinCode.toUpperCase().slice(0, 4); $("pname").focus(); }
 if (typeof Peer === "undefined") $("start").insertAdjacentHTML("beforeend", "<p class='stats'>Could not load the connection tool. Check the internet and reload.</p>");
 </script>
 </body>
