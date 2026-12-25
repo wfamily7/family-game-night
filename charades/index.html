@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Family Game Night: Charades</title>
+<style>
+  :root { --bg:#10131a; --card:#1c2230; --text:#fff; --accent:#ffd84d; --btn:#2b3550; --muted:#9fb0d0; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans SC",sans-serif; font-size:20px; }
+  main { max-width:640px; margin:0 auto; padding:12px; }
+  h1 { font-size:26px; margin:6px 0 10px; }
+  h2 { font-size:18px; color:var(--muted); margin:12px 0 6px; font-weight:600; }
+  details { background:#161b26; border-radius:16px; padding:8px 10px; margin-bottom:12px; }
+  summary { font-size:22px; font-weight:700; padding:8px 4px; cursor:pointer; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
+  .row button { flex:1 1 30%; }
+  button { font:inherit; font-weight:700; color:var(--text); background:var(--btn); border:3px solid transparent; border-radius:14px; padding:12px 14px; min-height:56px; }
+  button.on { background:var(--accent); color:#000; }
+  button:focus-visible { outline:4px solid #fff; }
+  #card { background:var(--card); border-radius:18px; padding:14px; text-align:center; min-height:300px; }
+  #photo { width:100%; max-height:280px; object-fit:contain; border-radius:12px; background:#000; display:none; }
+  #en { font-size:42px; font-weight:800; margin:12px 0 4px; line-height:1.15; }
+  #zh { font-size:40px; font-weight:700; color:var(--accent); line-height:1.2; }
+  #py { font-size:28px; color:#cfe3ff; }
+  #cat { font-size:18px; color:var(--muted); }
+  .play button { flex:1; font-size:28px; min-height:72px; }
+  #got { background:#1f7a3d; }
+  #skip { background:#6b4a1f; }
+  #time { font-size:80px; font-weight:800; text-align:center; font-variant-numeric:tabular-nums; margin:4px 0; }
+  #time.low { color:#ff6b6b; }
+  .timer button { flex:1; font-size:24px; min-height:64px; }
+  #banner { display:none; background:var(--accent); color:#000; font-size:24px; font-weight:800; text-align:center; border-radius:14px; padding:14px; margin:8px 0; }
+  #score { background:var(--card); border-radius:16px; padding:10px 14px; margin:10px 0; font-size:26px; }
+  .team { display:flex; justify-content:space-between; padding:6px 8px; border-radius:10px; border-left:10px solid; margin:4px 0; }
+  .team.now { background:#2b3550; font-weight:800; }
+  .team b { font-size:32px; }
+  small { color:var(--muted); display:block; text-align:center; margin-top:14px; font-size:15px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Charades</h1>
+
+  <details open>
+    <summary>Game settings</summary>
+    <h2>Mode</h2>
+    <div class="row" id="modes"></div>
+    <div id="teamBox">
+      <h2>Number of teams</h2>
+      <div class="row" id="teams"></div>
+    </div>
+    <h2>Difficulty</h2>
+    <div class="row" id="diffs"></div>
+    <h2>Language</h2>
+    <div class="row" id="langs"></div>
+    <h2>Category</h2>
+    <div class="row" id="cats"></div>
+    <div class="row"><button id="newgame">New game (clear scores)</button></div>
+  </details>
+
+  <div id="score"></div>
+  <div id="banner" role="status"></div>
+
+  <div id="card" aria-live="polite">
+    <div id="cat"></div>
+    <img id="photo" alt="">
+    <div id="en"></div>
+    <div id="zh"></div>
+    <div id="py"></div>
+  </div>
+
+  <div class="row play" style="margin-top:10px">
+    <button id="got">✓ Got it</button>
+    <button id="skip">Skip</button>
+  </div>
+
+  <div id="time">1:00</div>
+  <div class="row timer">
+    <button id="start">Start</button>
+    <button id="stop">Stop</button>
+    <button id="reset">Reset</button>
+  </div>
+  <div class="row" id="passRow"><button id="pass">Next team's turn</button></div>
+  <small>Photos from Wikimedia Commons. Words with no photo are hard to picture.</small>
+</main>
+
+<script>
+// Each word: [English, Chinese, pinyin, photo file on Wikimedia Commons ("" = no photo), level 1=easy 2=medium 3=hard]
+const DATA = {
+"Animals":[
+["Penguin","企鹅","qǐ'é","South_Shetland-2016-Deception_Island–Chinstrap_penguin_(Pygoscelis_antarctica)_04.jpg",1],["Kangaroo","袋鼠","dàishǔ","Forester_kangaroo_(Macropus_giganteus_tasmaniensis)_juvenile_hopping_Esk_Valley.jpg",1],["Giraffe","长颈鹿","chángjǐnglù","Giraffe_Mikumi_National_Park.jpg",1],
+["Camel","骆驼","luòtuo","07._Camel_Profile,_near_Silverton,_NSW,_07.07.2007.jpg",1],["Crab","螃蟹","pángxiè","Cancer_pagurus.jpg",1],["Owl","猫头鹰","māotóuyīng","Bubo_bubo_sibiricus_-_01.JPG",1],["Panda","熊猫","xióngmāo","Grosser_Panda.JPG",1],
+["Octopus","章鱼","zhāngyú","Octopus2.jpg",2],["Flamingo","火烈鸟","huǒlièniǎo","Flamingos_Laguna_Colorada.jpg",2],["Bat","蝙蝠","biānfú","Big-eared-townsend-fledermaus.jpg",2],
+["Squirrel","松鼠","sōngshǔ","Sciuridae.jpg",2],["Lobster","龙虾","lóngxiā","KreeftbijDenOsse.jpg",2],["Hippopotamus","河马","hémǎ","Portrait_Hippopotamus_in_the_water.jpg",2],
+["Jellyfish","水母","shuǐmǔ","Jelly_cc11.jpg",2],["Peacock","孔雀","kǒngquè","Peacock_Plumage.jpg",2],["Seahorse","海马","hǎimǎ","Hippocampus_hippocampus_(on_Ascophyllum_nodosum).jpg",2],
+["Chameleon","变色龙","biànsèlóng","Panther_Chameleon_738367_(cropped).jpg",3],["Sloth","树懒","shùlǎn","Bicho-preguiça_3.jpg",3],["Hedgehog","刺猬","cìwei","Igel.JPG",3],
+["Woodpecker","啄木鸟","zhuómùniǎo","PileatedWoodpeckerFeedingonTree,_crop.jpg",3],["Porcupine","豪猪","háozhū","Erethizon_dorsatum_-_Prince_Rupert.jpg",3],["Platypus","鸭嘴兽","yāzuǐshòu","Duck-billed_platypus_(Ornithorhynchus_anatinus)_Scottsdale.jpg",3],
+["Armadillo","犰狳","qiúyú","Nine-banded_Armadillo.jpg",3]],
+"Food & Drink":[
+["Pizza","披萨","pīsà","Pizza-3007395.jpg",1],["Popcorn","爆米花","bàomǐhuā","Popcorn_-_Studio_-_2011.jpg",1],["Watermelon","西瓜","xīguā","Taiwan_2009_Tainan_City_Organic_Farm_Watermelon_FRD_7962.jpg",1],
+["Ice cream","冰淇淋","bīngqílín","Vanilla_Ice_Cream_Cone_at_Camp_Manitoulin.jpg",1],["Noodles","面条","miàntiáo","Dalian_Liaoning_China_Noodlemaker-01.jpg",1],
+["Sushi","寿司","shòusī","Sushi_platter.jpg",2],["Dumpling","饺子","jiǎozi","台灣南投草屯水餃Nantou,_Taiwan_Caotun_dumplings.jpg",2],["Pancake","薄煎饼","báojiānbǐng","Foodiesfeed.com_pouring-honey-on-pancakes-with-walnuts.jpg",2],
+["Pineapple","菠萝","bōluó","കൈതച്ചക്ക.jpg",2],["Coffee","咖啡","kāfēi","Latte_and_dark_coffee.jpg",2],["Chocolate","巧克力","qiǎokèlì","Three_Bars_(1).jpg",2],
+["Lollipop","棒棒糖","bàngbàngtáng","Farbenfrohe_Lollipops,_Austria.jpg",2],["Hot pot","火锅","huǒguō","Hot_Pot.jpg",2],["Cheese","奶酪","nǎilào","International_cheese_platters.jpg",2],
+["Taco","墨西哥塔可","mòxīgē tǎkě","001_Tacos_de_carnitas,_carne_asada_y_al_pastor.jpg",2],
+["Avocado","牛油果","niúyóuguǒ","Persea_americana_fruit_2.JPG",3],["Mushroom","蘑菇","mógu","Sparrige_Schüppling_(Pholiota_squarrosa).jpg",3],["Croissant","牛角包","niújiǎobāo","Croissant-Petr_Kratochvil.jpg",3],
+["Pomegranate","石榴","shíliu","Pomegranate_Juice_(2019).jpg",3],["Peking duck","北京烤鸭","Běijīng kǎoyā","Peking_Duck,_2014_(02).jpg",3],
+["Fortune cookie","幸运饼干","xìngyùn bǐnggān","Fortune_cookies.jpg",3]],
+"Jobs":[
+["Firefighter","消防员","xiāofángyuán","FiremenFightBurningBarn.jpg",1],["Chef","厨师","chúshī","Ribot_Theodule_The_Cook_And_The_Cat-1.jpg",1],["Farmer","农民","nóngmín","Woman_at_work,_Gujarat.jpg",1],
+["Pilot","飞行员","fēixíngyuán","Lt_Mike_Hunter_1.jpg",1],["Clown","小丑","xiǎochǒu","Auguste_clown_reading_a_book_upside-down.jpg",1],
+["Dentist","牙医","yáyī","US_Navy_030124-N-1328C-510_Navy_dentist_treats_patients_aboard_ship.jpg",2],["Astronaut","宇航员","yǔhángyuán","A_Man_on_the_Moon,_AS11-40-5903.jpg",2],["Magician","魔术师","móshùshī","",2],
+["Barber","理发师","lǐfàshī","Iranian_barber.jpg",2],["Photographer","摄影师","shèyǐngshī","Photograph_of_a_Photographer.jpg",2],["Lifeguard","救生员","jiùshēngyuán","Lifeguard_jumping_into_action,_Ocean_City,_June_27_,2007.jpg",2],
+["Judge","法官","fǎguān","ICJ-CJI_hearing_1.jpg",2],["Bartender","调酒师","tiáojiǔshī","Our_bartender_at_Superior,_New_Orleans_2016.jpg",2],
+["Plumber","水管工","shuǐguǎngōng","Plumber_at_work.jpg",3],["Orchestra conductor","指挥家","zhǐhuījiā","Leonard_Bernstein_-_1950s.JPG",3],
+["Veterinarian","兽医","shòuyī","Veterinary_Outreach_Hawaye_Kebele_Ethiopia.jpg",3],["Tailor","裁缝","cáifeng","A_Tailor_at_Work_(6920059143).jpg",3],["Archaeologist","考古学家","kǎogǔxuéjiā","Excavations_at_Faras_049.jpg",3],
+["Beekeeper","养蜂人","yǎngfēngrén","Beekeeper_keeping_bees.jpg",3],["Sculptor","雕塑家","diāosùjiā","Dying_gaul.jpg",3]],
+"Actions":[
+["Sneezing","打喷嚏","dǎ pēntì","",1],["Brushing teeth","刷牙","shuāyá","",1],["Fishing","钓鱼","diàoyú","Stilts_fishermen_Sri_Lanka_02.jpg",1],
+["Skiing","滑雪","huáxuě","",1],["Snoring","打鼾","dǎhān","",1],
+["Juggling","抛球杂耍","pāoqiú záshuǎ","",2],["Surfing","冲浪","chōnglàng","Mavericks_Surf_Contest_2010b.jpg",2],["Hiccuping","打嗝","dǎgé","",2],
+["Whispering","低声说话","dīshēng shuōhuà","",2],["Tiptoeing","踮着脚走","diǎnzhe jiǎo zǒu","",2],["Knitting","编织","biānzhī","Oma_strickt_Strümpfe.jpg",2],
+["Rock climbing","攀岩","pānyán","Crack_climbing_in_Indian_Creek,_Utah.jpg",2],["Proposing marriage","求婚","qiúhūn","",2],["Getting a haircut","理发","lǐfà","",2],
+["Parachuting","跳伞","tiàosǎn","Parachute_Descent.jpg",2],
+["Sleepwalking","梦游","mèngyóu","",3],["Hitchhiking","搭便车","dā biànchē","Country_Road_Hitchhiker_(Unsplash).jpg",3],["Sunbathing","晒日光浴","shài rìguāngyù","",3],
+["Walking a tightrope","走钢丝","zǒu gāngsī","Tightrope_walking.jpg",3],["Changing a tire","换轮胎","huàn lúntāi","",3]],
+"Places":[
+["Eiffel Tower","埃菲尔铁塔","Āifēi'ěr tiětǎ","Tour_Eiffel_Wikimedia_Commons_(cropped).jpg",1],["Pyramids of Giza","吉萨金字塔","Jísà jīnzìtǎ","Pyramids_of_the_Giza_Necropolis.jpg",1],
+["Great Wall of China","长城","Chángchéng","The_Great_Wall_of_China_at_Jinshanling-edit.jpg",1],["Statue of Liberty","自由女神像","Zìyóu Nǚshén xiàng","Front_view_of_Statue_of_Liberty_(cropped).jpg",1],
+["Taj Mahal","泰姬陵","Tàijīlíng","Taj_Mahal_(Edited).jpeg",2],["Colosseum","罗马斗兽场","Luómǎ dòushòuchǎng","Colosseo_2020.jpg",2],
+["Niagara Falls","尼亚加拉瀑布","Níyàjiālā pùbù","3Falls_Niagara.jpg",2],["Grand Canyon","大峡谷","Dà Xiágǔ","Canyon_River_Tree_(165872763).jpeg",2],
+["Mount Everest","珠穆朗玛峰","Zhūmùlǎngmǎ Fēng","Mt._Everest_from_Gokyo_Ri_November_5,_2012.jpg",2],["Sydney Opera House","悉尼歌剧院","Xīní gējùyuàn","Sydney_opera_house_side_view.jpg",2],
+["Big Ben","大本钟","Dàběnzhōng","Elizabeth_Tower_and_the_north_front_of_the_Palace_of_Westminster,_London.jpg",2],["Leaning Tower of Pisa","比萨斜塔","Bǐsà xiétǎ","Italy_-_Pisa_-_Leaning_Tower.jpg",2],
+["Golden Gate Bridge","金门大桥","Jīnmén dàqiáo","Golden_Gate_Bridge_as_seen_from_Battery_East.jpg",2],["Mount Fuji","富士山","Fùshìshān","View_of_Mount_Fuji_from_Ōwakudani_20211202.jpg",2],
+["Sahara Desert","撒哈拉沙漠","Sāhālā shāmò","",2],
+["Machu Picchu","马丘比丘","Mǎqiūbǐqiū","Machu_Picchu,_2023_(012).jpg",3],["Forbidden City","紫禁城","Zǐjìnchéng","The_Forbidden_City_-_View_from_Coal_Hill.jpg",3],
+["Burj Khalifa","哈利法塔","Hālìfǎ tǎ","Burj_Khalifa_(worlds_tallest_building)_and_the_Dubai_skyline_(25781049892).jpg",3],["Petra","佩特拉","Pèitèlā","Al_Deir_Petra.JPG",3],["Angkor Wat","吴哥窟","Wúgēkū","Angkor_Wat.jpg",3]],
+"Sports & Hobbies":[
+["Bowling","保龄球","bǎolíngqiú","US_Navy_090819-N-2259V-119_A_Sailor_releases_the_ball_down_the_lane_at_a_bowling_competition_during_the_2009_San_Diego_Surface_Line_Week.jpg",1],["Ping pong","乒乓球","pīngpāngqiú","Mondial_Ping_-_Men's_Singles_-_Round_4_-_Kenta_Matsudaira-Vladimir_Samsonov_-_57.jpg",1],["Golf","高尔夫","gāo'ěrfū","Golfer_swing.jpg",1],
+["Boxing","拳击","quánjī","Boxing_Tournament_in_Aid_of_King_George's_Fund_For_Sailors_at_the_Royal_Naval_Air_Station,_Henstridge,_Somerset,_July_1945_A29806.jpg",1],["Yoga","瑜伽","yújiā","Yoga4Love_Freedom_Gratitude.jpg",1],
+["Archery","射箭","shèjiàn","ArcheryGermanyEarly1980s-2.jpg",2],["Fencing","击剑","jījiàn","Final_Trophee_Monal_2012_n08.jpg",2],["Weightlifting","举重","jǔzhòng","Kuo_Hsing-chun_at_her_final_round_in_2024_Summer_Olympics_2024-08-09.jpg",2],
+["Gymnastics","体操","tǐcāo","ESTADOS_UNIDOS_LEVAM_OURO_NA_GINÁSTICA_FEMININA_POR_EQUIPES_DOS_JOGOS_OLÍMPICOS_RIO_2016_(28849586476).jpg",2],["Rowing","划船","huáchuán","Harvard_Rowing_Crew_at_Henley_2004_-2.JPG",2],["Badminton","羽毛球","yǔmáoqiú","Olympics_2012_Mixed_Doubles_Final.jpg",2],
+["Ice skating","滑冰","huábīng","Skating,_man,_woman,_ice-skating_rink,_winter,_smile,_free_time_Fortepan_14348.jpg",2],["Karaoke","卡拉OK","kǎlā OK","卡拉OK.jpg",2],["Skateboarding","滑板","huábǎn","BackSmithGrind.jpg",2],
+["Gardening","园艺","yuányì","",2],
+["Scuba diving","潜水","qiánshuǐ","Underwater_photograph_of_a_recreational_scuba_diver_in_Playa_del_Carmen_2006.jpg",3],["Chess","国际象棋","guójì xiàngqí","ChessSet.jpg",3],["Pottery","陶艺","táoyì","Traditional_pottery_in_Nigeria_(Ikpu_ite)_19.jpg",3],
+["Bungee jumping","蹦极","bèngjí","Bill's_Bungy_Jump.jpg",3],["Tai chi","太极拳","tàijíquán","Yang-single_(restoration).jpg",3],["Curling","冰壶","bīnghú","Curling,_overall_view_of_the_Tim_Hortons_Brier_venue_-_Edmonton,_Canada.jpg",3],
+["Synchronized swimming","花样游泳","huāyàng yóuyǒng","Synchronized_swimming_at_the_2016_Summer_Olympics_-Presentation_of_the_Brazilian_team_02.jpg",3]],
+"Objects":[
+["Umbrella","雨伞","yǔsǎn","",1],["Scissors","剪刀","jiǎndāo","Standard_household_scissors.jpg",1],["Candle","蜡烛","làzhú","LA2_Skultuna_kontorsljusstake.jpg",1],
+["Mirror","镜子","jìngzi","Mirror.jpg",1],["Chopsticks","筷子","kuàizi","Many-chopsticks.jpg",1],
+["Telescope","望远镜","wàngyuǎnjìng","100inchHooker.jpg",2],["Vacuum cleaner","吸尘器","xīchénqì","Numatic_Henry_vacuum_cleaner_(3308986870)_(cropped).jpg",2],["Zipper","拉链","lāliàn","Coil_plastic_and_metal_zippers.jpg",2],
+["Fireworks","烟花","yānhuā","New_Year's_Eve_on_Sydney_Harbour.jpg",2],["Trampoline","蹦床","bèngchuáng","Hometrampoline.jpg",2],["Hot air balloon","热气球","rèqìqiú","2006_Ojiya_balloon_festival_011.jpg",2],
+["Magnifying glass","放大镜","fàngdàjìng","Mag_glass_request.jpg",2],["Windmill","风车","fēngchē","DK_Fanoe_Windmill01.JPG",2],["Lighthouse","灯塔","dēngtǎ","Aerial_photograph_60D_2012_05_13_8760_DxO_retusche.jpg",2],
+["Hourglass","沙漏","shālòu","Half-hour_sand_glass_MET_ES268.jpg",3],["Compass","指南针","zhǐnánzhēn","2016_Busola.JPG",3],["Accordion","手风琴","shǒufēngqín","A_converter_free-bass_piano-accordion_and_a_Russian_bayan.jpg",3],
+["Hammock","吊床","diàochuáng","Hammock11.jpg",3],["Typewriter","打字机","dǎzìjī","MEK_II-371.jpg",3],["Wheelbarrow","独轮车","dúlúnchē","2008-07-15_Construction_wheelbarrow_at_Duke.jpg",3]],
+"Phrases":[
+["Piece of cake","小菜一碟","xiǎocài yì dié","",1],["Sleep like a log","睡得很沉","shuì de hěn chén","",1],
+["Raining cats and dogs","倾盆大雨","qīngpén dàyǔ","",1],["Break the ice","打破僵局","dǎpò jiāngjú","",1],
+["Under the weather","身体不舒服","shēntǐ bù shūfu","",2],["Cost an arm and a leg","价格昂贵","jiàgé ángguì","",2],
+["Kill two birds with one stone","一石二鸟","yì shí èr niǎo","",2],["Spill the beans","说漏嘴","shuōlòu zuǐ","",2],
+["Burn the midnight oil","熬夜","áoyè","",2],["Back to square one","回到原点","huídào yuándiǎn","",2],
+["Add fuel to the fire","火上浇油","huǒ shàng jiāo yóu","",2],["Once in a blue moon","千载难逢","qiānzǎi nánféng","",2],
+["Bite the bullet","硬着头皮","yìngzhe tóupí","",3],["Let the cat out of the bag","泄露秘密","xièlòu mìmì","",3],
+["Elephant in the room","避而不谈的大问题","bì ér bù tán de dà wèntí","",3],["Walking on eggshells","小心翼翼","xiǎoxīn yìyì","",3],
+["Cry over spilled milk","覆水难收","fù shuǐ nán shōu","",3],["Jump on the bandwagon","随大流","suí dàliú","",3],
+["Face the music","承担后果","chéngdān hòuguǒ","",3],["Don't judge a book by its cover","人不可貌相","rén bù kě mào xiàng","",3],
+["A blessing in disguise","因祸得福","yīn huò dé fú","",3]]
+};
+
+const PHOTO = "https://commons.wikimedia.org/wiki/Special:FilePath/";
+const LEVEL = {1:"Easy", 2:"Medium", 3:"Hard"};
+const DIFFS = [["mix","Mixed"],["1","Easy"],["2","Medium"],["3","Hard"],["ramp","Gets harder"]];
+const TEAM_COLORS = ["#4da3ff","#ff7a59","#5ad17a","#c77dff"];
+const START = 60; // seconds per turn
+
+const $ = id => document.getElementById(id);
+let st = Object.assign({ cat:"All", lang:"en", diff:"mix", mode:"simple", nTeams:2,
+  scores:[0,0,0,0], turn:0, correct:0, skipped:0 }, JSON.parse(localStorage.getItem("charades") || "{}"));
+const save = () => localStorage.setItem("charades", JSON.stringify(st));
+
+let left = START, t = null, current = null, decks = {};
+
+// ---------- words ----------
+function level() {
+  if (st.diff === "ramp") return left > START * 2 / 3 ? 1 : left > START / 3 ? 2 : 3;
+  return st.diff === "mix" ? 0 : Number(st.diff);
+}
+function pool(lv) {
+  const keys = st.cat === "All" ? Object.keys(DATA) : [st.cat];
+  return keys.flatMap(k => DATA[k].filter(w => !lv || w[4] === lv).map(w => ({ w, k })));
+}
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function pick() {
+  const lv = level(), key = st.cat + "|" + lv;
+  if (!decks[key] || !decks[key].length) { let p = pool(lv); if (!p.length) p = pool(0); decks[key] = shuffle(p); }
+  return decks[key].pop();
+}
+function showNext() {
+  current = pick();
+  const { w, k } = current;
+  $("cat").textContent = k + " · " + LEVEL[w[4]];
+  $("en").textContent = w[0];
+  showLang();
+  const img = $("photo");
+  img.style.display = "none"; img.removeAttribute("src");
+  if (w[3]) {
+    img.alt = w[0];
+    img.onload = () => { img.style.display = "block"; };
+    img.onerror = () => { img.style.display = "none"; };
+    img.src = PHOTO + encodeURIComponent(w[3]) + "?width=640";
+  }
+}
+function showLang() {
+  if (!current) return;
+  $("zh").textContent = st.lang === "zh" ? current.w[1] : "";
+  $("py").textContent = st.lang === "zh" ? current.w[2] : "";
+}
+
+// ---------- settings buttons ----------
+function group(id, items, value, onPick) {
+  const box = $(id); box.innerHTML = "";
+  items.forEach(([v, label]) => {
+    const b = document.createElement("button");
+    b.textContent = label; b.className = String(v) === String(value) ? "on" : "";
+    b.onclick = () => { onPick(v); save(); render(); };
+    box.appendChild(b);
+  });
+}
+function render() {
+  group("modes", [["simple","Simple"],["teams","Teams"]], st.mode, v => { st.mode = v; });
+  group("teams", [[2,"2"],[3,"3"],[4,"4"]], st.nTeams, v => { st.nTeams = v; if (st.turn >= v) st.turn = 0; });
+  group("diffs", DIFFS, st.diff, v => { st.diff = v; showNext(); });
+  group("langs", [["en","English only"],["zh","English + 中文 + pīnyīn"]], st.lang, v => { st.lang = v; showLang(); });
+  group("cats", [["All","All"], ...Object.keys(DATA).map(c => [c, c])], st.cat, v => { st.cat = v; showNext(); });
+  $("teamBox").style.display = st.mode === "teams" ? "" : "none";
+  $("passRow").style.display = st.mode === "teams" ? "" : "none";
+  renderScore();
+}
+function renderScore() {
+  const box = $("score");
+  if (st.mode === "simple") {
+    box.innerHTML = "✓ Correct: <b>" + st.correct + "</b> &nbsp; Skipped: <b>" + st.skipped + "</b>";
+    return;
+  }
+  box.innerHTML = "";
+  for (let i = 0; i < st.nTeams; i++) {
+    const d = document.createElement("div");
+    d.className = "team" + (i === st.turn ? " now" : "");
+    d.style.borderColor = TEAM_COLORS[i];
+    d.innerHTML = "<span>" + (i === st.turn ? "▶ " : "") + "Team " + (i + 1) + "</span><b>" + st.scores[i] + "</b>";
+    box.appendChild(d);
+  }
+}
+
+// ---------- scoring ----------
+$("got").onclick = () => { if (st.mode === "teams") st.scores[st.turn]++; else st.correct++; save(); renderScore(); showNext(); };
+$("skip").onclick = () => { if (st.mode === "simple") st.skipped++; save(); renderScore(); showNext(); };
+$("newgame").onclick = () => { st.scores = [0,0,0,0]; st.turn = 0; st.correct = 0; st.skipped = 0; save(); reset(); render(); banner(""); };
+$("pass").onclick = () => nextTeam();
+function nextTeam() { st.turn = (st.turn + 1) % st.nTeams; save(); reset(); renderScore(); banner("Team " + (st.turn + 1) + ", get ready!"); }
+function banner(text) { $("banner").textContent = text; $("banner").style.display = text ? "block" : "none"; }
+
+// ---------- timer ----------
+function draw() { $("time").textContent = Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0"); $("time").className = left <= 10 ? "low" : ""; }
+function tick() {
+  left--; draw();
+  if (left > 0) return;
+  stop(); beep(); if (navigator.vibrate) navigator.vibrate([400, 200, 400]);
+  if (st.mode === "teams") {
+    const done = st.turn + 1, pts = st.scores[st.turn];
+    st.turn = (st.turn + 1) % st.nTeams; save(); renderScore();
+    left = START; draw();
+    banner("Time's up! Team " + done + " has " + pts + ". Next: Team " + (st.turn + 1));
+  } else banner("Time's up!");
+}
+function start() {
+  if (t) return;
+  if (left <= 0) { left = START; draw(); }
+  banner("");
+  if (left === START) showNext();
+  t = setInterval(tick, 1000);
+}
+function stop() { clearInterval(t); t = null; }
+function reset() { stop(); left = START; draw(); }
+function beep() { try { const c = new (window.AudioContext || window.webkitAudioContext)(), o = c.createOscillator(); o.frequency.value = 800; o.connect(c.destination); o.start(); setTimeout(() => o.stop(), 700); } catch (e) {} }
+$("start").onclick = start; $("stop").onclick = stop; $("reset").onclick = reset;
+
+render(); draw(); showNext();
+</script>
+</body>
+</html>
