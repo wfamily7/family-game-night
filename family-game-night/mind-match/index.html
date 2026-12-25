@@ -31,34 +31,81 @@
   .pick { display:flex; justify-content:space-between; align-items:center; gap:10px; font-size:24px; background:#10131a; text-align:left;
           border-left:12px solid var(--g, #555); }
   .pick.sel { border-color:#fff; }
-  .pick small { font-size:16px; color:var(--muted); font-weight:600; }
+  .pick small { font-size:18px; color:var(--muted); font-weight:600; }
   .pick b { font-size:24px; color:var(--accent); white-space:nowrap; }
+  #other { width:100%; margin-top:14px; font-size:20px; min-height:52px; background:var(--btn); color:var(--text); }
+  #bar { background:var(--card); border-radius:16px; padding:10px 14px; margin-bottom:10px; font-size:22px; }
+  #bar b { color:var(--accent); }
+  .prow { display:flex; align-items:center; gap:8px; margin-bottom:8px; }
+  .prow span { flex:1 1 40%; text-align:left; font-size:22px; font-weight:700; }
+  .prow button { flex:1 1 18%; font-size:22px; min-height:56px; padding:8px; }
   .big { width:100%; font-size:26px; min-height:72px; margin-top:6px; }
   .go { background:#1f7a3d; }
+  /* Laptop and TV, scoring screen: "Score this card" above the player rows, rows in two columns */
+  html:not([data-device="phone"]) #stage.paper { display:flex; flex-direction:column; }
+  html:not([data-device="phone"]) #stage.paper #main { order:1; margin:0 0 8px; min-height:64px; }
+  html:not([data-device="phone"]) #stage.paper #list { order:2; display:grid; grid-template-columns:1fr 1fr; column-gap:16px; row-gap:0; margin-bottom:8px; }
+  html:not([data-device="phone"]) #stage.paper #other { order:3; }
+  html:not([data-device="phone"]) #stage.paper .prow { margin-bottom:4px; }
+  html:not([data-device="phone"]) #stage.paper .prow span { font-size:20px; }
+  html:not([data-device="phone"]) #stage.paper .prow button { font-size:20px; min-height:42px; padding:2px; }
+  html:not([data-device="phone"]) #stage.paper #main { min-height:56px; margin-bottom:6px; }
+  html:not([data-device="phone"]) #stage.paper #msg { margin-top:0; }
   #score { background:var(--card); border-radius:16px; padding:10px 14px; margin:10px 0; }
   .p { display:flex; justify-content:space-between; font-size:24px; padding:4px 0; }
   .p b { color:var(--accent); font-size:28px; }
   .how { background:var(--card); border-radius:16px; padding:10px 14px; font-size:18px; color:#cfd8ea; line-height:1.4; margin-top:10px; }
+  /* Matching screen: "Score this card" above the answers, so it is on screen with 6 to 8 players */
+  #stage.match { display:flex; flex-direction:column; }
+  #stage.match #main { order:1; margin:0 0 10px; }
+  #stage.match #list { order:2; }
+  .names input, #names input { flex:1 1 40%; font:inherit; font-size:20px; padding:10px 12px; min-height:52px; }
+  #nameBox { display:none; margin-bottom:10px; }
+  #warn { font-size:20px; color:var(--accent); font-weight:700; margin-bottom:8px; }
+  #ask { display:none; background:var(--card); border-radius:16px; padding:14px; margin-bottom:10px; text-align:center; }
+  #askText { font-size:22px; font-weight:800; margin:4px 0 10px; }
+  #ask button { width:100%; margin-bottom:8px; }
 </style>
 <link rel="stylesheet" href="../shared/style.css">
+<script src="../shared/tv.js"></script>
 </head>
 <body data-game="mind-match">
 <main>
   <p><a href="../" style="color:#ffd84d;font-size:22px;font-weight:700">← All games</a></p>
   <h1>Mind Match</h1>
 
+  <details class="how"><summary>How to play</summary>
+    <ol>
+      <li>Look at the card, like "Fire ___". Everyone thinks of one word for the blank, in secret.</li>
+      <li>Everyone types the word on the phone, or writes it on paper.</li>
+      <li>Reveal the words. Try to match exactly one other player: 3 points each. Two or more others: 1 point each. No match: 0.</li>
+      <li>The game joins words that are spelled the same, like "truck" and "trucks". For words that mean the same but look different, like "truck" and "engine", tap the two answers to join them. First to the goal wins.</li>
+      <li>On a laptop or TV, everyone writes on paper. Then each player taps their own points.</li>
+    </ol>
+  </details>
+
   <details id="settings">
     <summary>Game settings</summary>
     <h2>Number of players</h2>
     <div class="row" id="players"></div>
-    <h2>Player names (tap to change)</h2>
+    <h2>Player names</h2>
     <div class="row" id="names"></div>
     <h2>Play to</h2>
     <div class="row" id="goals"></div>
+    <h2 class="phoneonly">Answers on</h2>
+    <div class="row phoneonly" id="paperSel"></div>
     <h2>Language</h2>
     <div class="row" id="langs"></div>
     <div class="row"><button id="newgame">New game (clear scores)</button></div>
   </details>
+
+  <div id="bar"></div>
+
+  <div id="ask">
+    <div id="askText"></div>
+    <button class="big go" id="askYes"></button>
+    <button id="askNo"></button>
+  </div>
 
   <div id="stage" aria-live="polite">
     <div id="prompt"></div>
@@ -66,19 +113,17 @@
     <div id="hintPy"></div>
     <div id="msg"></div>
     <div id="sub"></div>
+    <div id="warn"></div>
+    <div id="nameBox" class="row names"></div>
     <div id="ansBox"><input id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="One word"></div>
     <div id="list"></div>
     <button class="big go" id="main"></button>
-    <button class="big" id="other" style="display:none"></button>
+    <button id="other" style="display:none"></button>
   </div>
 
   <div id="score"></div>
 
-  <details class="how"><summary>How to play</summary>
-    Fill in the blank with one word. Try to match exactly one other player.
-    Match exactly one other player: 3 points each. Match two or more players: 1 point each. No match: 0.
-    Answers in English or Chinese both count. The game matches the same words for you. Tap two answers to join them if they mean the same thing.
-  </details>
+  
 </main>
 
 <script src="prompts.js"></script>
@@ -88,7 +133,7 @@ const COLORS = ["#4da3ff","#ff7a59","#5ad17a","#c77dff","#ffd84d","#4dd0e1","#f4
 const $ = id => document.getElementById(id);
 
 let st = Object.assign({ n:4, names:[], goal:25, lang:"en", scores:[], usedEn:[], usedZh:[], zhNext:false,
-  phase:"start", prompt:null, answers:[], who:0, groups:[], sel:-1, last:[] }, JSON.parse(localStorage.getItem(KEY) || "{}"));
+  phase:"start", prompt:null, answers:[], who:0, groups:[], sel:-1, last:[], paperPts:[], undo:null }, JSON.parse(localStorage.getItem(KEY) || "{}"));
 for (let i = 0; i < 8; i++) { if (!st.names[i]) st.names[i] = "Player " + (i + 1); if (typeof st.scores[i] !== "number") st.scores[i] = 0; }
 const save = () => localStorage.setItem(KEY, JSON.stringify(st));
 const nm = i => st.names[i];
@@ -102,10 +147,7 @@ function pickFrom(list, usedKey) {
   return p;
 }
 function newPrompt() {
-  // Bilingual: take turns between an English prompt and a Chinese prompt.
-  const zh = st.lang === "zh" && st.zhNext;
-  st.zhNext = !st.zhNext;
-  if (zh) { const p = pickFrom(ZH, "usedZh"); return { text: p[0], hint: "", py: p[1], zh: true }; }
+  // English first: every card is an English prompt. With Chinese on, the Chinese and pinyin show under it as a helper.
   const p = pickFrom(EN, "usedEn");
   return { text: p[0], hint: p[1], py: p[2], zh: false };
 }
@@ -139,9 +181,12 @@ function show(o) {
   const p = st.prompt;
   $("prompt").textContent = p ? p.text : "";
   $("hint").textContent = p && st.lang === "zh" && !p.zh ? p.hint : "";
-  $("hintPy").textContent = p && (p.zh || st.lang === "zh") ? (p.zh ? p.py : p.py) : "";
+  $("hintPy").textContent = p && st.lang === "zh" && !p.zh ? p.py : "";
   $("msg").textContent = o.msg || "";
   $("sub").textContent = o.sub || "";
+  $("warn").textContent = o.warn || "";
+  $("nameBox").style.display = o.names ? "flex" : "none";
+  if (o.names) nameInputs($("nameBox"));
   $("ansBox").style.display = o.input ? "block" : "none";
   $("main").style.display = o.main ? "" : "none"; $("main").textContent = o.main || "";
   $("other").style.display = o.other ? "" : "none"; $("other").textContent = o.other || "";
@@ -194,17 +239,74 @@ function scoreBox() {
     d.append(n, s); box.appendChild(d);
   }
 }
+// Top bar: who is ahead.
+function leaderBar() {
+  const s = st.scores.slice(0, st.n), top = Math.max(...s);
+  const who = s.map((v, i) => v === top ? nm(i) : null).filter(Boolean);
+  $("bar").innerHTML = "";
+  if (!top) { $("bar").textContent = "No points yet. First to " + st.goal + " wins."; return; }
+  $("bar").append(who.length > 1 ? "Tied: " + who.join(", ") + ", " : "Leader: " + who[0] + ", ");
+  const b = document.createElement("b"); b.textContent = top + (top === 1 ? " point" : " points"); $("bar").append(b, " (goal " + st.goal + ")");
+}
+// On a laptop or TV, and on a phone when chosen: answers go on paper and the players tap their own points.
+function usePaper() { return (window.FGN_DEVICE && window.FGN_DEVICE !== "phone") || st.paper; }
+function paperRows() {
+  const box = $("list");
+  for (let i = 0; i < st.n; i++) {
+    const r = document.createElement("div"); r.className = "prow";
+    const n = document.createElement("span"); n.textContent = nm(i); n.style.borderLeft = "8px solid " + COLORS[i]; n.style.paddingLeft = "8px"; r.appendChild(n);
+    [[0,"0"],[3,"+3"],[1,"+1"]].forEach(([v, label]) => {
+      const b = document.createElement("button"); b.textContent = label; b.className = (st.paperPts[i] || 0) === v ? "on" : "";
+      b.onclick = () => { st.paperPts[i] = v; save(); render(); b.focus && $("list").querySelectorAll(".prow")[i].querySelectorAll("button")[[0,3,1].indexOf(v)].focus(); }; r.appendChild(b);
+    });
+    box.appendChild(r);
+  }
+}
+// Paper points must make sense: +3 means you matched exactly one other player, so +3s come in pairs.
+// +1 means two or more others matched you, so there are none or at least three.
+function paperWarn() {
+  const pts = Array.from({ length: st.n }, (_, i) => st.paperPts[i] || 0);
+  const three = pts.filter(v => v === 3).length, one = pts.filter(v => v === 1).length;
+  const w = [];
+  if (three % 2) w.push("+3 points come in pairs: two people with the same word.");
+  if (one === 1 || one === 2) w.push("+1 points come in threes or more.");
+  return w.length ? "Check: " + w.join(" ") : "";
+}
+// A question shown on the page (no pop-up boxes, which are awkward with a TV remote).
+function ask(text, yes, no, onYes) {
+  $("askText").textContent = text; $("askYes").textContent = yes; $("askNo").textContent = no;
+  $("askYes").onclick = () => { $("ask").style.display = "none"; onYes(); save(); renderSettings(); render(); };
+  $("askNo").onclick = () => { $("ask").style.display = "none"; };
+  $("ask").style.display = "block"; $("ask").scrollIntoView({ block: "center" }); $("askYes").focus();
+}
+// Name boxes, one per player. Used on the first screen and in Game settings.
+function nameInputs(box) {
+  if (document.activeElement && document.activeElement.parentNode === box) return;   // don't redraw while someone types
+  box.innerHTML = "";
+  for (let i = 0; i < st.n; i++) {
+    const inp = document.createElement("input");
+    inp.value = /^Player \d+$/.test(nm(i)) ? "" : nm(i);
+    inp.placeholder = "Player " + (i + 1); inp.maxLength = 20; inp.setAttribute("aria-label", "Name of player " + (i + 1));
+    inp.style.borderLeft = "8px solid " + COLORS[i];
+    inp.onchange = () => { st.names[i] = inp.value.trim().slice(0, 20) || "Player " + (i + 1); save(); scoreBox(); leaderBar(); };
+    inp.onkeydown = e => { if (e.key === "Enter") inp.blur(); };
+    box.appendChild(inp);
+  }
+}
 function winners() {
   const s = st.scores.slice(0, st.n), top = Math.max(...s);
   return top >= st.goal ? s.map((v, i) => v === top ? nm(i) : null).filter(Boolean) : [];
 }
 function render() {
+  $("stage").classList.toggle("paper", st.phase === "paper");
+  $("stage").classList.toggle("match", st.phase === "match");
   switch (st.phase) {
     case "start":
       st.prompt = null;
-      show({ msg: "Ready for a new card?", main: "Show the card" });
+      show({ msg: "Type everyone's name, then show the first card.", main: "Show the card", names: true });
       break;
     case "think":
+      if (usePaper()) { show({ msg: "Everyone: write one word for the blank on paper.", sub: "Don't say it out loud. Hide your paper until everyone is done.", main: "Reveal the words", other: "New card" }); break; }
       show({ msg: "Everyone: think of one word for the blank.", sub: "Don't say it out loud. Then pass the phone around.", main: "Start writing", other: "New card" });
       break;
     case "write":
@@ -214,46 +316,67 @@ function render() {
     case "pass":
       show({ msg: "Saved.", sub: "Pass the phone to " + nm(st.who) + ".", main: "I'm " + nm(st.who) });
       break;
-    case "match":
-      show({ msg: "Reveal! Check the matches.", sub: "Same color = a match. Tap two answers to join them, like 'truck' and '卡车'. Tap one twice to take it out.", main: "Score this card" });
-      answerList(true, false);
+    case "match": {
+      const picked = st.sel >= 0 ? st.answers[st.sel] : null;
+      show({ msg: "Reveal! Check the matches.", sub: picked ? "Now tap the answer that means the same as \u201c" + (picked.text || "(blank)") + "\u201d. Tap it again to take it out." : "Same color = a match. Tap two answers to join them, like 'truck' and 'engine'.", main: "Score this card" });
+      answerList(true, true);
+      break; }
+    case "paper":
+      show({ msg: "Show your papers!", sub: "Tap each player's points. +3: matched exactly one other. +1: matched two or more. 0: no match.", main: "Score this card", warn: paperWarn() });
+      paperRows();
       break;
     case "scored": {
       const w = winners();
-      show({ msg: w.length ? (w.length > 1 ? "Tie! " + w.join(" and ") + " win!" : w[0] + " wins!") : "Points added.", main: w.length ? "Play again" : "Next card" });
-      answerList(false, true);
+      show({ msg: w.length ? (w.length > 1 ? "Tie! " + w.join(" and ") + " win!" : w[0] + " wins!") : "Points added.", main: w.length ? "Play again" : "Next card", other: st.undo ? "Undo (go back and fix the points)" : "" });
+      if (st.answers.length) answerList(false, true);
       break; }
   }
-  scoreBox();
+  scoreBox(); leaderBar();
 }
 
 // ---------- buttons ----------
 $("main").onclick = () => {
   switch (st.phase) {
     case "start": st.prompt = newPrompt(); st.last = []; st.phase = "think"; break;
-    case "think": st.answers = []; st.who = 0; st.phase = "write"; break;
-    case "write":
-      st.answers.push({ text: $("ans").value.trim().slice(0, 30), by: st.who });
-      $("ans").value = "";
-      st.who++;
-      if (st.who >= st.n) { autoGroups(); st.sel = -1; st.phase = "match"; } else st.phase = "pass";
-      break;
+    case "think": st.answers = []; st.who = 0; if (usePaper()) { st.paperPts = []; st.phase = "paper"; } else st.phase = "write"; break;
+    case "write": {
+      const saveWord = () => {
+        st.answers.push({ text: $("ans").value.trim().slice(0, 30), by: st.who });
+        $("ans").value = "";
+        st.who++;
+        if (st.who >= st.n) { autoGroups(); st.sel = -1; st.phase = "match"; } else st.phase = "pass";
+      };
+      if (!$("ans").value.trim()) { ask("Save an empty answer? It can't match anyone.", "Yes, save it empty", "No, I'll type a word", saveWord); return; }
+      saveWord();
+      break; }
     case "pass": st.phase = "write"; break;
     case "match":
+      st.undo = { scores: st.scores.slice(), back: "match" };   // so the points can be taken back
       st.last = [];
       st.answers.forEach((a, i) => { const p = points(i); st.scores[a.by] += p; st.last[a.by] = p; });
       st.phase = "scored"; break;
+    case "paper":
+      st.undo = { scores: st.scores.slice(), back: "paper" };
+      st.last = []; st.answers = [];
+      for (let i = 0; i < st.n; i++) { const p = st.paperPts[i] || 0; st.scores[i] += p; st.last[i] = p; }
+      st.phase = "scored"; break;
     case "scored":
+      st.undo = null;
       if (winners().length) { clearScores(); }
       st.phase = "start"; st.prompt = newPrompt(); st.last = []; st.phase = "think"; break;
   }
   save(); render();
 };
-$("other").onclick = () => { if (st.phase === "think") { st.prompt = newPrompt(); save(); render(); } };
+$("other").onclick = () => {
+  if (st.phase === "think") { st.prompt = newPrompt(); save(); render(); }
+  else if (st.phase === "scored" && st.undo) { st.scores = st.undo.scores; st.last = []; st.phase = st.undo.back; st.undo = null; save(); render(); }
+};
 $("ans").addEventListener("keydown", e => { if (e.key === "Enter") $("main").click(); });
 
-function clearScores() { st.scores = st.scores.map(() => 0); st.last = []; }
-$("newgame").onclick = () => { if (confirm("Clear scores and start over?")) { clearScores(); st.phase = "start"; save(); render(); } };
+function clearScores() { st.scores = st.scores.map(() => 0); st.last = []; st.undo = null; }
+$("newgame").onclick = () => ask("Clear scores and start over?", "Yes, new game", "No, keep playing", () => { clearScores(); st.phase = "start"; });
+// Back after a long break (shared tv.js): start fresh but keep names and settings.
+window.fgnFresh = () => { clearScores(); st.phase = "start"; save(); renderSettings(); render(); };
 
 // ---------- settings ----------
 function group(id, items, value, onPick) {
@@ -267,15 +390,15 @@ function group(id, items, value, onPick) {
 }
 function renderSettings() {
   group("players", [3,4,5,6,7,8].map(n => [n, String(n)]), st.n, v => {
-    st.n = v; if (["write","pass","match"].includes(st.phase)) st.phase = st.prompt ? "think" : "start";
+    if (v === st.n) return;
+    const apply = () => { st.n = v; if (["write","pass","match"].includes(st.phase)) st.phase = st.prompt ? "think" : "start"; };
+    // Typed answers would be lost: ask first.
+    if (st.answers.length && ["write","pass","match"].includes(st.phase)) { ask("Changing the number of players throws away this card's typed words. Go ahead?", "Yes, change it", "No, keep the words", apply); return; }
+    apply();
   });
-  const box = $("names"); box.innerHTML = "";
-  for (let i = 0; i < st.n; i++) {
-    const b = document.createElement("button"); b.textContent = nm(i);
-    b.onclick = () => { const v = prompt("New name", nm(i)); if (v && v.trim()) { st.names[i] = v.trim().slice(0, 20); save(); renderSettings(); render(); } };
-    box.appendChild(b);
-  }
+  nameInputs($("names"));
   group("goals", [[15,"15"],[25,"25"],[35,"35"]], st.goal, v => { st.goal = v; });
+  group("paperSel", [[false,"Phone (pass it around)"],[true,"Paper"]], !!st.paper, v => { st.paper = v === true || v === "true"; if (["write","pass","match","paper"].includes(st.phase)) st.phase = st.prompt ? "think" : "start"; });
   group("langs", [["en","English only"],["zh","English + 中文 + pīnyīn"]], st.lang, v => { st.lang = v; });
 }
 renderSettings(); render();

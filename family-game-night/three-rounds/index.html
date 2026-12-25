@@ -18,79 +18,122 @@
   button { font:inherit; font-weight:700; color:var(--text); background:var(--btn); border:3px solid transparent; border-radius:14px; padding:12px 14px; min-height:56px; }
   button.on { background:var(--accent); color:#000; }
   button:focus-visible { outline:4px solid #fff; }
-  #names button { flex:1 1 40%; font-size:18px; }
+  #members input { width:100%; font:inherit; font-size:20px; padding:10px 12px; border-left:10px solid; min-height:52px; margin-bottom:8px; }
+  #names input { flex:1 1 40%; font:inherit; font-size:20px; padding:10px 12px; border-left:10px solid; min-height:56px; }
   #rule { background:var(--accent); color:#000; border-radius:16px; padding:10px 14px; margin-bottom:10px; text-align:center; }
   #rule b { display:block; font-size:24px; }
   #rule span { font-size:18px; }
   #stage { background:var(--card); border-radius:18px; padding:16px; text-align:center; min-height:300px; }
+  #ask { display:none; margin-bottom:10px; }
+  #askText { font-size:24px; font-weight:800; margin:4px 0 10px; }
+  #ask button { width:100%; margin-bottom:8px; font-size:22px; min-height:64px; }
   #msg { font-size:26px; font-weight:800; line-height:1.3; margin:6px 0; }
   #sub { font-size:18px; color:#cfd8ea; line-height:1.4; margin-bottom:10px; }
+  #sub .warn { display:block; color:var(--accent); margin-top:6px; }
   #word { display:none; background:#10131a; border-radius:14px; padding:16px; margin:8px 0; }
-  #cat { font-size:16px; color:var(--muted); }
+  #cat { font-size:18px; color:var(--muted); }
   #en { font-size:44px; font-weight:800; line-height:1.15; }
   #zh { font-size:40px; font-weight:700; color:var(--accent); }
   #py { font-size:26px; color:#cfe3ff; }
   #pts { font-size:18px; color:var(--muted); margin-top:4px; }
+  #clueNote { background:var(--accent); color:#000; border-radius:12px; font-size:22px; font-weight:800; padding:8px 10px; margin:6px 0; }
+  html[data-device="phone"] #clueNote { display:none; }
   #time { font-size:72px; font-weight:800; font-variant-numeric:tabular-nums; }
   #time.low { color:#ff6b6b; }
   #left { font-size:18px; color:var(--muted); }
+  #left.last { color:var(--accent); font-size:22px; font-weight:800; }
   .play { display:none; gap:8px; margin-top:8px; }
   .play button { flex:1; font-size:28px; min-height:76px; }
   #got { background:#1f7a3d; } #skip { background:#6b4a1f; }
+  #skip:disabled { opacity:.45; }
+  #other { width:100%; margin-top:12px; font-size:20px; min-height:52px; background:var(--btn); color:var(--text); }
+  .teambox { border-left:10px solid; border-radius:12px; padding:8px 10px; margin-bottom:10px; background:#10131a; }
+  .teambox input { width:100%; font:inherit; font-size:20px; padding:10px 12px; min-height:52px; margin:4px 0; border-left:0 !important; }
+  #more { margin-top:10px; }
+  #undo { width:100%; margin-top:8px; font-size:20px; min-height:52px; }
   .big { width:100%; font-size:26px; min-height:72px; margin-top:8px; }
   .go { background:#1f7a3d; }
   #list { display:none; text-align:left; columns:2; font-size:18px; line-height:1.5; margin:8px 0; }
   #score { background:var(--card); border-radius:16px; padding:10px 14px; margin:10px 0; }
-  .team { display:flex; justify-content:space-between; align-items:center; font-size:24px; padding:6px 10px; border-left:10px solid; margin:4px 0; border-radius:10px; }
+  .team { display:flex; gap:8px; align-items:center; font-size:24px; padding:6px 10px; border-left:10px solid; margin:4px 0; border-radius:10px; }
+  .team span { flex:1; text-align:left; }
   .team.now { background:#2b3550; font-weight:800; }
-  .team b { font-size:30px; color:var(--accent); }
+  .team b { font-size:30px; color:var(--accent); min-width:2.2em; text-align:center; }
+  .team button { min-height:44px; min-width:48px; padding:4px 10px; font-size:22px; }
+  #scoreNote { font-size:18px; color:var(--muted); text-align:center; }
   .how { background:var(--card); border-radius:16px; padding:10px 14px; font-size:18px; color:#cfd8ea; line-height:1.4; margin-top:10px; }
+  .how ol { margin:6px 0 0; padding-left:22px; }
+  /* During a turn: hide everything above the game so the word and buttons fit on the screen. */
+  body.inturn main > p:first-child, body.inturn main > h1, body.inturn details, body.inturn #phoneCard { display:none !important; }
+  body.inturn #rule { padding:6px 10px; }
+  body.inturn #rule b { font-size:20px; }
+  body.inturn #time { font-size:56px; line-height:1.1; }
 </style>
 <link rel="stylesheet" href="../shared/style.css">
+<script src="../shared/tv.js"></script>
 </head>
-<body data-game="three-rounds">
+<body data-game="three-rounds" data-best="phone">
 <main>
   <p><a href="../" style="color:#ffd84d;font-size:22px;font-weight:700">← All games</a></p>
   <h1>Three Rounds</h1>
+
+  <details class="how"><summary>How to play</summary><ol>
+    <li>Split into teams. Inside each team, a different person gives clues each turn. Add player names in settings and the game shows whose turn it is.</li>
+    <li>The clue giver holds the phone and taps <b>Start turn</b>. Only their own team guesses.</li>
+    <li>Tap <b>Got it</b> when your team says the word. In rounds 2 and 3, tap <b>Skip</b> to set a card aside until the next turn. In round 1 you can't skip (you can turn this on in settings).</li>
+    <li>Round 1: say anything but the word. Round 2: say only one word. Round 3: act it out, no sounds.</li>
+    <li>All three rounds use the same cards, so try to remember them.</li>
+    <li>Each card is worth 1 point (classic), or 1 to 3 points by difficulty if you choose that in settings. Most points after round 3 wins.</li>
+    <li>If a team finishes the last card of a round, that team keeps its leftover time for the next round.</li>
+  </ol></details>
 
   <details id="settings">
     <summary>Game settings</summary>
     <h2>Number of teams</h2>
     <div class="row" id="teams"></div>
-    <h2>Team names (tap to change)</h2>
-    <div class="row" id="names"></div>
-    <h2>Cards per game</h2>
-    <div class="row" id="counts"></div>
+    <h2>Teams: name, then players (optional, shows who gives clues)</h2>
+    <div id="names"></div>
     <h2>Turn length</h2>
     <div class="row" id="lens"></div>
-    <h2>Difficulty</h2>
-    <div class="row" id="diffs"></div>
     <h2>Language</h2>
     <div class="row" id="langs"></div>
+    <details id="more"><summary>More settings</summary>
+      <h2>Cards per game</h2>
+      <div class="row" id="counts"></div>
+      <h2>Difficulty</h2>
+      <div class="row" id="diffs"></div>
+      <h2>Skip in round 1</h2>
+      <div class="row" id="skips"></div>
+      <h2>Points</h2>
+      <div class="row" id="pointSel"></div>
+    </details>
     <div class="row"><button id="newgame">New game (new cards, clear scores)</button></div>
   </details>
 
   <div id="rule"><b id="ruleT"></b><span id="ruleS"></span></div>
+
+  <div id="ask" class="box" style="padding:14px">
+    <div id="askText"></div>
+    <button class="go" id="askYes"></button>
+    <button id="askNo"></button>
+  </div>
 
   <div id="stage" aria-live="polite">
     <div id="msg"></div>
     <div id="sub"></div>
     <div id="time"></div>
     <div id="left"></div>
-    <div id="word"><div id="cat"></div><div id="en"></div><div id="zh"></div><div id="py"></div><div id="pts"></div></div>
+    <div id="word" data-secret="hold"><div id="clueNote" class="peek-keep">Clue-giver only. Everyone else look away.</div><div id="cat"></div><div id="en"></div><div id="zh"></div><div id="py"></div><div id="pts"></div></div>
     <div class="row play" id="play"><button id="got">✓ Got it</button><button id="skip">Skip</button></div>
     <div id="list"></div>
     <button class="big go" id="main"></button>
-    <button class="big" id="other" style="display:none"></button>
+    <button id="other" style="display:none"></button>
+    <button id="undo" style="display:none"></button>
   </div>
 
   <div id="score"></div>
 
-  <details class="how"><summary>How to play</summary>
-    The same cards are used for all three rounds. Round 1: say anything but the word. Round 2: say only one word.
-    Round 3: act it out, no sounds. Easy cards are worth 1 point, medium 2, hard 3.
-    When the last card of a round is guessed, the same team keeps its time for the next round.
-  </details>
+  
 </main>
 
 <script src="../charades/words.js"></script>
@@ -106,10 +149,26 @@ const LEVEL = {1:"Easy", 2:"Medium", 3:"Hard"};
 const $ = id => document.getElementById(id);
 
 let st = Object.assign({ n:2, names:["Team 1","Team 2","Team 3","Team 4"], count:30, len:60, diff:"mix", lang:"en",
-  scores:[0,0,0,0], deck:[], pile:[], round:0, turn:0, phase:"ready", left:60, cur:null }, JSON.parse(localStorage.getItem(KEY) || "{}"));
+  scores:[0,0,0,0], deck:[], pile:[], round:0, turn:0, phase:"ready", left:60, cur:null, hist:[], missed:null,
+  aside:[], skipR1:false, classic:true, members:["","","",""], giver:[0,0,0,0], used:[], ended:"" },
+  JSON.parse(localStorage.getItem(KEY) || "{}"));
+st.hist = st.hist || []; st.aside = st.aside || []; st.used = st.used || [];
 const save = () => localStorage.setItem(KEY, JSON.stringify(st));
 const nm = i => st.names[i];
-let timer = null;
+let timer = null, endAt = 0;
+
+// ---------- question on the page (no pop-up boxes, which are awkward with a TV remote) ----------
+function ask(text, yes, no, onYes) {
+  $("askText").textContent = text; $("askYes").textContent = yes; $("askNo").textContent = no;
+  const close = () => { $("ask").style.display = "none"; };
+  $("askYes").onclick = () => { close(); onYes(); };
+  $("askNo").onclick = close;
+  $("ask").style.display = "block";
+  $("ask").scrollIntoView({ block: "center" });
+  $("askYes").focus();
+}
+// True once any card has been played or any point scored.
+const inProgress = () => st.round > 0 || st.scores.some(v => v) || st.deck.length < st.pile.length || st.phase !== "ready";
 
 // ---------- cards ----------
 // Use words marked for Charades ("c"), since round 3 is acting.
@@ -121,16 +180,22 @@ function allCards() {
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function deal() {
   const lv = st.diff === "mix" ? 0 : Number(st.diff);
-  st.pile = shuffle(allCards().filter(c => !lv || c.lv === lv)).slice(0, st.count);
+  const fit = allCards().filter(c => !lv || c.lv === lv);
+  let fresh = fit.filter(c => !st.used.includes(c.en));             // words not played in earlier games
+  if (fresh.length < st.count) { st.used = st.used.filter(w => !fit.some(c => c.en === w)); fresh = fit; }
+  st.pile = shuffle(fresh).slice(0, st.count);
+  st.used.push(...st.pile.map(c => c.en));
   st.deck = shuffle(st.pile.slice());
 }
 function newGame() {
   stop(); deal();
-  Object.assign(st, { scores:[0,0,0,0], round:0, turn:0, phase:"ready", left:st.len, cur:null });
+  Object.assign(st, { scores:[0,0,0,0], round:0, turn:0, phase:"ready", left:st.len, cur:null, hist:[], missed:null });
   save(); renderSettings(); render();
 }
+// Back after a long break (shared tv.js): start fresh but keep teams and settings.
+window.fgnFresh = () => { newGame(); };
 
-// ---------- sound and timer ----------
+// ---------- sound, screen and timer ----------
 let ac = null;
 function soundOn() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === "suspended") ac.resume(); } catch (e) {} }
 function tone(f, ms, delay) {
@@ -138,15 +203,25 @@ function tone(f, ms, delay) {
   try { const o = ac.createOscillator(), g = ac.createGain(), t0 = ac.currentTime + (delay || 0) / 1000;
     o.frequency.value = f; g.gain.value = 0.4; o.connect(g); g.connect(ac.destination); o.start(t0); o.stop(t0 + ms / 1000); } catch (e) {}
 }
-function start() { stop(); timer = setInterval(tick, 1000); }
-function stop() { clearInterval(timer); timer = null; }
+// Keeps the phone screen on during a turn, where the browser allows it.
+let wake = null;
+function wakeOn() { try { if (navigator.wakeLock && !wake) navigator.wakeLock.request("screen").then(l => { wake = l; l.addEventListener("release", () => { wake = null; }); }).catch(() => {}); } catch (e) {} }
+function wakeOff() { try { if (wake) wake.release(); } catch (e) {} wake = null; }
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && timer) { wakeOn(); tick(); } });
+// The timer counts real time, so a slow or locked phone does not make the turn longer.
+function start() { stop(); endAt = Date.now() + st.left * 1000; timer = setInterval(tick, 250); wakeOn(); }
+function stop() { clearInterval(timer); timer = null; wakeOff(); }
 function tick() {
-  st.left--;
-  if (st.left > 0 && st.left <= 3) tone(600, 120);
-  if (st.left <= 0) {
+  const left = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
+  if (left === st.left && left > 0) return;
+  const was = st.left; st.left = left;
+  if (left > 0 && left <= 3 && left < was) tone(600, 120);
+  if (left <= 0) {
     stop(); tone(880, 300); tone(880, 300, 400); tone(660, 700, 800);
     if (navigator.vibrate) navigator.vibrate([400, 200, 400]);
-    if (st.cur) { st.deck.push(st.cur); st.cur = null; }     // unfinished card goes back
+    if (st.cur) { st.deck.push(st.cur); st.missed = st.cur; st.cur = null; }     // unfinished card goes back
+    st.deck.push(...st.aside); st.aside = [];                                     // skipped cards come back for the next turn
+    st.hist = st.hist.filter(h => h.t === "got");                                // after the turn, only Got it can be undone
     st.phase = "timeup";
   }
   save(); render();
@@ -155,34 +230,74 @@ function tick() {
 // ---------- moves ----------
 function nextCard() {
   st.cur = st.deck.shift() || null;
+  if (!st.cur && st.aside.length) {        // only skipped cards are left: this turn ends
+    stop(); st.deck.push(...st.aside); st.aside = []; st.hist = st.hist.filter(h => h.t === "got");
+    st.ended = "Only skipped cards are left."; st.phase = "timeup"; return;
+  }
   if (!st.cur) {                           // deck empty: round over
     stop();
+    st.hist = st.hist.filter(h => h.t === "got");
     st.phase = st.round >= 2 ? "over" : "roundEnd";
   }
 }
+// Classic: 1 point per card. Otherwise easy 1, medium 2, hard 3.
+const ptsOf = card => st.classic ? 1 : card.lv;
+function scored(card) { const p = ptsOf(card); st.scores[st.turn] += p; st.hist.push({ t:"got", card, team:st.turn, p }); }
 $("main").onclick = () => {
   soundOn();
   switch (st.phase) {
-    case "ready": st.phase = "turn"; if (st.left <= 0) st.left = st.len; nextCard(); start(); break;
-    case "timeup": st.turn = (st.turn + 1) % st.n; st.left = st.len; st.phase = "ready"; break;
+    case "ready": st.phase = "turn"; st.hist = []; st.missed = null; if (st.left <= 0) st.left = st.len; nextCard(); start(); break;
+    case "timeup": st.giver[st.turn] = (st.giver[st.turn] || 0) + 1; st.ended = ""; st.turn = (st.turn + 1) % st.n; st.left = st.len; st.phase = "ready"; st.hist = []; st.missed = null; break;
     case "roundEnd":
-      st.round++; st.deck = shuffle(st.pile.slice());
-      if (st.left < 5) { st.turn = (st.turn + 1) % st.n; st.left = st.len; }   // too little time left: next team
+      st.round++; st.deck = shuffle(st.pile.slice()); st.hist = [];
+      if (st.left < 5) { st.giver[st.turn] = (st.giver[st.turn] || 0) + 1; st.turn = (st.turn + 1) % st.n; st.left = st.len; }   // too little time left: next team
       st.phase = "ready"; break;
     case "over": newGame(); return;
   }
   save(); render();
 };
 $("other").onclick = () => {
-  if (st.phase === "ready" && st.round === 0) { $("list").style.display = $("list").style.display === "block" ? "none" : "block"; }
+  if (st.phase === "ready" && st.round === 0) { $("list").style.display = $("list").style.display === "block" ? "none" : "block"; return; }
+  // Time ran out just as the team guessed: count the card.
+  if (st.phase === "timeup" && st.missed) {
+    const card = st.missed, i = st.deck.lastIndexOf(card);
+    const j = i >= 0 ? i : st.deck.findIndex(c => c.en === card.en);
+    if (j >= 0) st.deck.splice(j, 1);
+    st.missed = null; scored(card);
+    if (!st.deck.length) { st.left = 0; st.phase = st.round >= 2 ? "over" : "roundEnd"; }
+    save(); render();
+  }
 };
-$("got").onclick = () => { if (st.phase !== "turn" || !st.cur) return; st.scores[st.turn] += st.cur.lv; nextCard(); save(); render(); };
-$("skip").onclick = () => { if (st.phase !== "turn" || !st.cur) return; st.deck.push(st.cur); nextCard(); save(); render(); };
-$("newgame").onclick = () => { if (confirm("Deal new cards and clear scores?")) newGame(); };
+$("got").onclick = () => { if (st.phase !== "turn" || !st.cur) return; scored(st.cur); nextCard(); save(); render(); };
+$("skip").onclick = () => { if (st.phase !== "turn" || !st.cur || !st.deck.length || (st.round === 0 && !st.skipR1)) return; st.aside.push(st.cur); st.hist.push({ t:"skip", card:st.cur }); nextCard(); save(); render(); };
+// Undo the last Got it or Skip of this turn.
+$("undo").onclick = () => {
+  const h = st.hist.pop(); if (!h) return;
+  if (h.t === "got") {
+    st.scores[h.team] -= h.p != null ? h.p : h.card.lv;
+    if (st.phase === "turn") { if (st.cur) st.deck.unshift(st.cur); st.cur = h.card; }
+    else if (st.phase === "timeup") { st.deck.push(h.card); if (!st.missed) st.missed = h.card; }
+    else { st.cur = h.card; if (st.left > 0) { st.phase = "turn"; start(); } else { st.deck.push(h.card); st.cur = null; st.missed = h.card; st.phase = "timeup"; } }
+  } else if (h.t === "skip" && st.phase === "turn") {
+    const i = st.aside.lastIndexOf(h.card); if (i >= 0) st.aside.splice(i, 1);
+    if (st.cur) st.deck.unshift(st.cur); st.cur = h.card;
+  }
+  save(); render();
+};
+$("newgame").onclick = () => {
+  if (!inProgress()) { newGame(); return; }
+  ask("Deal new cards and clear scores?", "Yes, new game", "No, keep playing", newGame);
+};
 
 // ---------- screen ----------
+// Who gives clues for a team this turn, from the optional player list.
+function giverOf(team) {
+  const list = String(st.members[team] || "").split(/[,，、]/).map(s => s.trim()).filter(Boolean);
+  return list.length ? list[(st.giver[team] || 0) % list.length] : "";
+}
 function render() {
   const zh = st.lang === "zh", r = RULES[Math.min(st.round, 2)];
+  document.body.classList.toggle("inturn", st.phase === "turn");
   $("ruleT").textContent = r[0]; $("ruleS").textContent = r[1];
   $("rule").style.display = st.phase === "over" ? "none" : "block";
   const show = (msg, sub, main, other) => {
@@ -190,25 +305,39 @@ function render() {
     $("main").style.display = main ? "" : "none"; $("main").textContent = main || "";
     $("other").style.display = other ? "" : "none"; $("other").textContent = other || "";
   };
-  $("word").style.display = "none"; $("play").style.display = "none"; $("time").textContent = ""; $("left").textContent = "";
+  $("word").style.display = "none"; $("play").style.display = "none"; $("time").textContent = ""; $("left").textContent = ""; $("left").className = "";
   if (st.phase !== "ready") $("list").style.display = "none";
   const t = nm(st.turn);
   if (st.phase === "ready") {
-    show(t + "'s turn", "Give the phone to the clue giver. Teammates guess. " + st.left + " seconds.", "Start turn",
-         st.round === 0 ? "Show all cards first" : "");
+    const g = giverOf(st.turn);
+    show(t + "'s turn" + (g ? ": " + g + " gives clues" : ""), "Give the phone to " + (g || "the clue giver") + ". Only " + t + " guesses. " + st.left + " seconds.", "Start turn",
+         st.round === 0 && window.FGN_DEVICE === "phone" ? "Show all cards first" : "");   // laptop and TV: the list would show every card on the shared screen
+    if (window.FGN_DEVICE !== "phone") {
+      const w = document.createElement("span"); w.className = "warn";
+      w.textContent = "This screen shows each word. Pass this device to the clue giver, and only they look.";
+      $("sub").appendChild(w);
+    }
     const box = $("list"); box.innerHTML = "";
     st.pile.forEach(c => { const d = document.createElement("div"); d.textContent = c.en + (zh ? " · " + c.zh : ""); box.appendChild(d); });
   } else if (st.phase === "turn" && st.cur) {
     show("", "", "", "");
     $("time").textContent = st.left; $("time").className = st.left <= 10 ? "low" : "";
-    $("left").textContent = (st.deck.length + 1) + " cards left this round";
+    const last = !st.deck.length;
+    $("left").textContent = last && !st.aside.length ? "Last card of this round!" : (st.deck.length + st.aside.length + 1) + " cards left this round" + (st.aside.length ? " (" + st.aside.length + " set aside)" : "");
+    if (last) $("left").className = "last";
     $("word").style.display = "block"; $("play").style.display = "flex";
-    $("cat").textContent = st.cur.cat;
-    $("en").textContent = st.cur.en;
-    $("zh").textContent = zh ? st.cur.zh : ""; $("py").textContent = zh ? st.cur.py : "";
-    $("pts").textContent = LEVEL[st.cur.lv] + " · " + st.cur.lv + (st.cur.lv > 1 ? " points" : " point");
+    const r1 = st.round === 0 && !st.skipR1;
+    $("skip").disabled = last || r1;
+    $("skip").textContent = r1 ? "No skip in round 1" : last ? (st.aside.length ? "No skip: others set aside" : "No skip: last card") : "Skip";
+    // Only touch the text when it changed, so a Show word on laptop and TV is not hidden by the clock ticking.
+    const put = (id, v) => { if ($(id).textContent !== v) $(id).textContent = v; };
+    put("cat", st.cur.cat);
+    put("en", st.cur.en);
+    put("zh", zh ? st.cur.zh : ""); put("py", zh ? st.cur.py : "");
+    put("pts", st.classic ? LEVEL[st.cur.lv] : LEVEL[st.cur.lv] + " · " + st.cur.lv + (st.cur.lv > 1 ? " points" : " point"));
   } else if (st.phase === "timeup") {
-    show("Time's up!", "Next: " + nm((st.turn + 1) % st.n) + ".", "Next team");
+    show(st.ended ? "Turn over" : "Time's up!", (st.ended ? st.ended + " " : "") + "Next: " + nm((st.turn + 1) % st.n) + ".", "Next team",
+         st.missed ? "We got \"" + st.missed.en + "\" at the buzzer (+" + ptsOf(st.missed) + ")" : "");
   } else if (st.phase === "roundEnd") {
     const keep = st.left >= 5;
     show("Round " + (st.round + 1) + " done!", "Next: " + RULES[st.round + 1][0] + ". " +
@@ -218,41 +347,68 @@ function render() {
     const win = s.map((v, i) => v === top ? nm(i) : null).filter(Boolean);
     show(win.length > 1 ? "Tie! " + win.join(" and ") + " with " + top + "." : win[0] + " wins with " + top + "!", "All three rounds done.", "Play again");
   }
+  // Undo button: the last Got it or Skip of this turn.
+  const h = st.hist[st.hist.length - 1];
+  $("undo").style.display = h && st.phase !== "ready" ? "" : "none";
+  if (h) $("undo").textContent = "↶ Undo " + (h.t === "got" ? "Got it" : "Skip") + ": " + h.card.en;
+  // Scores, with − and + to fix a mistake by hand.
   const box = $("score"); box.innerHTML = "";
   for (let i = 0; i < st.n; i++) {
     const d = document.createElement("div");
     d.className = "team" + (i === st.turn && st.phase !== "over" ? " now" : ""); d.style.borderLeftColor = COLORS[i];
     const n = document.createElement("span"); n.textContent = nm(i);
+    const minus = document.createElement("button"); minus.textContent = "−"; minus.setAttribute("aria-label", "Take 1 point from " + nm(i));
     const s = document.createElement("b"); s.textContent = st.scores[i];
-    d.append(n, s); box.appendChild(d);
+    const plus = document.createElement("button"); plus.textContent = "+"; plus.setAttribute("aria-label", "Give 1 point to " + nm(i));
+    minus.onclick = () => { st.scores[i] = Math.max(0, st.scores[i] - 1); save(); render(); };
+    plus.onclick = () => { st.scores[i] += 1; save(); render(); };
+    d.append(n, minus, s, plus); box.appendChild(d);
   }
+  const note = document.createElement("div"); note.id = "scoreNote"; note.textContent = "Use − and + to fix a score.";
+  box.appendChild(note);
+  if (st.phase === "turn") window.scrollTo(0, 0);
 }
 
 // ---------- settings ----------
+// A change that deals new cards asks first once a game has started.
+function dealChange(apply) {
+  if (!inProgress()) { apply(); newGame(); return; }
+  ask("This deals new cards and clears the scores. Go ahead?", "Yes, new game", "No, keep playing", () => { apply(); newGame(); });
+}
 function group(id, items, value, onPick) {
   const box = $(id); box.innerHTML = "";
   items.forEach(([v, label]) => {
     const b = document.createElement("button");
     b.textContent = label; b.className = String(v) === String(value) ? "on" : "";
-    b.onclick = () => { onPick(v); save(); renderSettings(); render(); };
+    b.onclick = () => { if (onPick(v) === false) return; save(); renderSettings(); render(); };
     box.appendChild(b);
   });
 }
 function renderSettings() {
   group("teams", [[2,"2"],[3,"3"],[4,"4"]], st.n, v => { st.n = v; if (st.turn >= v) st.turn = 0; });
+  // One box per team: the team name, then the players (who take turns giving clues).
   const box = $("names"); box.innerHTML = "";
   for (let i = 0; i < st.n; i++) {
-    const b = document.createElement("button"); b.textContent = nm(i); b.style.borderColor = COLORS[i];
-    b.onclick = () => { const v = prompt("New name", nm(i)); if (v && v.trim()) { st.names[i] = v.trim().slice(0, 20); save(); renderSettings(); render(); } };
-    box.appendChild(b);
+    const wrap = document.createElement("div"); wrap.className = "teambox"; wrap.style.borderLeftColor = COLORS[i];
+    const inp = document.createElement("input");
+    inp.value = nm(i); inp.maxLength = 20; inp.setAttribute("aria-label", "Name of team " + (i + 1));
+    inp.onchange = () => { const v = inp.value.trim(); if (v) st.names[i] = v.slice(0, 20); else inp.value = nm(i); save(); renderSettings(); render(); };
+    inp.onkeydown = e => { if (e.key === "Enter") inp.blur(); };
+    const pl = document.createElement("input");
+    pl.value = st.members[i] || ""; pl.placeholder = "Players, like Ann, Bob"; pl.maxLength = 120; pl.setAttribute("aria-label", "Players on " + nm(i));
+    pl.onchange = () => { st.members[i] = pl.value; save(); render(); };
+    pl.onkeydown = e => { if (e.key === "Enter") pl.blur(); };
+    wrap.append(inp, pl); box.appendChild(wrap);
   }
-  group("counts", [[20,"20"],[30,"30"],[40,"40"]], st.count, v => { st.count = v; newGame(); });
+  group("counts", [[20,"20"],[30,"30"],[40,"40"]], st.count, v => { if (v === st.count) return false; dealChange(() => { st.count = v; }); return false; });
   group("lens", [[30,"30 sec"],[45,"45 sec"],[60,"1 min"],[90,"90 sec"]], st.len, v => { st.len = v; if (st.phase === "ready") st.left = v; });
-  group("diffs", [["mix","Mixed"],["1","Easy"],["2","Medium"],["3","Hard"]], st.diff, v => { st.diff = v; newGame(); });
+  group("diffs", [["mix","Mixed"],["1","Easy"],["2","Medium"],["3","Hard"]], st.diff, v => { if (v === st.diff) return false; dealChange(() => { st.diff = v; }); return false; });
   group("langs", [["en","English only"],["zh","English + 中文 + pīnyīn"]], st.lang, v => { st.lang = v; });
+  group("skips", [[false,"No (classic)"],[true,"Yes"]], !!st.skipR1, v => { st.skipR1 = v === true || v === "true"; });
+  group("pointSel", [[true,"1 per card (classic)"],[false,"1 to 3 by difficulty"]], st.classic !== false, v => { st.classic = v === true || v === "true"; });
 }
 if (!st.pile.length) deal();
-if (st.phase === "turn") { if (st.cur) { st.deck.unshift(st.cur); st.cur = null; } st.phase = "ready"; }   // a reload pauses the turn
+if (st.phase === "turn") { if (st.cur) { st.deck.unshift(st.cur); st.cur = null; } st.deck.push(...st.aside); st.aside = []; st.phase = "ready"; st.hist = []; }   // a reload pauses the turn
 renderSettings(); render();
 </script>
 </body>

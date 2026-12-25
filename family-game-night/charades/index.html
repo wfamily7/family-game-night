@@ -18,7 +18,15 @@
   button { font:inherit; font-weight:700; color:var(--text); background:var(--btn); border:3px solid transparent; border-radius:14px; padding:12px 14px; min-height:56px; }
   button.on { background:var(--accent); color:#000; }
   button:focus-visible { outline:4px solid #fff; }
-  #card { background:var(--card); border-radius:18px; padding:14px; text-align:center; min-height:300px; }
+  #card { background:var(--card); border-radius:18px; padding:14px; text-align:center; }
+  /* During a turn: hide the panels and shrink the scoreboard so the word and buttons fit on a phone screen. */
+  body.playing details, body.playing main > small, body.playing #score .team:not(.now), body.playing #score .round:last-child { display:none !important; }
+  body.playing #score { padding:6px 12px; margin:6px 0; }
+  body.playing #time { font-size:56px; margin:0; }
+  /* Laptop and TV, before the clock starts: only the actor looks at the word. */
+  #card.pre:not(.peek-hidden) #waitMsg { display:none; }
+  #card.pre.peek-hidden #waitMsg { display:block; background:var(--accent); color:#000; border-radius:12px; font-size:22px; font-weight:800; padding:10px 12px; margin:0 0 6px; }
+  #modeHelp { font-size:16px; color:var(--muted); margin:-2px 0 8px; }
   #photo { width:100%; max-height:280px; object-fit:contain; border-radius:12px; background:#000; display:none; }
   #en { font-size:42px; font-weight:800; margin:12px 0 4px; line-height:1.15; }
   #zh { font-size:40px; font-weight:700; color:var(--accent); line-height:1.2; }
@@ -51,19 +59,28 @@
   #who.show { display:flex; }
   #who h2 { font-size:36px; color:#fff; text-align:center; margin:0 0 16px; }
   #who button { width:100%; font-size:28px; min-height:68px; margin:6px 0; }
-  small { color:var(--muted); display:block; text-align:center; margin-top:14px; font-size:15px; }
+  #resume { display:none; position:fixed; inset:0; z-index:11; background:rgba(16,19,26,.97); padding:24px; flex-direction:column; justify-content:center; text-align:center; }
+  #resume.show { display:flex; }
+  #resume h2 { font-size:34px; color:#fff; margin:0 0 10px; }
+  #resume p { font-size:24px; margin:0 0 20px; }
+  #resume button { width:100%; font-size:26px; min-height:68px; margin:6px 0; }
+  small { color:var(--muted); display:block; text-align:center; margin-top:14px; font-size:18px; }
 </style>
 <link rel="stylesheet" href="../shared/style.css">
+<script src="../shared/tv.js"></script>
 </head>
 <body data-game="charades">
 <main>
   <p><a href="../" style="color:#ffd84d;font-size:22px;font-weight:700">← All games</a></p>
   <h1>Charades</h1>
 
+  <details class="how"><summary>How to play</summary><div id="how"></div></details>
+
   <details id="settings">
     <summary>Game settings</summary>
     <h2>Mode</h2>
     <div class="row" id="modes"></div>
+    <div id="modeHelp"></div>
     <div id="sideBox">
       <h2 id="sideLabel">Number of teams</h2>
       <div class="row" id="sides"></div>
@@ -78,6 +95,8 @@
     <div class="row" id="lens"></div>
     <h2>Difficulty</h2>
     <div class="row" id="diffs"></div>
+    <h2>Sound</h2>
+    <div class="row" id="sounds"></div>
     <h2>Language</h2>
     <div class="row" id="langs"></div>
     <h2>Category</h2>
@@ -88,9 +107,15 @@
   <div id="score"></div>
   <div id="banner" role="status"></div>
 
-  <div id="card" aria-live="polite">
-    <div id="ap">ALL PLAY! Every team draws this.</div>
-    <div id="cat"></div>
+  <div id="time">1:00</div>
+  <div class="row timer">
+    <button id="start">Start</button>
+  </div>
+
+  <div id="card" aria-live="polite" data-secret="hold">
+    <div id="waitMsg" class="peek-keep">Press <b>Start</b> to see the first word.</div>
+    <div id="ap" class="peek-keep">ALL PLAY! Every team draws this.</div>
+    <div id="cat" class="peek-keep"></div>
     <img id="photo" alt="">
     <div id="en"></div>
     <div id="zh"></div>
@@ -101,15 +126,9 @@
     <button id="got">✓ Got it</button>
     <button id="skip">Skip</button>
   </div>
-
-  <div id="time">1:00</div>
-  <div class="row timer">
-    <button id="start">Start</button>
-    <button id="stop">Stop</button>
-    <button id="reset">Reset</button>
-  </div>
-  <div class="row" id="passRow"><button id="pass">Next turn</button></div>
-  <details class="how"><summary>How to play</summary><div id="how"></div></details>
+  <div class="row"><button id="undo" disabled>↩ Undo last tap</button></div>
+  <div class="row" id="passRow"><button id="pass">End turn</button></div>
+  
   <small>Photos from Wikimedia Commons.</small>
 </main>
 
@@ -118,9 +137,17 @@
   <div id="whoList"></div>
 </div>
 
+<div id="resume" role="alertdialog" aria-labelledby="rsTitle">
+  <h2 id="rsTitle">A turn was in progress</h2>
+  <p id="rsText"></p>
+  <button id="rsGo">Keep going</button>
+  <button id="rsEnd">End this turn</button>
+</div>
+
 <div id="timeup" role="alertdialog" aria-labelledby="tuTitle">
   <h2 id="tuTitle">TIME'S UP!</h2>
   <p id="tuText"></p>
+  <p id="tuWord" style="font-size:26px;font-weight:800;margin:6px 0 14px"></p>
   <button id="tuOk">OK</button>
 </div>
 
@@ -129,8 +156,8 @@
 const GAME = "c";          // c = Charades, p = Pictionary
 const KEY = "charades";    // where this game saves its settings and scores on the phone
 const HOW = {
-  c: "Act it out. No talking. Guesses in English or Chinese both count.",
-  p: "Draw on paper. No letters, numbers or talking. Guesses in English or Chinese both count."
+  c: "Act it out. No talking.",
+  p: "Draw on paper. No letters, numbers or talking."
 };
 const PHOTO = "https://commons.wikimedia.org/wiki/Special:FilePath/";
 const LEVEL = {1:"Easy", 2:"Medium", 3:"Hard"};
@@ -141,7 +168,7 @@ const ROUNDS = [[1,"1"],[3,"3"],[5,"5"],[10,"10"],[0,"No limit"]];
 const MAX = { teams: 6, players: 8 };
 
 const $ = id => document.getElementById(id);
-let st = Object.assign({ cat:"All", lang:"en", diff:"mix", mode:"simple", nTeams:2, nPlayers:4, len:60, rounds:3, allPlay:true,
+let st = Object.assign({ cat:"All", lang:"en", diff:"mix", mode:"simple", nTeams:2, nPlayers:4, len:60, rounds:3, allPlay:true, sound:true,
   scores:[], turn:0, correct:0, skipped:0, used:[], round:1, rc:0, history:[], over:false,
   teamNames:[], playerNames:[] }, JSON.parse(localStorage.getItem(KEY) || "{}"));
 for (let i = 0; i < 8; i++) {
@@ -186,6 +213,9 @@ function pick() {
 function showNext() {
   current = pick();
   current.all = GAME === "p" && st.mode === "teams" && st.allPlay && Math.random() < 0.2;   // about 1 word in 5
+  showWord(); saveLive();
+}
+function showWord() {
   $("ap").style.display = current.all ? "block" : "none";
   const { w, k } = current;
   $("cat").textContent = k + " · " + LEVEL[w[4]];
@@ -219,6 +249,9 @@ function group(id, items, value, onPick) {
 function render() {
   if (st.cat !== "All" && !catList().includes(st.cat)) st.cat = "All";
   group("modes", [["simple","Simple"],["teams","Teams"],["players","Players"]], st.mode, v => { st.mode = v; if (st.turn >= count()) st.turn = 0; });
+  $("modeHelp").textContent = { simple: "Simple: one group plays together and counts how many words it gets.",
+    teams: "Teams: teams take turns, and each team gets its own score.",
+    players: "Players: each person takes a turn and gets their own score." }[st.mode];
   const key = st.mode === "teams" ? "nTeams" : "nPlayers";
   const opts = []; for (let n = 2; n <= (MAX[st.mode] || 2); n++) opts.push([n, String(n)]);
   $("sideLabel").textContent = st.mode === "teams" ? "Number of teams" : "Number of players";
@@ -226,6 +259,7 @@ function render() {
   group("allplay", [[true,"On"],[false,"Off"]], st.allPlay, v => { st.allPlay = v; });
   group("roundsSel", ROUNDS, st.rounds, v => { st.rounds = v; });
   group("lens", LENS, st.len, v => { st.len = v; START = v; reset(); });
+  group("sounds", [[true,"On"],[false,"Off"]], st.sound, v => { st.sound = v; });
   group("diffs", DIFFS, st.diff, v => { st.diff = v; showNext(); });
   group("langs", [["en","English only"],["zh","English + 中文 + pīnyīn"]], st.lang, v => { st.lang = v; showLang(); });
   group("cats", [["All","All"], ...catList().map(c => [c, c])], st.cat, v => { st.cat = v; showNext(); });
@@ -266,9 +300,25 @@ function rename(i) {
 }
 
 // ---------- scoring and turns ----------
+// Undo: remembers each Got it / Skip in this turn, so a mis-tap can be taken back.
+let undoList = [];
+function remember(kind) {
+  undoList.push({ kind, word: current, scores: st.scores.slice(), correct: st.correct, rc: st.rc, skipped: st.skipped });
+  $("undo").disabled = false;
+}
+$("undo").onclick = () => {
+  const u = undoList.pop(); if (!u) return;
+  if (current) { used.delete(current.w[0]); st.used = [...used]; }   // put the new word back
+  Object.assign(st, { scores: u.scores, correct: u.correct, rc: u.rc, skipped: u.skipped });
+  current = u.word; showWord();
+  $("undo").disabled = !undoList.length;
+  banner("Undone: " + (u.kind === "got" ? "Got it" : "Skip") + " on \"" + u.word.w[0] + "\".");
+  save(); renderScore(); saveLive();
+};
 $("got").onclick = () => {
   if (st.over) return;
   if (current.all) { chooseWinner(); return; }
+  remember("got");
   if (multi()) st.scores[st.turn]++; else { st.correct++; st.rc++; }
   save(); renderScore(); showNext();
 };
@@ -285,12 +335,18 @@ function chooseWinner() {
   });
   $("who").classList.add("show");
 }
-$("skip").onclick = () => { if (st.over) return; if (!multi()) st.skipped++; save(); renderScore(); showNext(); };
+$("skip").onclick = () => { if (st.over) return; remember("skip"); if (!multi()) st.skipped++; save(); renderScore(); showNext(); };
 $("newgame").onclick = () => {
   Object.assign(st, { scores:[0,0,0,0,0,0,0,0], turn:0, correct:0, skipped:0, used:[], round:1, rc:0, history:[], over:false });
   used.clear(); save(); reset(); render(); banner(""); showNext();
 };
-$("pass").onclick = () => { if (st.over) return; banner(endTurn()); };
+// Back after 6 hours (see shared/tv.js): new game, same names and settings, and the words already played stay used.
+window.fgnFresh = () => {
+  Object.assign(st, { scores:[0,0,0,0,0,0,0,0], turn:0, correct:0, skipped:0, round:1, rc:0, history:[], over:false });
+  save(); reset(); render(); banner("");
+};
+$("pass").onclick = () => {
+  if (turnOn && !confirm("End this turn now?")) return; if (st.over) return; banner(endTurn()); };
 
 function gameOverText() {
   if (!multi()) return "Game over! " + st.correct + " correct in " + st.history.length + " rounds.";
@@ -301,7 +357,7 @@ function gameOverText() {
 }
 // Ends the current turn, moves to the next team, player or round, and returns a message.
 function endTurn() {
-  stop();
+  stop(); undoList = []; $("undo").disabled = true; st.live = null;
   let msg;
   if (multi()) {
     const done = st.turn;
@@ -313,14 +369,15 @@ function endTurn() {
     st.history.push(st.rc); st.rc = 0; st.round++;
   }
   if (st.rounds && st.round > st.rounds) { st.over = true; st.round = st.rounds; msg = gameOverText(); }
-  else msg += " Next: " + (multi() ? nameOf(st.turn) + ", " : "") + roundText() + ".";
-  left = START; draw(); save(); renderScore();
+  else msg += " Next: " + (multi() ? nameOf(st.turn) + ", " : "") + roundText() + "." + (st.mode === "teams" ? " Pick a new actor." : "");
+  turnOn = false; left = START; draw(); save(); renderScore(); waitFor(true); startLabel();
   return msg;
 }
 function banner(text) { $("banner").textContent = text; $("banner").style.display = text ? "block" : "none"; }
 
 // ---------- time's up screen ----------
-function timeUp(msg) {
+function timeUp(msg, word) {
+  $("tuWord").textContent = word ? "The word was: " + word : "";
   $("tuTitle").textContent = st.over ? "GAME OVER!" : "TIME'S UP!";
   $("tuText").textContent = msg.replace(/^Game over! /, "");
   $("timeup").classList.remove("show"); void $("timeup").offsetWidth; $("timeup").classList.add("show");
@@ -332,7 +389,7 @@ $("tuOk").onclick = () => { $("timeup").classList.remove("show"); };
 let ac = null, lock = null;
 function soundOn() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === "suspended") ac.resume(); } catch (e) {} }
 function tone(freq, ms, delay) {
-  if (!ac) return;
+  if (!ac || !st.sound) return;
   try {
     const o = ac.createOscillator(), g = ac.createGain(), t0 = ac.currentTime + (delay || 0) / 1000;
     o.frequency.value = freq; g.gain.value = 0.4; o.connect(g); g.connect(ac.destination);
@@ -350,13 +407,16 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 // ---------- timer ----------
 function draw() { $("time").textContent = Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0"); $("time").className = left <= 10 ? "low" : ""; }
 function tick() {
-  left--; draw();
+  left--; draw(); if (left > 0) saveLive();
   if (left > 0 && left <= 3) tone(600, 120);
   if (left > 0) return;
   tone(880, 300, 0); tone(880, 300, 400); tone(660, 800, 800);
-  if (navigator.vibrate) navigator.vibrate([400, 200, 400, 200, 600]);
-  timeUp(endTurn());
+  if (st.sound && navigator.vibrate) navigator.vibrate([400, 200, 400, 200, 600]);
+  const missed = current ? current.w[0] : "";
+  timeUp(endTurn(), missed);
 }
+// Remember a turn in progress, so a reload can offer to keep going.
+function saveLive() { if (t) { st.live = { left, word: current, turn: st.turn }; save(); } }
 function start() {
   if (t) return;
   if (st.over) { banner("Game over. Press New game to play again."); $("settings").open = true; return; }
@@ -364,15 +424,65 @@ function start() {
   $("settings").open = false;
   if (left <= 0) { left = START; draw(); }
   banner("");
-  if (left === START) showNext();
-  t = setInterval(tick, 1000);
+  waitFor(false); $("waitMsg").innerHTML = WAIT_TEXT;
+  const fresh = left === START && !pre;
+  if (fresh) { t = 1; showNext(); t = null; }
+  if (fresh && (window.FGN_DEVICE || "phone") !== "phone") { beginPeek(); return; }
+  pre = false; $("card").classList.remove("pre");
+  clearInterval(t); t = setInterval(tick, 1000); turnOn = true; saveLive(); startLabel();
 }
-function stop() { clearInterval(t); t = null; keepAwake(false); }
-function reset() { stop(); left = START; draw(); }
-$("start").onclick = start; $("stop").onclick = stop; $("reset").onclick = reset;
+function stop() {
+  const was = !!t;
+  clearInterval(t); t = null; keepAwake(false);
+  // A paused turn hides the word, so nobody can read it while the clock is stopped.
+  if (was && turnOn) { waitFor(true); $("waitMsg").textContent = "Paused. Press Resume to see the word again."; }
+  startLabel();
+}
+// Laptop and TV: a new turn starts with a private peek. The clock starts once the actor hides the word again.
+let pre = false, peeked = false;
+function beginPeek() {
+  pre = true; peeked = false; turnOn = true;
+  $("card").classList.add("pre");
+  $("waitMsg").innerHTML = "Actor only: everyone else, look away.<br>Press <b>Show word</b>, read it, then press <b>Hide word</b>. The clock starts then.";
+  $("got").disabled = true; $("skip").disabled = true;
+  startLabel();
+}
+new MutationObserver(() => {
+  if (!pre) return;
+  if (!$("card").classList.contains("peek-hidden")) { peeked = true; return; }
+  if (!peeked) return;
+  start();
+}).observe($("card"), { attributes: true, attributeFilter: ["class"] });
+function reset() { stop(); turnOn = false; left = START; draw(); waitFor(true); startLabel(); }
+// One button: Start a turn, Pause it, or Resume it.
+let turnOn = false;   // true from Start until the turn ends
+function startLabel() {
+  const b = $("start"); const inTurn = turnOn;
+  b.textContent = t ? "Pause" : pre ? "Start the clock" : inTurn ? "Resume" : "Start";
+  document.body.classList.toggle("playing", !!t || inTurn);
+}
+// Before a turn starts, the word stays hidden and Got it / Skip are off.
+const WAIT_TEXT = $("waitMsg").innerHTML;
+function waitFor(on) { if (on) { $("waitMsg").innerHTML = WAIT_TEXT; pre = false; $("card").classList.remove("pre"); } $("card").classList.toggle("waiting", on); $("got").disabled = on; $("skip").disabled = on; }
+$("start").onclick = () => { t ? stop() : start(); };
+// stop() writes "Paused" after waitFor resets the text, so keep that order.
 
 $("how").textContent = HOW[GAME];
-render(); draw(); showNext();
+render(); draw(); showNext(); waitFor(true);
+// After a reload in the middle of a turn, ask whether to keep going.
+if (st.live && st.live.word && st.live.left > 0) {
+  const lv = st.live;
+  $("rsText").textContent = (multi() ? nameOf(lv.turn) + " had " : "There were ") + Math.floor(lv.left / 60) + ":" + String(lv.left % 60).padStart(2, "0") + " left.";
+  $("resume").classList.add("show");
+  $("rsGo").onclick = () => {
+    $("resume").classList.remove("show");
+    used.delete(current.w[0]); current = lv.word; used.add(current.w[0]); st.used = [...used];
+    st.turn = lv.turn; left = lv.left; draw(); showWord(); renderScore();
+    soundOn(); keepAwake(true); $("settings").open = false; banner(""); waitFor(false);
+    t = setInterval(tick, 1000); turnOn = true; saveLive(); startLabel();
+  };
+  $("rsEnd").onclick = () => { $("resume").classList.remove("show"); st.turn = lv.turn; banner(endTurn()); };
+}
 </script>
 </body>
 </html>

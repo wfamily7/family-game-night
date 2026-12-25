@@ -24,16 +24,16 @@
           padding:6px 10px; border-radius:10px; border:0; border-left:10px solid; margin:4px 0; background:transparent; min-height:52px; }
   .team.now { background:#2b3550; font-weight:800; }
   .team b { font-size:32px; }
-  .hint { font-size:16px; color:var(--muted); }
+  .hint { font-size:18px; color:var(--muted); }
   #msg { font-size:24px; font-weight:800; text-align:center; line-height:1.3; min-height:1.3em; }
   .labels { display:flex; justify-content:space-between; gap:10px; margin-top:6px; }
   .labels div { flex:1; font-size:24px; font-weight:800; line-height:1.2; }
   .labels div:last-child { text-align:right; }
   .labels small { display:block; font-size:20px; color:var(--accent); font-weight:700; }
-  .labels .py { font-size:15px; color:#cfe3ff; font-weight:400; }
+  .labels .py { font-size:18px; color:#cfe3ff; font-weight:400; }
   svg { width:100%; height:auto; display:block; touch-action:none; }
   .steps { display:flex; gap:6px; margin-bottom:10px; }
-  .steps span { flex:1; text-align:center; font-size:15px; font-weight:700; padding:6px 2px; border-radius:10px; background:#10131a; color:var(--muted); }
+  .steps span { flex:1; text-align:center; font-size:18px; font-weight:700; padding:6px 2px; border-radius:10px; background:#10131a; color:var(--muted); }
   .steps span.now { background:var(--accent); color:#000; }
   .steps span.done { background:#2b3550; color:#fff; }
   .pill { display:inline-block; padding:6px 12px; border-radius:12px; color:#000; }
@@ -45,22 +45,83 @@
   .how { background:var(--card); border-radius:16px; padding:10px 14px; font-size:18px; color:#cfd8ea; line-height:1.45; margin-top:10px; }
   .how ol { margin:6px 0 0; padding-left:22px; }
   .hide { display:none; }
+  /* Laptop and TV: slim score row, dial sized by screen height so everything fits on one screen */
+  html { --z:1; }
+  @media (min-width:900px) { html { --z:1.2; } }
+  @media (min-width:1400px) { html { --z:1.4; } }
+  html:not([data-device="phone"]) body[data-game] main > h1 { margin:0 0 6px; padding:4px 18px; }
+  html:not([data-device="phone"]) body[data-game] main > details:not([open]) { margin-bottom:6px; }
+  html:not([data-device="phone"]) body[data-game] main > details > summary { padding:2px 4px; }
+  html:not([data-device="phone"]) #score { display:flex; gap:10px; padding:6px 10px; margin:6px 0; }
+  html:not([data-device="phone"]) #score .hint { display:none; }
+  html:not([data-device="phone"]) #score .team { flex:1; min-height:44px; margin:0; padding:2px 10px; font-size:24px; }
+  html:not([data-device="phone"]) #score .team b { font-size:28px; }
+  html:not([data-device="phone"]) .steps { margin-bottom:6px; }
+  html:not([data-device="phone"]) .steps span { padding:2px; font-size:16px; }
+  html:not([data-device="phone"]) #msg { font-size:22px; line-height:1.2; }
+  html:not([data-device="phone"]) .labels { margin-top:2px; }
+  html:not([data-device="phone"]) .labels div { font-size:22px; }
+  html:not([data-device="phone"]) .labels small { font-size:18px; }
+  html:not([data-device="phone"]) .labels .py { font-size:16px; }
+  html:not([data-device="phone"]) body[data-game] main > p:first-child { float:left; margin:0 10px 0 0; }
+  html:not([data-device="phone"]) body[data-game] main > h1 { overflow:hidden; }
+  html:not([data-device="phone"]) body[data-game="wavelength"] main .steps span { font-size:16px !important; }
+  html:not([data-device="phone"]) svg#dial { height:clamp(140px, calc(100vh / var(--z) - 470px), 520px); }
+  html:not([data-device="phone"]) input[type=range] { height:36px; }
+  html:not([data-device="phone"]) #result { font-size:20px; }
+  html:not([data-device="phone"]) button.big { min-height:56px; font-size:24px; }
+  html:not([data-device="phone"]) #actions { margin-top:4px !important; margin-bottom:0; }
+  html:not([data-device="phone"]) .badge { font-size:30px; margin:0; }
+  /* Score rows: − and + to fix a score. Team names are typed in Game settings. */
+  .team .fix { display:flex; gap:6px; align-items:center; }
+  .team .fix button { min-height:44px; min-width:48px; padding:4px 10px; font-size:22px; }
+  #names input { flex:1 1 40%; font:inherit; font-size:20px; padding:10px 12px; min-height:52px; border-left:10px solid; }
+  #ask { display:none; text-align:center; }
+  #askText { font-size:22px; font-weight:800; margin:4px 0 10px; }
+  #ask button { width:100%; margin-bottom:8px; }
+  #undo { width:100%; margin-top:8px; font-size:20px; min-height:52px; }
+  #undo.hide { display:none; }
+  .team span, .team b { white-space:nowrap; }
+  body.inturn .team .fix button { display:none; }     /* − and + only between turns, so the turn fits on one screen */
+  html:not([data-device="phone"]) body.inturn svg#dial { height:clamp(140px, calc(100vh / var(--z) - 540px), 520px); }   /* room for the slider */
+  /* Phone, during a turn: hide everything above the game so the dial, slider and buttons fit on one screen. */
+  html[data-device="phone"] body.inturn main > p:first-child, html[data-device="phone"] body.inturn main > h1,
+  html[data-device="phone"] body.inturn details, html[data-device="phone"] body.inturn #score { display:none !important; }
+  html[data-device="phone"] body.inturn svg#dial { max-height:36vh; width:auto; max-width:100%; margin:0 auto; }
 </style>
 <link rel="stylesheet" href="../shared/style.css">
+<script src="../shared/tv.js"></script>
 </head>
 <body data-game="wavelength">
 <main>
   <p><a href="../" style="color:#ffd84d;font-size:22px;font-weight:700">← All games</a></p>
   <h1>Wavelength</h1>
 
+  <details class="how"><summary>How to play</summary><ol>
+      <li>Two teams take turns. One player on the team is the <b>psychic</b>. Only they look at the screen and tap <b>Show the target</b>.</li>
+      <li>The card has two ends, like Hot and Cold. The psychic sees where the target is, hides it, then says <b>one clue</b> that sits at that spot. Example: "soup" might be near Hot.</li>
+      <li>Their team talks it over and moves the needle to where they think the target is.</li>
+      <li>The other team guesses whether the target is to the <b>left or right</b> of the needle.</li>
+      <li>Points: the middle of the target is 4, then 3, then 2. A right left/right guess gets the other team 1 point. The first team to the goal wins.</li>
+    </ol>
+  </details>
+
   <details id="settings">
     <summary>Game settings</summary>
+    <h2>Team names</h2>
+    <div class="row" id="names"></div>
     <h2>Points to win</h2>
     <div class="row" id="goals"></div>
     <h2>Language</h2>
     <div class="row" id="langs"></div>
     <div class="row"><button id="newgame">New game (clear scores)</button></div>
   </details>
+
+  <div class="box" id="ask">
+    <div id="askText"></div>
+    <button class="big" id="askYes"></button>
+    <button id="askNo"></button>
+  </div>
 
   <div class="box" id="score"></div>
 
@@ -72,16 +133,10 @@
     <input type="range" id="slider" min="0" max="100" value="50" aria-label="Move the needle">
     <div id="result"></div>
     <div class="row" id="actions" style="margin-top:10px"></div>
+    <button id="undo" class="hide"></button>
   </div>
 
-  <details class="how"><summary>How to play</summary><ol>
-      <li>Two teams take turns. One player on the team is the <b>psychic</b>. Only they look at the screen and tap <b>Show the target</b>.</li>
-      <li>The card has two ends, like Hot and Cold. The psychic sees where the target is, hides it, then says <b>one clue</b> that sits at that spot. Example: "soup" might be near Hot.</li>
-      <li>Their team talks it over and moves the needle to where they think the target is.</li>
-      <li>The other team guesses whether the target is to the <b>left or right</b> of the needle.</li>
-      <li>Points: the middle of the target is 4, then 3, then 2. A right left/right guess gets the other team 1 point. The first team to the goal wins.</li>
-    </ol>
-  </details>
+  
 </main>
 
 <script>
@@ -157,8 +212,23 @@ const COLORS = ["#4da3ff", "#ff7a59"];
 const $ = id => document.getElementById(id);
 let st = Object.assign({ names:["Team 1","Team 2"], scores:[0,0], turn:0, goal:10, lang:"en", used:[], over:false,
   phase:"ready", card:null, target:50, needle:50, side:null }, JSON.parse(localStorage.getItem("wavelength") || "{}"));
+if (st.phase === "psychic") st.phase = "eyes";      // a reload never shows the target to the room
 const save = () => localStorage.setItem("wavelength", JSON.stringify(st));
 const other = t => 1 - t;
+const IN_TURN = ["eyes", "psychic", "guess", "side"];
+
+// A question shown on the page (no pop-up boxes, which are awkward with a TV remote).
+function ask(text, yes, no, onYes) {
+  $("askText").textContent = text; $("askYes").textContent = yes; $("askNo").textContent = no;
+  $("askYes").onclick = () => { $("ask").style.display = "none"; onYes(); save(); render(); };
+  $("askNo").onclick = () => { $("ask").style.display = "none"; };
+  $("ask").style.display = "block"; $("ask").scrollIntoView({ block: "center" }); $("askYes").focus();
+}
+// Keeps the screen on during a turn, where the browser allows it.
+let wake = null;
+function wakeOn() { try { if (navigator.wakeLock && !wake) navigator.wakeLock.request("screen").then(l => { wake = l; l.addEventListener("release", () => { wake = null; }); }).catch(() => {}); } catch (e) {} }
+function wakeOff() { try { if (wake) wake.release(); } catch (e) {} wake = null; }
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && IN_TURN.includes(st.phase)) wakeOn(); });
 
 function group(id, items, value, onPick) {
   const box = $(id); box.innerHTML = "";
@@ -214,7 +284,7 @@ function drawDial(showTarget, showNeedle) {
 }
 function drawSteps() {
   const names = ["1 Psychic peeks", "2 Clue", "3 Team guesses", "4 Reveal"];
-  const at = { ready: 0, psychic: 0, guess: 2, side: 2, reveal: 3 }[st.phase];
+  const at = { ready: 0, eyes: 0, psychic: 0, guess: 2, side: 2, reveal: 3 }[st.phase];
   $("steps").innerHTML = "";
   names.forEach((n, i) => {
     const s = document.createElement("span"); s.textContent = n;
@@ -232,23 +302,41 @@ function render() {
   group("goals", [[10,"10"],[15,"15"],[20,"20"]], st.goal, v => { st.goal = v; });
   group("langs", [["en","English only"],["zh","English + 中文 + pīnyīn"]], st.lang, v => { st.lang = v; });
   // scores
+  document.body.classList.toggle("inturn", IN_TURN.includes(st.phase) && !st.over);
+  if (IN_TURN.includes(st.phase) && !st.over) wakeOn(); else wakeOff();
+  // team names, typed on the page
+  if (!document.activeElement || document.activeElement.parentNode !== $("names")) {
+    const nb = $("names"); nb.innerHTML = "";
+    [0, 1].forEach(i => {
+      const inp = document.createElement("input"); inp.value = st.names[i]; inp.maxLength = 20; inp.style.borderLeftColor = COLORS[i];
+      inp.setAttribute("aria-label", "Name of team " + (i + 1));
+      inp.onchange = () => { const v = inp.value.trim(); if (v) st.names[i] = v.slice(0, 20); else inp.value = st.names[i]; save(); render(); };
+      inp.onkeydown = e => { if (e.key === "Enter") inp.blur(); };
+      nb.appendChild(inp);
+    });
+  }
+  // scores, with − and + to fix a mistake by hand
   const box = $("score"); box.innerHTML = "";
   [0, 1].forEach(i => {
-    const d = document.createElement("button");
+    const d = document.createElement("div");
     d.className = "team" + (i === st.turn && !st.over ? " now" : "");
     d.style.borderLeftColor = COLORS[i];
     const n = document.createElement("span"); n.textContent = (i === st.turn && !st.over ? "▶ " : "") + st.names[i];
+    const f = document.createElement("span"); f.className = "fix";
+    const m = document.createElement("button"); m.textContent = "−"; m.setAttribute("aria-label", "Take 1 point from " + st.names[i]);
     const s = document.createElement("b"); s.textContent = st.scores[i] + " / " + st.goal;
-    d.append(n, s);
-    d.onclick = () => { const v = prompt("New name", st.names[i]); if (v && v.trim()) { st.names[i] = v.trim().slice(0, 20); save(); render(); } };
+    const p = document.createElement("button"); p.textContent = "+"; p.setAttribute("aria-label", "Give 1 point to " + st.names[i]);
+    m.onclick = () => { st.scores[i] = Math.max(0, st.scores[i] - 1); save(); render(); };
+    p.onclick = () => { st.scores[i]++; save(); render(); };
+    f.append(m, s, p); d.append(n, f);
     box.appendChild(d);
   });
-  const h = document.createElement("div"); h.className = "hint"; h.textContent = "Tap a name to change it."; box.appendChild(h);
+  const h = document.createElement("div"); h.className = "hint"; h.textContent = "Use − and + to fix a score. Change team names in Game settings."; box.appendChild(h);
   // card labels
   const zh = st.lang === "zh";
   [["left", 0], ["right", 1]].forEach(([id, k]) => {
     const el = $(id); el.innerHTML = "";
-    if (st.card === null || st.phase === "ready") { el.textContent = k ? "→" : "←"; return; }
+    if (st.card === null || st.phase === "ready" || st.phase === "eyes") { el.textContent = k ? "→" : "←"; return; }
     const w = CARDS[st.card][k];
     const pill = document.createElement("span"); pill.className = "pill"; pill.textContent = (k ? "" : "← ") + w[0] + (k ? " →" : "");
     el.appendChild(pill);
@@ -268,11 +356,16 @@ function render() {
     drawDial(true, true);
     btn("Play again", () => newGame(), true);
   } else if (st.phase === "ready") {
-    $("msg").textContent = me + ": pick a psychic. Only the psychic looks at the screen.";
+    const tied = st.scores[0] === st.scores[1] && st.scores[0] >= st.goal;
+    $("msg").textContent = (tied ? "Tied at " + st.scores[0] + "! Keep playing until one team is ahead. " : "") + me + ": pick a psychic. Only the psychic looks at the screen.";
     drawDial(false, false);
-    btn("Show the target", () => { if (st.card === null) newCard(); st.phase = "psychic"; }, true);
+    btn("Show the target", () => { if (st.card === null) newCard(); st.phase = window.FGN_DEVICE === "phone" ? "psychic" : "eyes"; }, true);
+  } else if (st.phase === "eyes") {
+    $("msg").textContent = "Everyone except the psychic: close your eyes or look away.";
+    drawDial(false, false);
+    btn("Eyes closed. Show the target.", () => { st.phase = "psychic"; }, true);
   } else if (st.phase === "psychic") {
-    $("msg").textContent = "Psychic only! Think of a clue for this spot.";
+    $("msg").textContent = "Psychic only! Think of a clue for this spot." + (window.FGN_DEVICE === "phone" ? "" : " Press Hide before anyone looks.");
     drawDial(true, false);
     btn("Hide it. I have my clue.", () => { st.phase = "guess"; }, true);
     btn("New card", () => newCard());
@@ -285,7 +378,7 @@ function render() {
     drawDial(false, true);
     btn("◀ Left", () => reveal("left"));
     btn("Right ▶", () => reveal("right"));
-    btn("Skip", () => reveal(null));
+    btn("No guess", () => reveal(null));
   } else if (st.phase === "reveal") {
     const p = points();
     const sideRight = st.side && p < 4 && ((st.side === "left" && st.target < st.needle) || (st.side === "right" && st.target > st.needle));
@@ -297,8 +390,18 @@ function render() {
     drawDial(true, true);
     btn("Next turn", () => nextTurn(), true);
   }
+  // Undo: on the reveal screen, takes back the Left / Right / No guess tap and its points.
+  const u = $("undo");
+  u.classList.toggle("hide", !(st.phase === "reveal" && st.prev));
+  u.textContent = "↶ Undo the left / right guess";
 }
+$("undo").onclick = () => {
+  if (st.phase !== "reveal" || !st.prev) return;
+  st.scores = st.prev.scores; st.side = null; st.phase = "side"; st.prev = null;
+  save(); render();
+};
 function reveal(side) {
+  st.prev = { scores: st.scores.slice() };
   st.side = side;
   const p = points();
   st.scores[st.turn] += p;
@@ -307,12 +410,30 @@ function reveal(side) {
   if (navigator.vibrate) navigator.vibrate(p >= 3 ? [80, 60, 80] : 60);
 }
 function nextTurn() {
-  if (st.scores.some(s => s >= st.goal)) { st.over = true; return; }
-  st.turn = other(st.turn); st.card = null; st.phase = "ready";
+  if (st.scores.some(s => s >= st.goal) && st.scores[0] !== st.scores[1]) { st.over = true; return; }
+  st.turn = other(st.turn); st.card = null; st.phase = "ready"; st.prev = null;
 }
-function newGame() { Object.assign(st, { scores:[0,0], turn:0, over:false, phase:"ready", card:null }); }
+function newGame() { Object.assign(st, { scores:[0,0], turn:0, over:false, phase:"ready", card:null, prev:null }); }
+// Back after a long break (shared tv.js): start fresh but keep team names and settings.
+window.fgnFresh = () => { newGame(); save(); render(); };
 
 // needle: slider or drag on the dial
+$("slider").addEventListener("keydown", e => {
+  if ((e.key === "ArrowDown" || e.key === "ArrowUp") && window.FGN_DEVICE !== "phone") {
+    // Up/Down leave the slider (shared tv.js skips range inputs): go to the nearest button below/above.
+    const sy = $("slider").getBoundingClientRect().top, down = e.key === "ArrowDown";
+    const c = [...document.querySelectorAll('button:not([disabled]), a[href], summary')].filter(b => b.offsetParent && (b.tagName === "SUMMARY" || !b.closest('details:not([open])')))
+      .map(b => [b, b.getBoundingClientRect()]).filter(([, r]) => down ? r.top > sy : r.bottom <= sy)
+      .sort((a, b) => down ? a[1].top - b[1].top : b[1].bottom - a[1].bottom);
+    if (c.length) { e.preventDefault(); e.stopPropagation(); c[0][0].focus(); }
+    return;
+  }
+  const d = { ArrowLeft: -5, ArrowRight: 5, ArrowDown: -5, ArrowUp: 5 }[e.key];   // 5 steps a press: about 20 presses across
+  if (!d || st.phase !== "guess") return;
+  e.preventDefault();
+  st.needle = Math.max(0, Math.min(100, st.needle + d));
+  $("slider").value = st.needle; save(); drawDial(false, true);
+});
 $("slider").oninput = e => { st.needle = Number(e.target.value); save(); drawDial(false, true); };
 function dialPick(e) {
   if (st.phase !== "guess") return;
@@ -324,7 +445,7 @@ function dialPick(e) {
 }
 $("dial").addEventListener("pointerdown", e => { dialPick(e); $("dial").setPointerCapture(e.pointerId); });
 $("dial").addEventListener("pointermove", e => { if (e.buttons) dialPick(e); });
-$("newgame").onclick = () => { if (!confirm("Start a new game? Scores go back to 0.")) return; newGame(); save(); render(); };
+$("newgame").onclick = () => ask("Start a new game? Scores go back to 0.", "Yes, new game", "No, keep playing", newGame);
 
 render();
 </script>

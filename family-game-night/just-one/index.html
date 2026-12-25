@@ -24,16 +24,19 @@
   #msg { font-size:26px; font-weight:700; line-height:1.3; margin-bottom:12px; }
   #sub { font-size:18px; color:#cfd8ea; line-height:1.4; margin-bottom:12px; }
   #word { display:none; background:#10131a; border-radius:14px; padding:14px; margin-bottom:12px; }
-  #cat { font-size:16px; color:var(--muted); }
+  #cat { font-size:18px; color:var(--muted); }
   #en { font-size:44px; font-weight:800; line-height:1.15; }
   #zh { font-size:42px; font-weight:700; color:var(--accent); }
   #py { font-size:28px; color:#cfe3ff; }
   #clueBox { display:none; margin-bottom:12px; }
+  #clue2 { width:100%; font:inherit; font-size:28px; padding:12px; border-radius:12px; border:0; text-align:center; margin-top:10px; }
   #clue { width:100%; font:inherit; font-size:28px; padding:12px; border-radius:12px; border:0; text-align:center; }
   #clues { display:flex; flex-direction:column; gap:8px; margin-bottom:12px; }
   .clue { font-size:30px; font-weight:800; background:#10131a; color:#fff; min-height:64px; }
+  .clue.show { display:block; padding:14px; border-radius:14px; font-size:38px; line-height:1.2; }
   .clue.out { text-decoration:line-through; color:#ff8a80; opacity:.7; }
-  .clue small { display:block; font-size:15px; font-weight:600; color:var(--muted); text-decoration:none; }
+  .clue small { display:inline-block; width:100%; font-size:18px; font-weight:600; color:var(--muted); text-decoration:none; }
+  #other { width:100%; margin-top:14px; font-size:20px; min-height:52px; background:var(--btn); color:var(--text); }
   .big { width:100%; font-size:26px; min-height:72px; margin-top:6px; }
   .go { background:#1f7a3d; }
   .ans { display:none; gap:8px; }
@@ -43,11 +46,21 @@
   .how { background:var(--card); border-radius:16px; padding:10px 14px; font-size:18px; color:#cfd8ea; line-height:1.4; margin-top:10px; }
 </style>
 <link rel="stylesheet" href="../shared/style.css">
+<script src="../shared/tv.js"></script>
 </head>
 <body data-game="just-one">
 <main>
   <p><a href="../" style="color:#ffd84d;font-size:22px;font-weight:700">← All games</a></p>
   <h1>Just One</h1>
+
+  <details class="how"><summary>How to play</summary>
+    <ol>
+      <li>One player is the guesser and looks away. Everyone else sees the mystery word.</li>
+      <li>Everyone else writes one clue word in secret. With 3 or 4 players, each writes two. Don't use the word itself or a form of it.</li>
+      <li>Clues that match are crossed out, so pick a clue no one else will think of.</li>
+      <li>The guesser reads the clues that are left and makes one guess, or passes. A wrong guess also throws away the next card. You have 13 cards.</li>
+    </ol>
+  </details>
 
   <details id="settings">
     <summary>Game settings</summary>
@@ -57,32 +70,29 @@
     <div class="row" id="names"></div>
     <h2>Difficulty</h2>
     <div class="row" id="diffs"></div>
+    <h2 class="phoneonly">Clues on</h2>
+    <div class="row phoneonly" id="paperSel"></div>
     <h2>Language</h2>
     <div class="row" id="langs"></div>
     <div class="row"><button id="newgame">New game (13 cards)</button></div>
   </details>
 
-  <div id="bar"><span>Card <b id="cardNo">1</b> of <b id="deckSize">13</b></span><span>Score <b id="score">0</b></span></div>
+  <div id="bar"><span>Cards left: <b id="left">13</b></span><span>Score <b id="score">0</b></span></div>
 
   <div id="stage" aria-live="polite">
     <div id="msg"></div>
     <div id="sub"></div>
     <div id="word"><div id="cat"></div><div id="en"></div><div id="zh"></div><div id="py"></div></div>
-    <div id="clueBox"><input id="clue" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="One word"></div>
+    <div id="clueBox"><input id="clue" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="One word"><input id="clue2" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Second word"></div>
     <div id="clues"></div>
     <div class="row ans" id="ans">
       <button id="right">✓ Right</button><button id="wrong">✗ Wrong</button><button id="passBtn">Pass</button>
     </div>
     <button class="big go" id="main"></button>
-    <button class="big" id="other" style="display:none"></button>
+    <button id="other" style="display:none"></button>
   </div>
 
-  <details class="how"><summary>How to play</summary>
-    One player guesses. Everyone else writes one clue word in secret.
-    Clues that match get crossed out, so pick a clue no one else will think of.
-    Clues can be in English or Chinese, but not the word itself, a form of it, or its translation.
-    You have 13 cards. A wrong guess also throws away the next card. Pass if you have no idea.
-  </details>
+  
 </main>
 
 <script src="../charades/words.js"></script>
@@ -102,11 +112,14 @@ for (let i = 0; i < 7; i++) if (!st.names[i]) st.names[i] = "Player " + (i + 1);
 const save = () => localStorage.setItem(KEY, JSON.stringify(st));
 const nm = i => st.names[i];
 const givers = () => [...Array(st.n).keys()].filter(i => i !== st.guesser);
+// Official rule: with 3 or 4 players, each player gives 2 clues.
+const perPlayer = () => st.n <= 4 ? 2 : 1;
 
 // ---------- words ----------
 function allWords() {
   const out = [];
-  for (const [k, list] of Object.entries(DATA)) if (!SKIP_CATS.includes(k)) list.forEach(w => out.push({ w, k }));
+  // Landmark names (like "Burj Khalifa") are hard to clue in one word, so they are left out.
+  for (const [k, list] of Object.entries(DATA)) if (!SKIP_CATS.includes(k)) list.forEach(w => { if (!(k === "Places" && /\s\p{Lu}/u.test(w[0]))) out.push({ w, k }); });
   for (const [k, list] of Object.entries(EXTRA)) list.forEach(w => out.push({ w, k }));
   return out;
 }
@@ -169,15 +182,15 @@ function clueButtons(canTap, hideOut) {
   const box = $("clues");
   st.clues.forEach(c => {
     if (hideOut && c.out) return;
-    const b = document.createElement("button");
-    b.className = "clue" + (c.out ? " out" : "");
+    const b = document.createElement(canTap ? "button" : "div");
+    b.className = "clue" + (c.out ? " out" : "") + (canTap ? "" : " show");
     b.textContent = c.text || "(blank)";
     if (canTap) {
       const s = document.createElement("small");
       s.textContent = nm(c.by) + (c.why ? " · " + c.why : "") + (c.out ? " · tap to bring back" : " · tap to cross out");
       b.appendChild(s);
       b.onclick = () => { c.out = !c.out; c.why = c.out ? "crossed out by players" : ""; save(); render(); };
-    } else b.disabled = true;
+    }
     box.appendChild(b);
   });
   if (hideOut && !st.clues.some(c => !c.out)) {
@@ -185,43 +198,61 @@ function clueButtons(canTap, hideOut) {
     box.appendChild(p);
   }
 }
+// Laptop or TV (see shared/tv.js): one shared screen, clues on paper.
+function onScreen() { return window.FGN_DEVICE && window.FGN_DEVICE !== "phone"; }
+// Clues on paper: always on a laptop or TV, and on a phone when chosen in settings.
+function usePaper() { return onScreen() || st.paper; }
 function render() {
-  $("cardNo").textContent = Math.min(st.card, st.deck);
-  $("deckSize").textContent = st.deck;
+  $("left").textContent = Math.max(0, st.deck - st.card + 1);   // includes the card in play
   $("score").textContent = st.score;
   const g = nm(st.guesser);
   switch (st.phase) {
     case "start":
-      show({ msg: g + " is the guesser.", sub: g + ", look away. Give the phone to the other players.", main: "Show the word" });
+      show({ msg: g + " is the guesser.", sub: onScreen() ? g + ", turn your back to the screen. Everyone else, get paper and a pen." : st.paper ? g + ", look away. Everyone else, get paper and a pen. Pass the phone so all of you see the word." : g + ", look away. Give the phone to the other players.", main: "Show the word" });
       break;
     case "word":
-      show({ msg: "The mystery word:", sub: "Everyone except " + g + " can look. Think of one clue word each.",
-             word: true, main: "Start writing clues", other: "We don't know this word. New word." });
+      if (usePaper()) {
+        // Laptop or TV: clues go on paper, so nobody types on the shared screen.
+        show({ msg: "The mystery word:", sub: "Everyone except " + g + " can look. Write " + (perPlayer() === 2 ? "two clue words" : "one clue word") + " on paper. Hide it.",
+               word: true, main: "Clues are written", other: "New word (we don't know this one)" });
+        break;
+      }
+      show({ msg: "The mystery word:", sub: "Everyone except " + g + " can look. Think of " + (perPlayer() === 2 ? "two clue words each." : "one clue word each."),
+             word: true, main: "Start writing clues", other: "New word (we don't know this one)" });
       break;
     case "clue": {
       const who = nm(givers()[st.giver]);
-      show({ msg: who + ", type one clue word.", sub: "Others, don't look. " + g + ", keep looking away.", word: true, input: true, main: "Save my clue" });
+      show({ msg: who + (perPlayer() === 2 ? ", type two clue words." : ", type one clue word."), sub: "Others, don't look. " + g + ", keep looking away.", word: true, input: true, main: perPlayer() === 2 ? "Save my clues" : "Save my clue" });
+      $("clue2").style.display = perPlayer() === 2 ? "" : "none";
       setTimeout(() => $("clue").focus(), 50);
       break; }
     case "passOn": {
       const who = nm(givers()[st.giver]);
-      show({ msg: "Clue saved.", sub: "Pass the phone to " + who + ".", main: "I'm " + who });
+      show({ msg: perPlayer() === 2 ? "Clues saved." : "Clue saved.", sub: "Pass the phone to " + who + ".", main: "I'm " + who });
       break; }
     case "compare":
-      show({ msg: "Check the clues together.", sub: "Cross out clues that mean the same thing, like 'dog' and '狗'. " + g + ", still look away.",
+      show({ msg: "Check the clues together.", sub: "Cross out clues that mean the same thing, like 'big' and 'huge'. " + g + ", still look away. Then tap the button at the bottom.",
              word: true, main: "Show the clues to " + g });
       clueButtons(true, false);
       break;
     case "guess":
+      if (usePaper() && !st.clues.length) {
+        show({ msg: "Compare clues on paper.", sub: "Cross out clues that match. Then " + g + " turns around, reads the rest and says one guess. Tap the result.", ans: true });
+        break;
+      }
       show({ msg: g + ", your clues:", sub: "Say one guess out loud. The others tap the result.", ans: true });
       clueButtons(false, true);
       break;
     case "result":
-      show({ msg: st.lastMsg, word: true, main: st.card > st.deck ? "See final score" : "Next card" });
+      show({ msg: st.lastMsg, word: true, main: st.card > st.deck ? "See final score" : "Next card", other: st.undo ? "Undo (we tapped the wrong button)" : "" });
       break;
     case "over":
-      show({ msg: "Game over! You got " + st.score + " of " + DECK + " cards.", main: "Play again" });
+      show({ msg: "Game over! You got " + st.score + " of " + DECK + " cards.", sub: levelText(st.score), main: "Play again" });
       break;
+  }
+  if (onScreen()) {   // TV remote and keyboard: if the focused button just went away, move to the next button to press
+    const a = document.activeElement, gone = !a || a === document.body || a.offsetParent === null;
+    if (gone) { const next = ["main", "right"].map($).find(b => b.offsetParent !== null); if (next) next.focus(); }
   }
 }
 
@@ -229,26 +260,34 @@ function render() {
 $("main").onclick = () => {
   switch (st.phase) {
     case "start": st.word = pick(); st.phase = "word"; break;
-    case "word": st.clues = []; st.giver = 0; st.phase = "clue"; break;
-    case "clue":
+    case "word": st.clues = []; st.giver = 0; st.phase = usePaper() ? "guess" : "clue"; break;
+    case "clue": {
+      const empty = !$("clue").value.trim() || (perPlayer() === 2 && !$("clue2").value.trim());
+      if (empty && !confirm("Save an empty clue? It will be crossed out.")) return;
       st.clues.push({ text: $("clue").value.trim().slice(0, 30), by: givers()[st.giver] });
-      $("clue").value = "";
+      if (perPlayer() === 2) st.clues.push({ text: $("clue2").value.trim().slice(0, 30), by: givers()[st.giver] });
+      $("clue").value = ""; $("clue2").value = "";
       st.giver++;
       if (st.giver >= givers().length) { check(); st.phase = "compare"; } else st.phase = "passOn";
-      break;
+      break; }
     case "passOn": st.phase = "clue"; break;
     case "compare": st.phase = "guess"; break;
     case "result":
       if (st.card > st.deck) { st.phase = "over"; break; }
-      st.guesser = (st.guesser + 1) % st.n; st.phase = "start"; break;
+      st.undo = null; st.guesser = (st.guesser + 1) % st.n; st.phase = "start"; break;
     case "over": newGame(); return;
   }
   save(); render();
 };
-$("other").onclick = () => { if (st.phase === "word") { st.word = pick(); save(); render(); } };
-$("clue").addEventListener("keydown", e => { if (e.key === "Enter") $("main").click(); });
+$("other").onclick = () => {
+  if (st.phase === "word") { st.word = pick(); save(); render(); }
+  else if (st.phase === "result" && st.undo) { Object.assign(st, st.undo); st.undo = null; st.phase = "guess"; save(); render(); }
+};
+$("clue").addEventListener("keydown", e => { if (e.key === "Enter") { if (perPlayer() === 2) $("clue2").focus(); else $("main").click(); } });
+$("clue2").addEventListener("keydown", e => { if (e.key === "Enter") $("main").click(); });
 
 function finish(result) {
+  st.undo = { score: st.score, deck: st.deck, card: st.card };   // so a wrong tap can be taken back
   const w = st.word.en;
   if (result === "right") { st.score++; st.lastMsg = "Right! The word was " + w + "."; }
   else if (result === "pass") { st.lastMsg = "Passed. The word was " + w + "."; }
@@ -264,8 +303,13 @@ $("right").onclick = () => finish("right");
 $("wrong").onclick = () => finish("wrong");
 $("passBtn").onclick = () => finish("pass");
 
+// Levels from the Just One rulebook.
+function levelText(n) {
+  return n >= 13 ? "Incredible! A perfect score!" : n === 12 ? "Impressive! You are almost champions!" : n === 11 ? "Very good! You should be proud!"
+       : n >= 9 ? "Good. A first step towards glory?" : n >= 7 ? "Average. It's a good start. Try again!" : n >= 4 ? "Not bad. You could certainly do better." : "Eek… What happened?";
+}
 function newGame() {
-  Object.assign(st, { card:1, deck:DECK, score:0, guesser:0, phase:"start", word:null, clues:[], giver:0 });
+  Object.assign(st, { card:1, deck:DECK, score:0, guesser:0, phase:"start", word:null, clues:[], giver:0, undo:null });
   save(); render(); renderSettings();
 }
 $("newgame").onclick = () => { if (confirm("Start a new game?")) newGame(); };
@@ -292,6 +336,7 @@ function renderSettings() {
     box.appendChild(b);
   }
   group("diffs", DIFFS, st.diff, v => { st.diff = v; });
+  group("paperSel", [[false,"Phone (pass it around)"],[true,"Paper"]], !!st.paper, v => { st.paper = v === true || v === "true"; if (["clue","passOn","compare"].includes(st.phase)) st.phase = "word"; });
   group("langs", [["en","English only"],["zh","English + 中文 + pīnyīn"]], st.lang, v => { st.lang = v; });
 }
 renderSettings(); render();

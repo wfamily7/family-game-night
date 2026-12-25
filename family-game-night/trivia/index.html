@@ -21,7 +21,7 @@
   #bar { background:var(--card); border-radius:16px; padding:10px 14px; margin-bottom:10px; font-size:20px; color:var(--muted); display:flex; justify-content:space-between; gap:8px; }
   #bar b { color:var(--accent); }
   #card { background:var(--card); border-radius:18px; padding:16px; min-height:300px; }
-  #cat { font-size:16px; color:var(--muted); text-align:center; }
+  #cat { font-size:18px; color:var(--muted); text-align:center; }
   #turn { font-size:22px; font-weight:800; color:var(--accent); text-align:center; margin:4px 0; }
   #qEn { font-size:30px; font-weight:800; line-height:1.25; text-align:center; margin:8px 0 4px; }
   #qZh { font-size:28px; font-weight:700; color:var(--accent); line-height:1.3; text-align:center; margin-bottom:10px; }
@@ -29,13 +29,13 @@
   .ans { text-align:left; font-size:24px; line-height:1.25; background:#10131a; display:flex; gap:12px; align-items:flex-start; }
   .ans .k { color:var(--accent); min-width:1.4em; }
   .ans .zh { display:block; font-size:22px; color:var(--accent); font-weight:700; }
-  .ans .py { display:block; font-size:17px; color:#cfe3ff; font-weight:500; }
+  .ans .py { display:block; font-size:18px; color:#cfe3ff; font-weight:500; }
   .ans.right { background:#1f7a3d; }
   .ans.wrong { background:#8e2424; }
   .ans.dim { opacity:.45; }
   #fact { display:none; background:#10131a; border-radius:14px; padding:12px; margin-top:10px; font-size:20px; line-height:1.4; }
   #fact .zh { color:var(--accent); display:block; margin-top:4px; }
-  #fact a { color:var(--muted); font-size:15px; display:block; margin-top:6px; }
+  #fact a { color:var(--muted); font-size:18px; display:block; margin-top:6px; }
   #msg { font-size:24px; font-weight:800; text-align:center; margin:10px 0 4px; min-height:1.2em; }
   #who { display:none; }
   #who h2 { text-align:center; color:#fff; font-size:20px; }
@@ -46,13 +46,31 @@
   .team.now { background:#2b3550; font-weight:800; }
   .team b { font-size:30px; color:var(--accent); }
   .how { background:var(--card); border-radius:16px; padding:10px 14px; font-size:18px; color:#cfd8ea; line-height:1.4; margin-top:10px; }
+  /* While playing: panels hide and spacing tightens, so the question and all 4 answers fit on a phone. */
+  body.playing details { display:none !important; }
+  body.playing #card { padding:12px; min-height:0; }
+  body.playing #qEn { font-size:26px; margin:4px 0 2px; }
+  body.playing #qZh { font-size:24px; margin-bottom:8px; }
+  body.playing .ans { font-size:21px; padding:9px 12px; min-height:48px; }
+  body.playing .ans .zh { font-size:19px; }
+  body.playing .ans .py { font-size:15px; }
+  body.playing #answers { gap:6px; }
+  #bar { flex-wrap:wrap; align-items:center; }
+  #chips { display:flex; gap:6px; flex-wrap:wrap; }
+  .chip { font-size:16px; font-weight:800; color:#fff; background:#10131a; border-left:6px solid; border-radius:10px; padding:3px 8px; }
+  .chip.now { background:#2b3550; }
+  #gear { min-height:40px; padding:4px 12px; font-size:16px; }
+  #undo { width:100%; margin-top:8px; min-height:48px; font-size:18px; }
 </style>
 <link rel="stylesheet" href="../shared/style.css">
+<script src="../shared/tv.js"></script>
 </head>
 <body data-game="trivia">
 <main>
   <p><a href="../" style="color:#ffd84d;font-size:22px;font-weight:700">← All games</a></p>
   <h1>Trivia</h1>
+
+  <details class="how"><summary>How to play</summary><div id="how"></div></details>
 
   <details id="settings">
     <summary>Game settings</summary>
@@ -62,6 +80,8 @@
     <div class="row" id="sides"></div>
     <h2>Team or player names (tap to change)</h2>
     <div class="row" id="names"></div>
+    <div id="stealBox"><h2>Steals (a wrong answer lets the next team try)</h2>
+    <div class="row" id="steals"></div></div>
     <h2>Questions per game</h2>
     <div class="row" id="counts"></div>
     <h2>Difficulty</h2>
@@ -73,7 +93,7 @@
     <div class="row"><button id="newgame">New game (clear scores)</button></div>
   </details>
 
-  <div id="bar"><span>Question <b id="qNo">1</b> of <b id="qTotal">20</b></span><span id="lvl"></span></div>
+  <div id="bar"><span>Q <b id="qNo">1</b>/<b id="qTotal">20</b> · <span id="lvl"></span></span><span id="chips"></span><button id="gear" type="button">⚙ Settings</button></div>
 
   <div id="card" aria-live="polite">
     <div id="cat"></div>
@@ -85,11 +105,12 @@
     <div id="fact"><span id="fEn"></span><span class="zh" id="fZh"></span><a id="fSrc" target="_blank" rel="noopener">Source</a></div>
     <div id="who"><h2>Tap everyone who got it right:</h2><div class="row" id="whoList"></div></div>
     <button class="big go" id="main"></button>
+    <button id="undo" type="button" disabled>↩ Undo last tap</button>
   </div>
 
   <div id="score"></div>
 
-  <details class="how"><summary>How to play</summary><div id="how"></div></details>
+  
 </main>
 
 <script src="questions.js"></script>
@@ -100,12 +121,12 @@ const LEVEL = {1:"Easy", 2:"Medium", 3:"Hard"};
 const CATS = [...new Set(QUESTIONS.map(q => q.c))];
 const $ = id => document.getElementById(id);
 const HOW = {
-  turns: "Teams take turns. Read the question out loud. The team whose turn it is picks an answer. Right answer: 1 point.",
+  turns: "Teams take turns. Read the question out loud. The team whose turn it is picks an answer. Right answer: 1 point. With steals on, a wrong answer lets the next team try for the point.",
   all: "Read the question out loud. Everyone writes down an answer or calls it out. Tap Show answer, then tap each team that got it right."
 };
 
 let st = Object.assign({ mode:"turns", n:2, names:[], count:20, diff:"mix", cats:CATS.slice(), lang:"en",
-  scores:[], turn:0, qi:0, game:[], phase:"ask", order:[], picked:-1, right:[], used:[] },
+  scores:[], turn:0, qi:0, game:[], phase:"ask", order:[], picked:-1, right:[], used:[], steal:true, stealPick:-1 },
   JSON.parse(localStorage.getItem(KEY) || "{}"));
 for (let i = 0; i < 8; i++) { if (!st.names[i]) st.names[i] = (st.mode === "all" ? "Team " : "Team ") + (i + 1); if (typeof st.scores[i] !== "number") st.scores[i] = 0; }
 st.cats = st.cats.filter(c => CATS.includes(c)); if (!st.cats.length) st.cats = CATS.slice();
@@ -126,7 +147,7 @@ function buildGame() {
   st.qi = 0; st.turn = 0; startQuestion();
 }
 function startQuestion() {
-  st.order = shuffle([0, 1, 2, 3]); st.picked = -1; st.right = []; st.phase = "ask";
+  st.order = shuffle([0, 1, 2, 3]); st.picked = -1; st.stealPick = -1; st.right = []; st.phase = "ask";
   const id = st.game[st.qi]; if (id !== undefined && !st.used.includes(id)) st.used.push(id);
 }
 const cur = () => QUESTIONS[st.game[st.qi]];
@@ -149,14 +170,17 @@ function render() {
   }
   const q = cur(), zh = st.lang === "zh";
   $("cat").textContent = q.c; $("lvl").textContent = LEVEL[q.lv];
-  $("turn").textContent = st.mode === "turns" && st.phase === "ask" ? nm(st.turn) + ", your turn" : "";
+  const stealer = (st.turn + 1) % st.n;
+  $("turn").textContent = st.mode === "turns" && st.phase === "ask" ? nm(st.turn) + ", your turn"
+                        : st.phase === "steal" ? "Steal! " + nm(stealer) + ", pick another answer" : "";
   $("qEn").textContent = q.q[0];
   $("qZh").textContent = zh ? q.q[1] : "";
   const box = $("answers"); box.innerHTML = "";
-  const shown = st.phase !== "ask";
+  const shown = st.phase === "shown";
   st.order.forEach((ai, k) => {
     const a = q.a[ai], b = document.createElement("button");
-    b.className = "ans" + (shown ? (ai === 0 ? " right" : ai === st.picked ? " wrong" : " dim") : "");
+    b.className = "ans" + (shown ? (ai === 0 ? " right" : (ai === st.picked || ai === st.stealPick) ? " wrong" : " dim")
+                                 : st.phase === "steal" && ai === st.picked ? " wrong" : "");
     const key = document.createElement("span"); key.className = "k"; key.textContent = "ABCD"[k];
     const txt = document.createElement("span"); txt.textContent = a[0];
     if (zh) {
@@ -165,13 +189,16 @@ function render() {
     }
     b.append(key, txt);
     b.onclick = () => pick(ai);
-    b.disabled = shown || st.mode !== "turns";
+    b.disabled = shown || st.mode !== "turns" || (st.phase === "steal" && ai === st.picked);
     box.appendChild(b);
   });
   $("fact").style.display = shown ? "block" : "none";
   $("fEn").textContent = q.f[0]; $("fZh").textContent = zh ? q.f[1] : "";
-  $("fSrc").style.display = q.src ? "block" : "none"; if (q.src) $("fSrc").href = q.src;
-  $("msg").textContent = st.phase === "shown" && st.mode === "turns" ? (st.picked === 0 ? "Right! +1 for " + nm(st.turn) : "Not quite.") : "";
+  const tv = window.FGN_DEVICE === "tv";   // a link would take the TV away from the game
+  $("fSrc").style.display = q.src && !tv ? "block" : "none"; if (q.src) $("fSrc").href = q.src;
+  $("msg").textContent = st.phase === "steal" ? "Not quite." :
+    st.phase === "shown" && st.mode === "turns" ? (st.picked === 0 ? "Right! +1 for " + nm(st.turn)
+      : st.stealPick === 0 ? "Stolen! +1 for " + nm(stealer) : st.picked < 0 ? "Passed." : "Not quite.") : "";
   const who = $("who"); who.style.display = st.phase === "shown" && st.mode === "all" ? "block" : "none";
   if (st.mode === "all") {
     const list = $("whoList"); list.innerHTML = "";
@@ -182,10 +209,30 @@ function render() {
       list.appendChild(b);
     }
   }
-  $("main").textContent = st.phase === "ask" ? (st.mode === "turns" ? "Show answer (pass)" : "Show answer") : (st.qi + 1 >= total() ? "See final score" : "Next question");
+  $("main").textContent = st.phase === "ask" ? (st.mode === "turns" ? "Show answer (pass)" : "Show answer")
+                        : st.phase === "steal" ? "No steal, show answer" : (st.qi + 1 >= total() ? "See final score" : "Next question");
   renderScore();
+  // After an answer, bring the result, fact and Next button into view.
+  if (shown && !render.wasShown) setTimeout(() => $("fact").scrollIntoView({ behavior: "smooth", block: "center" }), 60);
+  render.wasShown = shown;
+  if ((window.FGN_DEVICE || "phone") !== "phone") {   // TV remote and keyboard: the answer buttons are rebuilt, so put focus back
+    const a = document.activeElement;
+    if (!a || a === document.body || a.offsetParent === null) {
+      const next = st.phase === "steal" ? [...box.querySelectorAll(".ans")].find(b => !b.disabled) : st.phase === "ask" && st.mode === "turns" ? box.querySelector(".ans") : $("main");
+      if (next) next.focus();
+    }
+  }
 }
 function renderScore() {
+  document.body.classList.toggle("playing", st.phase !== "over" && !showSettings);
+  const chips = $("chips"); chips.innerHTML = "";
+  for (let i = 0; i < st.n; i++) {
+    const c = document.createElement("span");
+    c.className = "chip" + (st.mode === "turns" && i === st.turn && st.phase !== "over" ? " now" : "");
+    c.style.borderLeftColor = COLORS[i]; c.textContent = nm(i) + " " + st.scores[i];
+    chips.appendChild(c);
+  }
+  $("undo").disabled = !undoList.length;
   const box = $("score"); box.innerHTML = "";
   for (let i = 0; i < st.n; i++) {
     const d = document.createElement("div");
@@ -198,14 +245,32 @@ function renderScore() {
 }
 
 // ---------- moves ----------
+// Undo keeps a copy of the game before each tap.
+let undoList = [];
+const remember = () => { undoList.push(JSON.stringify(st)); if (undoList.length > 20) undoList.shift(); };
+$("undo").onclick = () => { if (!undoList.length) return; st = JSON.parse(undoList.pop()); save(); renderSettings(); render(); };
+let showSettings = false;
+$("gear").onclick = () => { showSettings = !showSettings; $("settings").open = showSettings; render(); if (showSettings) $("settings").scrollIntoView({ behavior: "smooth" }); };
 function pick(ai) {
-  if (st.phase !== "ask" || st.mode !== "turns") return;
-  st.picked = ai; if (ai === 0) st.scores[st.turn]++;
-  st.phase = "shown"; save(); render();
+  if (st.mode !== "turns") return;
+  if (st.phase === "ask") {
+    remember();
+    st.picked = ai;
+    if (ai === 0) st.scores[st.turn]++;
+    st.phase = ai !== 0 && st.steal && st.n > 1 ? "steal" : "shown";
+  } else if (st.phase === "steal" && ai !== st.picked) {
+    remember();
+    st.stealPick = ai;
+    if (ai === 0) st.scores[(st.turn + 1) % st.n]++;
+    st.phase = "shown";
+  } else return;
+  save(); render();
 }
 $("main").onclick = () => {
-  if (st.phase === "over") { newGame(); return; }
+  if (st.phase === "over") { undoList = []; newGame(); return; }
+  remember();
   if (st.phase === "ask") { st.picked = -1; st.phase = "shown"; save(); render(); return; }
+  if (st.phase === "steal") { st.phase = "shown"; save(); render(); return; }
   if (st.mode === "all") st.right.forEach(i => st.scores[i]++);
   if (st.mode === "turns") st.turn = (st.turn + 1) % st.n;
   st.qi++;
@@ -216,6 +281,8 @@ function newGame() { st.scores = st.scores.map(() => 0); buildGame(); save(); re
 $("newgame").onclick = () => { if (confirm("Clear scores and start a new game?")) newGame(); };
 
 // ---------- settings ----------
+// Changing questions, difficulty or topics starts the list over. Ask first if a game is under way.
+const restartOk = () => st.qi === 0 && st.phase === "ask" || st.phase === "over" || confirm("This starts the questions over from question 1. Scores stay. Go ahead?");
 function group(id, items, value, onPick) {
   const box = $(id); box.innerHTML = "";
   items.forEach(([v, label]) => {
@@ -227,6 +294,8 @@ function group(id, items, value, onPick) {
 }
 function renderSettings() {
   group("modes", [["turns","Take turns"],["all","Everyone answers"]], st.mode, v => { st.mode = v; });
+  group("steals", [[true,"On"],[false,"Off"]], st.steal, v => { st.steal = v; });
+  $("stealBox").style.display = st.mode === "turns" ? "" : "none";
   group("sides", [1,2,3,4,5,6,7,8].map(n => [n, String(n)]), st.n, v => { st.n = v; if (st.turn >= v) st.turn = 0; });
   const box = $("names"); box.innerHTML = "";
   for (let i = 0; i < st.n; i++) {
@@ -234,9 +303,10 @@ function renderSettings() {
     b.onclick = () => { const v = prompt("New name", nm(i)); if (v && v.trim()) { st.names[i] = v.trim().slice(0, 20); save(); renderSettings(); render(); } };
     box.appendChild(b);
   }
-  group("counts", [[10,"10"],[20,"20"],[30,"30"],[0,"All"]], st.count, v => { st.count = v; buildGame(); });
-  group("diffs", [["mix","Mixed (easy first)"],["1","Easy"],["2","Medium"],["3","Hard"]], st.diff, v => { st.diff = v; buildGame(); });
+  group("counts", [[10,"10"],[20,"20"],[30,"30"],[0,"All"]], st.count, v => { if (v !== st.count && restartOk()) { st.count = v; buildGame(); } });
+  group("diffs", [["mix","Mixed (easy first)"],["1","Easy"],["2","Medium"],["3","Hard"]], st.diff, v => { if (v !== st.diff && restartOk()) { st.diff = v; buildGame(); } });
   group("cats", CATS.map(c => [c, c]), st.cats, v => {
+    if (!restartOk()) return;
     st.cats = st.cats.includes(v) ? st.cats.filter(c => c !== v) : st.cats.concat(v);
     buildGame();
   });

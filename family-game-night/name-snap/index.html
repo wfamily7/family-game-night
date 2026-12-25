@@ -23,7 +23,7 @@
 
   #status { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px; }
   #deck { font-size:18px; color:var(--muted); }
-  #wild { display:none; align-items:center; gap:8px; background:var(--card); border-radius:14px; padding:6px 12px; font-size:16px; font-weight:800; }
+  #wild { display:none; align-items:center; gap:8px; background:var(--card); border-radius:14px; padding:6px 12px; font-size:18px; font-weight:800; }
   #wild svg { width:28px; height:28px; }
 
   #banner { display:none; background:var(--accent); color:#000; border-radius:18px; padding:12px 14px; margin-bottom:10px; text-align:center; }
@@ -38,19 +38,46 @@
   .tile svg { width:54px; height:54px; }
   .tile .en { font-size:20px; font-weight:800; line-height:1.2; }
   .tile .zh { font-size:19px; font-weight:700; color:var(--accent); line-height:1.25; }
-  .tile .py { font-size:14px; color:#cfe3ff; }
+  .tile .py { font-size:16px; color:#cfe3ff; }
   .tile .empty { color:var(--muted); font-size:16px; margin-top:30px; }
   .tile.turn { border-color:#ffffff55; }
   .tile.fight { border-color:var(--accent); background:#2a2a14; animation:pulse 1s ease-in-out infinite; }
-  .tile .say { display:none; font-size:14px; font-weight:800; color:#000; background:var(--accent); border-radius:999px; padding:2px 10px; margin-top:4px; }
+  .tile .say { display:none; font-size:16px; font-weight:800; color:#000; background:var(--accent); border-radius:999px; padding:2px 10px; margin-top:4px; }
   .tile.fight .say { display:inline-block; }
   @keyframes pulse { 50% { box-shadow:0 0 0 6px #ffd84d33; } }
   @media (prefers-reduced-motion: reduce) { .tile.fight { animation:none; } }
 
   .big { width:100%; font-size:26px; min-height:72px; margin-top:12px; }
+  #main { position:sticky; bottom:8px; z-index:5; box-shadow:0 -6px 16px #10131a; }
+  #grid.many { grid-template-columns:1fr 1fr 1fr; gap:8px; }
+  #grid.many .tile { min-height:130px; padding:8px 6px 10px; }
+  #grid.many .tile svg { width:40px; height:40px; }
+  #grid.many .tile .en { font-size:17px; }
+  #grid.many .tile .who { font-size:16px; flex-direction:column; align-items:center; }
   #undo { width:100%; margin-top:8px; font-size:18px; min-height:48px; }
+  /* Laptop and TV: Flip sits above the tiles, 4 tiles per row, so everything fits on one screen */
+  html:not([data-device="phone"]) main { max-width:900px; }
+  html:not([data-device="phone"]) #status { margin-bottom:6px; }
+  html:not([data-device="phone"]) #main { position:static; box-shadow:none; margin:0 0 8px; min-height:60px; font-size:24px; }
+  html:not([data-device="phone"]) #banner { padding:6px 12px; margin-bottom:8px; }
+  html:not([data-device="phone"]) #banner b { font-size:22px; }
+  html:not([data-device="phone"]) #banner span { font-size:16px; }
+  html:not([data-device="phone"]) #grid, html:not([data-device="phone"]) #grid.many { grid-template-columns:repeat(4, 1fr); gap:8px; }
+  html:not([data-device="phone"]) #grid .tile { min-height:0; padding:6px 6px 8px; border-radius:16px; gap:2px; }
+  html:not([data-device="phone"]) #grid .tile svg { width:40px; height:40px; }
+  html:not([data-device="phone"]) #grid .tile .en { font-size:17px; }
+  html:not([data-device="phone"]) #grid .tile .zh { font-size:16px; }
+  html:not([data-device="phone"]) #grid .tile .py { font-size:14px; }
+  html:not([data-device="phone"]) #grid .tile .who { font-size:16px; flex-direction:row; }
+  html:not([data-device="phone"]) #grid .tile .empty { margin-top:12px; }
+  html:not([data-device="phone"]) #grid .tile .say { font-size:14px; padding:1px 8px; margin-top:2px; }
+  html:not([data-device="phone"]) #undo { margin-top:6px; min-height:44px; }
+  /* During a snap the Flip button is off anyway, so hide it and the card count to leave room for all tiles */
+  html:not([data-device="phone"]) body.fighting :is(#main, #status) { display:none; }
+  html:not([data-device="phone"]) body.fighting #grid .tile svg { width:34px; height:34px; }
 </style>
 <link rel="stylesheet" href="../shared/style.css">
+<script src="../shared/tv.js"></script>
 </head>
 <body data-game="name-snap">
 <main>
@@ -61,7 +88,7 @@
     <ol>
       <li>Put the phone in the middle. Take turns tapping <b>Flip</b>. Each flip gives you a new card with a shape and a category.</li>
       <li>When two players show the <b>same shape</b>, it's a snap! Those two race.</li>
-      <li>Be first to shout an example of the <b>other</b> player's category. English or Chinese both count.</li>
+      <li>Be first to shout an example of the <b>other</b> player's category.</li>
       <li>Tap the winner's card. The winner takes the loser's card as a point. The loser's older card shows again, which can start a new snap.</li>
       <li>A <b>two-shape card</b> goes in the middle. Until the next one, those two shapes also count as a snap.</li>
       <li>When the deck runs out, the player with the most points wins.</li>
@@ -134,6 +161,7 @@ function buildDeck() {
   }
   return deck;
 }
+const inProgress = () => !st.over && st.piles.some(p => p.length);
 function newGame() {
   Object.assign(st, { deck: buildDeck(), piles: Array.from({ length: 8 }, () => []), scores: Array(8).fill(0),
     turn: 0, wild: null, fight: null, flipper: 0, over: false });
@@ -195,6 +223,7 @@ function render() {
   else w.style.display = "none";
 
   const grid = $("grid"); grid.innerHTML = "";
+  grid.classList.toggle("many", st.n > 4);
   for (let i = 0; i < st.n; i++) {
     const t = document.createElement("button");
     const inFight = st.fight && st.fight.includes(i);
@@ -232,9 +261,15 @@ function render() {
   } else ban.style.display = "none";
 
   const m = $("main");
+  document.body.classList.toggle("fighting", !!st.fight);
   m.disabled = !!st.fight;
   m.textContent = st.over ? "Play again" : st.fight ? "Finish the snap first" : "Flip: " + nm(st.turn);
   $("undo").disabled = !history.length;
+  if ((window.FGN_DEVICE || "phone") !== "phone") {   // remote and keyboard: put focus where the next press belongs
+    const a = document.activeElement;
+    if (st.fight) { if (!a || !a.classList.contains("fight")) { const f = grid.querySelector(".tile.fight"); if (f) f.focus(); } }
+    else if (!a || a === document.body || a.classList.contains("tile")) m.focus();
+  }
 }
 
 // ---------- settings ----------
@@ -248,18 +283,19 @@ function group(id, items, value, onPick) {
   });
 }
 function renderSettings() {
-  group("players", [3,4,5,6,7,8].map(n => [n, String(n)]), st.n, v => { if (v !== st.n) { st.n = v; newGame(); } });
+  group("players", [3,4,5,6,7,8].map(n => [n, String(n)]), st.n, v => { if (v !== st.n && (!inProgress() || confirm("Change players? This starts a new game."))) { st.n = v; newGame(); } });
   const box = $("names"); box.innerHTML = "";
   for (let i = 0; i < st.n; i++) {
     const b = document.createElement("button"); b.textContent = nm(i);
     b.onclick = () => { const v = prompt("New name", nm(i)); if (v && v.trim()) { st.names[i] = v.trim().slice(0, 16); save(); renderSettings(); render(); } };
     box.appendChild(b);
   }
-  group("sizes", [[40,"40"],[60,"60"],[80,"80"]], st.size, v => { if (v !== st.size) { st.size = v; newGame(); } });
+  group("sizes", [[40,"40"],[60,"60"],[80,"80"]], st.size, v => { if (v !== st.size && (!inProgress() || confirm("Change the deck size? This starts a new game."))) { st.size = v; newGame(); } });
   group("langs", [["en","English only"],["zh","English + 中文 + pīnyīn"]], st.lang, v => { st.lang = v; });
 }
 if (!st.deck.length && !st.piles.length) newGame();
 if (!st.piles.length) st.piles = Array.from({ length: 8 }, () => []);
+if ((window.FGN_DEVICE || "phone") !== "phone") $("banner").before($("main"));   // laptop and TV: Flip above the tiles
 renderSettings(); render();
 </script>
 </body>
