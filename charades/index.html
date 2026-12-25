@@ -1,377 +1,251 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Family Game Night: Charades</title>
+<title>Family Feud</title>
 <style>
-  :root { --bg:#10131a; --card:#1c2230; --text:#fff; --accent:#ffd84d; --btn:#2b3550; --muted:#9fb0d0; }
-  * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans SC",sans-serif; font-size:20px; }
-  main { max-width:640px; margin:0 auto; padding:12px; }
-  h1 { font-size:26px; margin:6px 0 10px; }
-  h2 { font-size:18px; color:var(--muted); margin:12px 0 6px; font-weight:600; }
-  details { background:#161b26; border-radius:16px; padding:8px 10px; margin-bottom:12px; }
-  summary { font-size:22px; font-weight:700; padding:8px 4px; cursor:pointer; }
-  .row { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
-  .row button { flex:1 1 22%; }
-  button { font:inherit; font-weight:700; color:var(--text); background:var(--btn); border:3px solid transparent; border-radius:14px; padding:12px 14px; min-height:56px; }
-  button.on { background:var(--accent); color:#000; }
-  button:focus-visible { outline:4px solid #fff; }
-  #card { background:var(--card); border-radius:18px; padding:14px; text-align:center; min-height:300px; }
-  #photo { width:100%; max-height:280px; object-fit:contain; border-radius:12px; background:#000; display:none; }
-  #en { font-size:42px; font-weight:800; margin:12px 0 4px; line-height:1.15; }
-  #zh { font-size:40px; font-weight:700; color:var(--accent); line-height:1.2; }
-  #py { font-size:28px; color:#cfe3ff; }
-  #cat { font-size:18px; color:var(--muted); }
-  #ap { display:none; background:var(--accent); color:#000; font-size:26px; font-weight:900; border-radius:12px; padding:8px; margin-bottom:8px; }
-  .play button { flex:1; font-size:28px; min-height:72px; }
-  #got { background:#1f7a3d; }
-  #skip { background:#6b4a1f; }
-  #time { font-size:80px; font-weight:800; text-align:center; font-variant-numeric:tabular-nums; margin:4px 0; }
-  #time.low { color:#ff6b6b; }
-  .timer button { flex:1; font-size:24px; min-height:64px; }
-  #banner { display:none; background:var(--accent); color:#000; font-size:24px; font-weight:800; text-align:center; border-radius:14px; padding:14px; margin:8px 0; }
-  #score { background:var(--card); border-radius:16px; padding:10px 14px; margin:10px 0; font-size:26px; }
-  #score .round { font-size:20px; color:var(--muted); margin-bottom:4px; }
-  .team { display:flex; justify-content:space-between; align-items:center; width:100%; text-align:left; font-size:26px; font-weight:600;
-          padding:6px 10px; border-radius:10px; border:0; border-left:10px solid; margin:4px 0; background:transparent; min-height:52px; }
-  .team.now { background:#2b3550; font-weight:800; }
-  .team b { font-size:32px; }
-  .how { background:var(--card); border-radius:16px; padding:10px 14px; font-size:18px; color:#cfd8ea; line-height:1.4; margin-top:10px; }
-  #timeup { display:none; position:fixed; inset:0; z-index:10; background:#c62828; color:#fff; text-align:center;
-            flex-direction:column; justify-content:center; align-items:center; padding:24px; }
-  #timeup.show { display:flex; animation:flash 0.5s step-end 6; }
-  @keyframes flash { 50% { background:#000; } }
-  @media (prefers-reduced-motion: reduce) { #timeup.show { animation:none; } }
-  #timeup h2 { font-size:64px; line-height:1.1; color:#fff; margin:0 0 16px; font-weight:900; }
-  #timeup p { font-size:28px; margin:0 0 28px; }
-  #timeup button { font-size:28px; background:#fff; color:#000; min-width:220px; }
-  #who { display:none; position:fixed; inset:0; z-index:9; background:rgba(16,19,26,.97); padding:24px; flex-direction:column; justify-content:center; }
-  #who.show { display:flex; }
-  #who h2 { font-size:36px; color:#fff; text-align:center; margin:0 0 16px; }
-  #who button { width:100%; font-size:28px; min-height:68px; margin:6px 0; }
-  small { color:var(--muted); display:block; text-align:center; margin-top:14px; font-size:15px; }
+  body { margin:0; font-family:sans-serif; background:#0b2a6b; color:#fff; text-align:center; }
+  .top { display:flex; justify-content:space-between; align-items:center; padding:6px 10px; }
+  .home { color:#ffd700; text-decoration:none; font-size:1.1rem; }
+  h1 { font-size:1.3rem; margin:6px; }
+  #question { font-size:1.25rem; padding:8px 12px; min-height:2.5em; }
+  #status { font-size:1.1rem; color:#ffd700; min-height:1.4em; margin:4px 10px; }
+  #board { display:grid; gap:8px; padding:8px 10px; }
+  .slot { background:#1d4fd8; border:2px solid #ffd700; border-radius:8px; padding:12px;
+          font-size:1.1rem; display:flex; justify-content:space-between; }
+  .slot.hidden { justify-content:center; color:#ffd700; }
+  .slot.peek { color:#9fb3e8; font-style:italic; }
+  #strikes { font-size:2.2rem; color:red; height:1.2em; }
+  #pot { font-size:1.1rem; margin:4px; }
+  .guessrow { display:flex; gap:6px; padding:6px 10px; }
+  .guessrow input { flex:1; font-size:1.1rem; padding:10px; border-radius:8px; border:none; }
+  .teams { display:flex; gap:8px; padding:8px 10px; }
+  .team { flex:1; background:#123; border-radius:8px; padding:8px; border:3px solid transparent; }
+  .team.on { border-color:#ffd700; }
+  .team input { width:90%; text-align:center; font-size:1rem; }
+  .score { font-size:2rem; color:#ffd700; }
+  button { font-size:1rem; padding:12px; margin:4px; border:none; border-radius:8px; }
+  .go { background:#ffd700; }
+  .x { background:#c00; color:#fff; }
+  .next { background:#2a2; color:#fff; }
+  .small { background:#345; color:#fff; font-size:.9rem; padding:8px; }
 </style>
 </head>
 <body>
-<main>
-  <p><a href="../" style="color:#ffd84d;font-size:22px;font-weight:700">← All games</a></p>
-  <h1>Charades</h1>
-
-  <details open id="settings">
-    <summary>Game settings</summary>
-    <h2>Mode</h2>
-    <div class="row" id="modes"></div>
-    <div id="sideBox">
-      <h2 id="sideLabel">Number of teams</h2>
-      <div class="row" id="sides"></div>
-    </div>
-    <div id="apBox">
-      <h2>All Play (sometimes every team draws the same word)</h2>
-      <div class="row" id="allplay"></div>
-    </div>
-    <h2>Number of rounds</h2>
-    <div class="row" id="roundsSel"></div>
-    <h2>Round length</h2>
-    <div class="row" id="lens"></div>
-    <h2>Difficulty</h2>
-    <div class="row" id="diffs"></div>
-    <h2>Language</h2>
-    <div class="row" id="langs"></div>
-    <h2>Category</h2>
-    <div class="row" id="cats"></div>
-    <div class="row"><button id="newgame">New game (clear scores)</button></div>
-  </details>
-
-  <div id="score"></div>
-  <div id="banner" role="status"></div>
-
-  <div id="card" aria-live="polite">
-    <div id="ap">ALL PLAY! Every team draws this.</div>
-    <div id="cat"></div>
-    <img id="photo" alt="">
-    <div id="en"></div>
-    <div id="zh"></div>
-    <div id="py"></div>
-  </div>
-
-  <div class="row play" style="margin-top:10px">
-    <button id="got">✓ Got it</button>
-    <button id="skip">Skip</button>
-  </div>
-
-  <div id="time">1:00</div>
-  <div class="row timer">
-    <button id="start">Start</button>
-    <button id="stop">Stop</button>
-    <button id="reset">Reset</button>
-  </div>
-  <div class="row" id="passRow"><button id="pass">Next turn</button></div>
-  <div class="how" id="how"></div>
-  <small>Photos from Wikimedia Commons.</small>
-</main>
-
-<div id="who" role="dialog" aria-labelledby="whoTitle">
-  <h2 id="whoTitle">Which team got it first?</h2>
-  <div id="whoList"></div>
+<div class="top">
+  <a class="home" href="../">← Home</a>
+  <button class="small" id="hostBtn" onclick="toggleHost()">Host mode: off</button>
 </div>
+<h1>Family Feud</h1>
+<div id="question"></div>
+<div id="status"></div>
+<div id="board"></div>
+<div id="strikes"></div>
+<div id="pot">Round points: 0</div>
 
-<div id="timeup" role="alertdialog" aria-labelledby="tuTitle">
-  <h2 id="tuTitle">TIME'S UP!</h2>
-  <p id="tuText"></p>
-  <button id="tuOk">OK</button>
+<div class="guessrow">
+  <input id="guess" placeholder="Type your guess" autocomplete="off" autocorrect="off"
+         onkeydown="if(event.key==='Enter') submitGuess()">
+  <button class="go" onclick="submitGuess()">Guess</button>
 </div>
+<button class="x" id="xBtn" onclick="miss()">✗ Wrong</button>
+<button class="small" onclick="undoStrike()">Undo ✗</button>
 
-<script src="../charades/words.js"></script>
+<div class="teams">
+  <div class="team" id="team0"><input id="name0" value="Team 1" onchange="save()">
+    <div class="score" id="score0">0</div></div>
+  <div class="team" id="team1"><input id="name1" value="Team 2" onchange="save()">
+    <div class="score" id="score1">0</div></div>
+</div>
+<button class="next" onclick="nextQuestion()">Next question</button>
+<button class="small" onclick="resetGame()">New game</button>
+
+<script src="questions.js"></script>
 <script>
-const GAME = "c";          // c = Charades, p = Pictionary
-const KEY = "charades";    // where this game saves its settings and scores on the phone
-const HOW = {
-  c: "Act it out. No talking. Guesses in English or Chinese both count.",
-  p: "Draw on paper. No letters, numbers or talking. Guesses in English or Chinese both count."
-};
-const PHOTO = "https://commons.wikimedia.org/wiki/Special:FilePath/";
-const LEVEL = {1:"Easy", 2:"Medium", 3:"Hard"};
-const DIFFS = [["mix","Mixed"],["1","Easy"],["2","Medium"],["3","Hard"],["ramp","Gets harder"]];
-const COLORS = ["#4da3ff","#ff7a59","#5ad17a","#c77dff","#ffd84d","#4dd0e1","#f48fb1","#bcaaa4"];
-const LENS = [[30,"30 sec"],[60,"1 min"],[90,"90 sec"],[120,"2 min"],[180,"3 min"]];
-const ROUNDS = [[1,"1"],[3,"3"],[5,"5"],[10,"10"],[0,"No limit"]];
-const MAX = { teams: 6, players: 8 };
+// ---------- Answer matching (allows typos, plurals, extra words) ----------
+const STOP = new Set(["a","an","the","my","your","some","of","to","and","on","in","at","for",
+  "with","their","his","her","it","they","you","i","go","get","do","is","are","be"]);
 
-const $ = id => document.getElementById(id);
-let st = Object.assign({ cat:"All", lang:"en", diff:"mix", mode:"simple", nTeams:2, nPlayers:4, len:60, rounds:3, allPlay:true,
-  scores:[], turn:0, correct:0, skipped:0, used:[], round:1, rc:0, history:[], over:false,
-  teamNames:[], playerNames:[] }, JSON.parse(localStorage.getItem(KEY) || "{}"));
-for (let i = 0; i < 8; i++) {
-  if (typeof st.scores[i] !== "number") st.scores[i] = 0;
-  if (!st.teamNames[i]) st.teamNames[i] = "Team " + (i + 1);
-  if (!st.playerNames[i]) st.playerNames[i] = "Player " + (i + 1);
-}
-const save = () => localStorage.setItem(KEY, JSON.stringify(st));
-const multi = () => st.mode !== "simple";
-const count = () => st.mode === "teams" ? st.nTeams : st.nPlayers;
-const names = () => st.mode === "teams" ? st.teamNames : st.playerNames;
-const nameOf = i => names()[i];
-const forGame = w => !w[5] || w[5].includes(GAME);
-
-let START = st.len;            // seconds per turn
-let left = START, t = null, current = null;
-const used = new Set(st.used); // words already shown this game (cleared by "New game")
-
-// ---------- words ----------
-function catList() { return Object.keys(DATA).filter(c => DATA[c].some(forGame)); }
-function level() {
-  if (st.diff === "ramp") return left > START * 2 / 3 ? 1 : left > START / 3 ? 2 : 3;
-  return st.diff === "mix" ? 0 : Number(st.diff);
-}
-function pool(lv) {
-  const keys = st.cat === "All" ? catList() : [st.cat];
-  return keys.flatMap(k => (DATA[k] || []).filter(w => forGame(w) && (!lv || w[4] === lv)).map(w => ({ w, k })));
-}
-function pick() {
-  const fresh = p => p.filter(x => !used.has(x.w[0]));
-  let p = fresh(pool(level()));
-  if (!p.length) p = fresh(pool(0));          // this level is used up: take any level
-  if (!p.length) {                            // every word in this category is used up
-    pool(0).forEach(x => used.delete(x.w[0]));
-    banner("Every word in this category has been used. Starting over.");
-    p = pool(level()); if (!p.length) p = pool(0);
+function stem(w) {
+  if (w.length > 5 && w.endsWith("ing")) {
+    w = w.slice(0, -3);
+    if (/([b-df-hj-km-rtv-z])\1$/.test(w)) w = w.slice(0, -1);   // napping -> nap
+    else if (/^[^aeiou][aeiou][b-df-hj-np-tvz]$/.test(w)) w += "e"; // taking -> take
   }
-  const x = Object.assign({}, p[Math.floor(Math.random() * p.length)]);
-  used.add(x.w[0]); st.used = [...used]; save();
-  return x;
-}
-function showNext() {
-  current = pick();
-  current.all = GAME === "p" && st.mode === "teams" && st.allPlay && Math.random() < 0.2;   // about 1 word in 5
-  $("ap").style.display = current.all ? "block" : "none";
-  const { w, k } = current;
-  $("cat").textContent = k + " · " + LEVEL[w[4]];
-  $("en").textContent = w[0];
-  showLang();
-  const img = $("photo");
-  img.style.display = "none"; img.removeAttribute("src");
-  if (w[3]) {
-    img.alt = w[0];
-    img.onload = () => { img.style.display = "block"; };
-    img.onerror = () => { img.style.display = "none"; };
-    img.src = PHOTO + encodeURIComponent(w[3]) + "?width=640";
+  if (w.length > 3) {
+    if (w.endsWith("ies")) w = w.slice(0, -3) + "y";
+    else if (/(ses|xes|ches|shes)$/.test(w)) w = w.slice(0, -2);
+    else if (w.endsWith("s") && !w.endsWith("ss")) w = w.slice(0, -1);
   }
+  return w;
 }
-function showLang() {
-  if (!current) return;
-  $("zh").textContent = st.lang === "zh" ? current.w[1] : "";
-  $("py").textContent = st.lang === "zh" ? current.w[2] : "";
+function words(t) {
+  const all = t.toLowerCase().replace(/&/g, " and ").replace(/['’]/g, "")
+    .replace(/[^a-z0-9]+/g, " ").trim().split(" ").filter(Boolean);
+  const kept = all.filter(w => !STOP.has(w));
+  const use = kept.length ? kept : all;
+  return { w: use.map(stem), j: stem(use.join("")) };
 }
+function dist(a, b) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++)
+    for (let j = 1; j <= b.length; j++)
+      d[i][j] = Math.min(d[i-1][j] + 1, d[i][j-1] + 1, d[i-1][j-1] + (a[i-1] === b[j-1] ? 0 : 1));
+  return d[a.length][b.length];
+}
+function allowed(n) { return n <= 3 ? 0 : n <= 5 ? 1 : 2; }   // typos allowed by word length
+function close(g, w) { return dist(g, w) <= allowed(w.length); }
 
-// ---------- settings buttons ----------
-function group(id, items, value, onPick) {
-  const box = $(id); box.innerHTML = "";
-  items.forEach(([v, label]) => {
-    const b = document.createElement("button");
-    b.textContent = label; b.className = String(v) === String(value) ? "on" : "";
-    b.onclick = () => { onPick(v); save(); render(); };
-    box.appendChild(b);
+// How well a guess fits one answer. 0 = no fit. Higher = better; fewer typos wins ties.
+function fit(g, a) {
+  const gw = g.w, aw = a.w;
+  if (g.j === a.j) return 500;
+  if (close(g.j, a.j)) return 400 - dist(g.j, a.j);
+  const near = (x, list) => Math.min(...list.map(y => dist(x, y)));
+  if (aw.every(w => gw.some(x => close(x, w))))                        // guess holds the answer
+    return 300 - aw.reduce((t, w) => t + near(w, gw), 0);
+  const big = gw.filter(x => x.length >= 4);
+  if (big.length && big.every(x => aw.some(w => close(x, w))))         // answer holds the guess
+    return 200 - big.reduce((t, x) => t + near(x, aw), 0);
+  return 0;
+}
+function findMatch(text) {
+  const gw = words(text);
+  if (!gw.w.length) return -1;
+  let best = -1, bestFit = 0;
+  answers().forEach(([list], k) => {
+    if (s.shown.includes(k)) return;
+    list.split("|").forEach(alias => {
+      const f = fit(gw, words(alias));
+      if (f > bestFit) { bestFit = f; best = k; }
+    });
   });
-}
-function render() {
-  if (st.cat !== "All" && !catList().includes(st.cat)) st.cat = "All";
-  group("modes", [["simple","Simple"],["teams","Teams"],["players","Players"]], st.mode, v => { st.mode = v; if (st.turn >= count()) st.turn = 0; });
-  const key = st.mode === "teams" ? "nTeams" : "nPlayers";
-  const opts = []; for (let n = 2; n <= (MAX[st.mode] || 2); n++) opts.push([n, String(n)]);
-  $("sideLabel").textContent = st.mode === "teams" ? "Number of teams" : "Number of players";
-  group("sides", opts, st[key], v => { st[key] = v; if (st.turn >= v) st.turn = 0; });
-  group("allplay", [[true,"On"],[false,"Off"]], st.allPlay, v => { st.allPlay = v; });
-  group("roundsSel", ROUNDS, st.rounds, v => { st.rounds = v; });
-  group("lens", LENS, st.len, v => { st.len = v; START = v; reset(); });
-  group("diffs", DIFFS, st.diff, v => { st.diff = v; showNext(); });
-  group("langs", [["en","English only"],["zh","English + 中文 + pīnyīn"]], st.lang, v => { st.lang = v; showLang(); });
-  group("cats", [["All","All"], ...catList().map(c => [c, c])], st.cat, v => { st.cat = v; showNext(); });
-  $("sideBox").style.display = multi() ? "" : "none";
-  $("apBox").style.display = GAME === "p" && st.mode === "teams" ? "" : "none";
-  $("passRow").style.display = multi() ? "" : "none";
-  renderScore();
-}
-function roundText() {
-  if (st.over) return "Game over";
-  return "Round " + st.round + (st.rounds ? " of " + st.rounds : "");
-}
-function renderScore() {
-  const box = $("score");
-  box.innerHTML = "";
-  const r = document.createElement("div"); r.className = "round"; r.textContent = roundText(); box.appendChild(r);
-  if (!multi()) {
-    box.insertAdjacentHTML("beforeend", "✓ This round: <b>" + st.rc + "</b> &nbsp; Total: <b>" + st.correct + "</b> &nbsp; Skipped: <b>" + st.skipped + "</b>");
-    if (st.history.length) box.insertAdjacentHTML("beforeend", "<div class='round'>Past rounds: " + st.history.join(", ") + "</div>");
-    return;
-  }
-  for (let i = 0; i < count(); i++) {
-    const d = document.createElement("button");
-    const now = i === st.turn && !st.over;
-    d.className = "team" + (now ? " now" : "");
-    d.style.borderLeftColor = COLORS[i];
-    const n = document.createElement("span"); n.textContent = (now ? "▶ " : "") + nameOf(i);
-    const s = document.createElement("b"); s.textContent = st.scores[i];
-    d.append(n, s);
-    d.onclick = () => rename(i);
-    box.appendChild(d);
-  }
-  const h = document.createElement("div"); h.className = "round"; h.textContent = "Tap a name to change it."; box.appendChild(h);
-}
-function rename(i) {
-  const v = prompt("New name", nameOf(i));
-  if (v && v.trim()) { names()[i] = v.trim().slice(0, 20); save(); render(); }
+  return best;
 }
 
-// ---------- scoring and turns ----------
-$("got").onclick = () => {
-  if (st.over) return;
-  if (current.all) { chooseWinner(); return; }
-  if (multi()) st.scores[st.turn]++; else { st.correct++; st.rc++; }
-  save(); renderScore(); showNext();
-};
-// All Play (Pictionary, teams): ask which team guessed first and give that team the point.
-function chooseWinner() {
-  const list = $("whoList"); list.innerHTML = "";
-  const opts = [...Array(count()).keys()].map(i => [nameOf(i), i]).concat([["No one", -1]]);
-  opts.forEach(([label, i]) => {
-    const b = document.createElement("button");
-    b.textContent = label;
-    if (i >= 0) { b.style.background = COLORS[i]; b.style.color = "#000"; }
-    b.onclick = () => { if (i >= 0) st.scores[i]++; $("who").classList.remove("show"); save(); renderScore(); showNext(); };
-    list.appendChild(b);
-  });
-  $("who").classList.add("show");
-}
-$("skip").onclick = () => { if (st.over) return; if (!multi()) st.skipped++; save(); renderScore(); showNext(); };
-$("newgame").onclick = () => {
-  Object.assign(st, { scores:[0,0,0,0,0,0,0,0], turn:0, correct:0, skipped:0, used:[], round:1, rc:0, history:[], over:false });
-  used.clear(); save(); reset(); render(); banner(""); showNext();
-};
-$("pass").onclick = () => { if (st.over) return; banner(endTurn()); };
+// ---------- Game state ----------
+let s = JSON.parse(localStorage.getItem("feud"));
+if (!s || !s.order || s.order.length !== QUESTIONS.length || s.phase === undefined) s = fresh();
 
-function gameOverText() {
-  if (!multi()) return "Game over! " + st.correct + " correct in " + st.history.length + " rounds.";
-  const s = st.scores.slice(0, count()), top = Math.max(...s);
-  const win = s.map((v, i) => v === top ? nameOf(i) : null).filter(x => x !== null);
-  return win.length > 1 ? "Game over! Tie: " + win.join(" and ") + " with " + top + "."
-                        : "Game over! " + win[0] + " wins with " + top + ".";
+function fresh() {
+  return { order: shuffle([...QUESTIONS.keys()]), i: 0, shown: [], strikes: 0,
+           scores: [0,0], names: ["Team 1","Team 2"], control: 0,
+           phase: "play", msg: "", host: false };
 }
-// Ends the current turn, moves to the next team, player or round, and returns a message.
-function endTurn() {
-  stop();
-  let msg;
-  if (multi()) {
-    const done = st.turn;
-    msg = nameOf(done) + " has " + st.scores[done] + ".";
-    st.turn = (st.turn + 1) % count();
-    if (st.turn === 0) st.round++;
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+function current() { return QUESTIONS[s.order[s.i % s.order.length]]; }
+function answers() { return current().a.slice(0, 8); }
+function label(k) { return answers()[k][0].split("|")[0]; }
+function pot() { return s.shown.reduce((sum, k) => sum + answers()[k][1], 0); }
+function other(t) { return 1 - t; }
+function name(t) { return s.names[t]; }
+
+// ---------- Moves ----------
+function submitGuess() {
+  const box = document.getElementById("guess");
+  const text = box.value.trim();
+  box.value = "";
+  if (s.phase === "done" || !text) return;
+  const k = findMatch(text);
+  if (k >= 0) correct(k); else miss(text);
+}
+function correct(k) {
+  if (s.phase === "done" || s.shown.includes(k)) return;
+  s.shown.push(k);
+  if (s.phase === "steal") return endRound(other(s.control), "stole it with " + label(k) + ":");
+  if (s.shown.length === answers().length) return endRound(s.control, "cleared the board:");
+  s.msg = label(k) + " is on the board! " + name(s.control) + ", keep going.";
+  save();
+}
+function miss(text) {
+  if (s.phase === "done") return;
+  const said = text ? "\"" + text + "\" is not on the board. " : "Not on the board. ";
+  if (s.phase === "steal") return endRound(s.control, "keeps the points:", said);
+  s.strikes++;
+  if (s.strikes >= 3) {
+    s.phase = "steal";
+    s.msg = said + name(other(s.control)) + ": one guess to steal!";
   } else {
-    msg = "This round: " + st.rc + " correct.";
-    st.history.push(st.rc); st.rc = 0; st.round++;
+    s.msg = said + name(s.control) + ", try again.";
   }
-  if (st.rounds && st.round > st.rounds) { st.over = true; st.round = st.rounds; msg = gameOverText(); }
-  else msg += " Next: " + (multi() ? nameOf(st.turn) + ", " : "") + roundText() + ".";
-  left = START; draw(); save(); renderScore();
-  return msg;
+  save();
 }
-function banner(text) { $("banner").textContent = text; $("banner").style.display = text ? "block" : "none"; }
+function undoStrike() {
+  if (s.phase === "steal") { s.phase = "play"; s.strikes = 2; }
+  else if (s.phase === "play" && s.strikes > 0) s.strikes--;
+  else return;
+  s.msg = "✗ taken back. " + name(s.control) + "'s turn.";
+  save();
+}
+function endRound(winner, how, before = "") {
+  const pts = pot();
+  s.scores[winner] += pts;
+  s.phase = "done";
+  s.msg = before + name(winner) + " " + how + " +" + pts + " points!";
+  s.shown = answers().map((_, k) => k);
+  save();
+}
+function nextQuestion() {
+  s.i++; s.shown = []; s.strikes = 0; s.phase = "play";
+  s.control = other(s.control);
+  s.msg = name(s.control) + " goes first.";
+  save();
+}
+function resetGame() {
+  if (!confirm("Start a new game?")) return;
+  const host = s.host;
+  s = fresh(); s.host = host; s.msg = name(0) + " goes first.";
+  save();
+}
+function toggleHost() { s.host = !s.host; save(); }
 
-// ---------- time's up screen ----------
-function timeUp(msg) {
-  $("tuTitle").textContent = st.over ? "GAME OVER!" : "TIME'S UP!";
-  $("tuText").textContent = msg.replace(/^Game over! /, "");
-  $("timeup").classList.remove("show"); void $("timeup").offsetWidth; $("timeup").classList.add("show");
-  $("tuOk").focus();
+// ---------- Screen ----------
+function draw() {
+  document.getElementById("question").textContent = current().q;
+  document.getElementById("status").textContent = s.msg || (name(s.control) + " goes first.");
+  const board = document.getElementById("board");
+  board.innerHTML = "";
+  answers().forEach(([_, pts], k) => {
+    const d = document.createElement("div");
+    const open = s.shown.includes(k);
+    if (open) {
+      d.className = "slot";
+      d.innerHTML = `<span>${label(k)}</span><b>${pts}</b>`;
+    } else if (s.host) {
+      d.className = "slot peek";
+      d.innerHTML = `<span>${k + 1}. ${label(k)}</span><b>${pts}</b>`;
+      d.onclick = () => correct(k);
+    } else {
+      d.className = "slot hidden";
+      d.textContent = k + 1;
+    }
+    board.appendChild(d);
+  });
+  document.getElementById("strikes").textContent = "✗".repeat(s.strikes);
+  document.getElementById("pot").textContent = "Round points: " + pot();
+  document.getElementById("hostBtn").textContent = "Host mode: " + (s.host ? "on" : "off");
+  document.getElementById("xBtn").style.display = s.host ? "" : "none";
+  [0,1].forEach(t => {
+    document.getElementById("score" + t).textContent = s.scores[t];
+    document.getElementById("name" + t).value = s.names[t];
+    document.getElementById("team" + t).classList.toggle("on",
+      s.phase !== "done" && (s.phase === "steal" ? t === other(s.control) : t === s.control));
+  });
 }
-$("tuOk").onclick = () => { $("timeup").classList.remove("show"); };
+function save() {
+  s.names = [0,1].map(t => document.getElementById("name" + t).value);
+  localStorage.setItem("feud", JSON.stringify(s));
+  draw();
+}
 
-// ---------- sound and screen ----------
-let ac = null, lock = null;
-function soundOn() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === "suspended") ac.resume(); } catch (e) {} }
-function tone(freq, ms, delay) {
-  if (!ac) return;
-  try {
-    const o = ac.createOscillator(), g = ac.createGain(), t0 = ac.currentTime + (delay || 0) / 1000;
-    o.frequency.value = freq; g.gain.value = 0.4; o.connect(g); g.connect(ac.destination);
-    o.start(t0); o.stop(t0 + ms / 1000);
-  } catch (e) {}
-}
-async function keepAwake(on) {
-  try {
-    if (on && "wakeLock" in navigator && !lock) { lock = await navigator.wakeLock.request("screen"); lock.addEventListener("release", () => { lock = null; }); }
-    if (!on && lock) { await lock.release(); lock = null; }
-  } catch (e) {}
-}
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && t) keepAwake(true); });
-
-// ---------- timer ----------
-function draw() { $("time").textContent = Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0"); $("time").className = left <= 10 ? "low" : ""; }
-function tick() {
-  left--; draw();
-  if (left > 0 && left <= 3) tone(600, 120);
-  if (left > 0) return;
-  tone(880, 300, 0); tone(880, 300, 400); tone(660, 800, 800);
-  if (navigator.vibrate) navigator.vibrate([400, 200, 400, 200, 600]);
-  timeUp(endTurn());
-}
-function start() {
-  if (t) return;
-  if (st.over) { banner("Game over. Press New game to play again."); $("settings").open = true; return; }
-  soundOn(); keepAwake(true);
-  $("settings").open = false;
-  if (left <= 0) { left = START; draw(); }
-  banner("");
-  if (left === START) showNext();
-  t = setInterval(tick, 1000);
-}
-function stop() { clearInterval(t); t = null; keepAwake(false); }
-function reset() { stop(); left = START; draw(); }
-$("start").onclick = start; $("stop").onclick = stop; $("reset").onclick = reset;
-
-$("how").textContent = HOW[GAME];
-render(); draw(); showNext();
+draw();
 </script>
 </body>
 </html>
