@@ -3,41 +3,384 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Family Game Night</title>
+<title>Family Game Night: Cross Clues</title>
 <style>
-  body { margin:0; background:#10131a; color:#fff; font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans SC",sans-serif; font-size:22px; }
-  main { max-width:640px; margin:0 auto; padding:16px; }
-  h1 { font-size:34px; margin:10px 0 20px; text-align:center; }
-  .game { display:block; background:#2b3550; color:#fff; text-decoration:none; border-radius:18px; padding:22px; margin-bottom:14px; }
-  .game b { display:block; font-size:32px; color:#ffd84d; }
-  .game span { font-size:20px; color:#cfd8ea; }
-  .game.soon { opacity:.5; pointer-events:none; }
-  a.game:focus-visible { outline:4px solid #fff; }
+  :root { --bg:#10131a; --card:#1c2230; --text:#fff; --accent:#ffd84d; --btn:#2b3550; --muted:#9fb0d0; --ok:#1f7a3d; --bad:#8a2c2c; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans SC",sans-serif; font-size:20px; }
+  main { max-width:760px; margin:0 auto; padding:12px; }
+  h1 { font-size:26px; margin:6px 0 10px; }
+  h2 { font-size:18px; color:var(--muted); margin:12px 0 6px; font-weight:600; }
+  .box { background:var(--card); border-radius:16px; padding:12px 14px; margin:10px 0; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
+  .row button { flex:1 1 22%; }
+  button { font:inherit; font-weight:700; color:var(--text); background:var(--btn); border:3px solid transparent; border-radius:14px; padding:12px 14px; min-height:56px; }
+  button.on { background:var(--accent); color:#000; }
+  button.big { width:100%; font-size:26px; min-height:72px; background:var(--ok); }
+  button:focus-visible { outline:4px solid #fff; }
+  input { font:inherit; font-size:24px; width:100%; padding:12px; border-radius:12px; border:2px solid #3a4560; background:#0b0e14; color:#fff; margin-bottom:10px; }
+  #code { text-transform:uppercase; letter-spacing:6px; text-align:center; font-weight:800; }
+  .roomcode { font-size:22px; text-align:center; }
+  .roomcode b { display:block; font-size:56px; letter-spacing:10px; color:var(--accent); }
+  #msg, #pmsg { font-size:24px; font-weight:800; text-align:center; min-height:1.2em; }
+  .stats { font-size:20px; color:var(--muted); text-align:center; }
+  .prompt { font-size:24px; font-weight:700; text-align:center; margin:6px 0; }
+  table.grid { border-collapse:separate; border-spacing:4px; width:100%; table-layout:fixed; }
+  .grid th { background:#2b3550; border-radius:10px; padding:6px 2px; font-size:16px; vertical-align:top; word-wrap:break-word; }
+  .grid th .lab { color:var(--accent); font-size:20px; display:block; }
+  .grid th .zh { color:var(--accent); font-weight:600; display:block; }
+  .grid th .py { color:#cfe3ff; font-weight:400; font-size:13px; display:block; }
+  .grid td { background:#0b0e14; border:2px solid #3a4560; border-radius:10px; height:64px; text-align:center; font-size:26px; font-weight:800; padding:0; }
+  .grid td button { width:100%; height:100%; min-height:60px; background:transparent; border:0; border-radius:8px; color:var(--muted); font-size:18px; padding:0; }
+  .grid td.ok { background:var(--ok); border-color:var(--ok); }
+  .grid td.x { background:var(--bad); border-color:var(--bad); }
+  .grid td.mine { outline:4px solid var(--accent); }
+  .players button { flex:1 1 40%; }
+  .players button.off { opacity:.5; }
+  .card { text-align:center; background:#0b0e14; border-radius:14px; padding:14px; }
+  .card .cell { font-size:72px; font-weight:900; color:var(--accent); line-height:1; }
+  .card .w { font-size:34px; font-weight:800; margin-top:8px; }
+  .card .w small { display:block; font-size:18px; color:var(--muted); font-weight:600; }
+  .card .wz { font-size:30px; color:var(--accent); font-weight:700; }
+  .card .wp { font-size:20px; color:#cfe3ff; }
+  .flash { animation:flash .4s step-end 4; }
+  @keyframes flash { 50% { background:var(--accent); } }
+  @media (prefers-reduced-motion: reduce) { .flash { animation:none; } }
+  .how { background:var(--card); border-radius:16px; padding:10px 14px; font-size:18px; color:#cfd8ea; line-height:1.45; }
+  .how ol { margin:6px 0 0; padding-left:22px; }
+  .hide { display:none; }
+  small { color:var(--muted); display:block; text-align:center; margin-top:14px; font-size:15px; }
 </style>
 </head>
 <body>
 <main>
-  <h1>Family Game Night</h1>
+  <p><a href="../" style="color:#ffd84d;font-size:22px;font-weight:700">← All games</a></p>
+  <h1>Cross Clues</h1>
 
-  <a class="game" href="charades/">
-    <b>Charades</b>
-    <span>Act it out. No talking.</span>
-  </a>
+  <!-- choose a role -->
+  <div id="start">
+    <div class="row">
+      <button class="big" id="asHost">Host the board</button>
+    </div>
+    <div class="row">
+      <button class="big" id="asPlayer" style="background:var(--btn)">Join a game</button>
+    </div>
+  </div>
 
-  <a class="game" href="heads-up/">
-    <b>Heads Up</b>
-    <span>Phone on your forehead. Others give clues.</span>
-  </a>
+  <!-- host: settings -->
+  <div id="hostSetup" class="box hide">
+    <h2>Grid size</h2>
+    <div class="row" id="sizes"></div>
+    <h2>Language</h2>
+    <div class="row" id="langs"></div>
+    <h2>Does the host phone also play?</h2>
+    <div class="row" id="hostPlays"></div>
+    <button class="big" id="create">Create room</button>
+  </div>
 
-  <a class="game" href="pictionary/">
-    <b>Pictionary</b>
-    <span>Draw it on paper. No letters or talking.</span>
-  </a>
+  <!-- host: room and board -->
+  <div id="hostView" class="hide">
+    <div class="box roomcode">Room code <b id="roomCode">----</b><span id="netStatus" class="stats"></span></div>
+    <div class="box">
+      <h2>Players</h2>
+      <div class="row players" id="players"></div>
+      <div class="prompt" id="prompt"></div>
+      <div id="msg" role="status"></div>
+    </div>
+    <div class="box"><table class="grid" id="hgrid"></table><div class="stats" id="stats"></div></div>
+    <div class="row">
+      <button class="big" id="startGame">Start game</button>
+    </div>
+    <div class="row">
+      <button id="myCardBtn">Show my card</button>
+      <button id="newGame">New game</button>
+    </div>
+    <div class="box card hide" id="hostCard"></div>
+  </div>
 
-  <a class="game" href="family-feud/">
-    <b>Family Feud</b>
-    <span>Guess the top answers.</span>
-  </a>
+  <!-- player: join -->
+  <div id="joinForm" class="box hide">
+    <h2>Room code</h2>
+    <input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="ABCD">
+    <h2>Your name</h2>
+    <input id="pname" maxlength="20" autocomplete="off" placeholder="Name">
+    <button class="big" id="join">Join</button>
+    <div id="joinStatus" class="stats"></div>
+  </div>
+
+  <!-- player: my card -->
+  <div id="playerView" class="hide">
+    <div class="box"><div id="pmsg" role="status"></div><div class="stats" id="pstatus"></div></div>
+    <div class="box card" id="pcard"></div>
+    <div class="box"><table class="grid" id="pgrid"></table><div class="stats" id="pstats"></div></div>
+  </div>
+
+  <div class="how">
+    <b>How to play</b>
+    <ol>
+      <li>One device is the board: a phone, laptop or TV. It taps <b>Host the board</b>. Everyone else taps <b>Join a game</b> and types the room code.</li>
+      <li>The host taps <b>Start game</b>. Each phone shows a secret square, like B3, and its two words.</li>
+      <li>Say <b>one word</b> that links your two words. It can't be a word on the grid or a clue someone already used.</li>
+      <li>Everyone else agrees on a square. The host taps who gave the clue, then that square.</li>
+      <li>Right: the square turns green. Wrong: it turns red and is lost. Either way you get a new square.</li>
+      <li>You all play together. Try to fill the whole grid.</li>
+    </ol>
+  </div>
+  <small>Phones connect over the internet through PeerJS. Only game data is sent.</small>
 </main>
+
+<script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
+<script src="../charades/words.js"></script>
+<script>
+const PREFIX = "familygamenight-cc-";          // room ids on the PeerJS server
+const LETTERS = "ABCDE";
+const AXIS_CATS = ["Animals","Food & Drink","Objects","Places","Jobs","Nature & Weather","Sports & Hobbies"];
+const $ = id => document.getElementById(id);
+const show = (id, on) => $(id).classList.toggle("hide", !on);
+
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function group(id, items, value, onPick) {
+  const box = $(id); box.innerHTML = "";
+  items.forEach(([v, label]) => {
+    const b = document.createElement("button");
+    b.textContent = label; b.className = String(v) === String(value) ? "on" : "";
+    b.onclick = () => { onPick(v); };
+    box.appendChild(b);
+  });
+}
+function cellName(r, c) { return LETTERS[r] + (c + 1); }
+function wordOf(state, cell) {
+  const r = LETTERS.indexOf(cell[0]), c = Number(cell.slice(1)) - 1;
+  return { row: state.rows[r], col: state.cols[c] };
+}
+
+// Draws the grid. onCell(cell) is called when an empty square is tapped (host only).
+function drawGrid(table, state, onCell, mine) {
+  table.innerHTML = "";
+  if (!state.rows || !state.rows.length) return;
+  const zh = state.lang === "zh";
+  const head = document.createElement("tr");
+  head.appendChild(document.createElement("th"));
+  state.cols.forEach((w, c) => head.appendChild(axis(String(c + 1), w, zh)));
+  table.appendChild(head);
+  state.rows.forEach((w, r) => {
+    const tr = document.createElement("tr");
+    tr.appendChild(axis(LETTERS[r], w, zh));
+    state.cols.forEach((_, c) => {
+      const cell = cellName(r, c), td = document.createElement("td");
+      const f = state.filled[cell];
+      if (f === "ok") { td.className = "ok"; td.textContent = "✓"; }
+      else if (f === "x") { td.className = "x"; td.textContent = "✗"; }
+      else if (onCell) { const b = document.createElement("button"); b.textContent = cell; b.onclick = () => onCell(cell); td.appendChild(b); }
+      else { td.textContent = ""; }
+      if (mine === cell) td.classList.add("mine");
+      tr.appendChild(td);
+    });
+    table.appendChild(tr);
+  });
+}
+function axis(label, w, zh) {
+  const th = document.createElement("th");
+  const l = document.createElement("span"); l.className = "lab"; l.textContent = label;
+  const e = document.createElement("span"); e.textContent = w[0];
+  th.append(l, e);
+  if (zh) {
+    const z = document.createElement("span"); z.className = "zh"; z.textContent = w[1];
+    const p = document.createElement("span"); p.className = "py"; p.textContent = w[2];
+    th.append(z, p);
+  }
+  return th;
+}
+function cardHTML(box, state, cell) {
+  box.innerHTML = "";
+  if (!cell) { box.textContent = state.over ? "Game over!" : (state.started ? "No more cards. Help the others guess!" : "Waiting for the host to start…"); return; }
+  const { row, col } = wordOf(state, cell);
+  const zh = state.lang === "zh";
+  const add = (cls, text) => { const d = document.createElement("div"); d.className = cls; d.textContent = text; box.appendChild(d); return d; };
+  add("stats", "Your secret square");
+  add("cell", cell);
+  [[cell[0], row], [cell.slice(1), col]].forEach(([lab, w]) => {
+    const d = add("w", w[0]);
+    const s = document.createElement("small"); s.textContent = (isNaN(lab) ? "Row " : "Column ") + lab; d.prepend(s);
+    if (zh) { add("wz", w[1]); add("wp", w[2]); }
+  });
+}
+function statsText(state) {
+  const vals = Object.values(state.filled);
+  const ok = vals.filter(v => v === "ok").length, x = vals.filter(v => v === "x").length;
+  return "Filled " + ok + " of " + state.n * state.n + " · Lost " + x;
+}
+
+/* =========================== HOST =========================== */
+let hs = null, peer = null;
+const conns = {};          // player name -> connection
+let hostCardOpen = false;
+
+function hostLoad() { try { return JSON.parse(localStorage.getItem("crossclues-host")); } catch (e) { return null; } }
+function hostSave() { localStorage.setItem("crossclues-host", JSON.stringify(hs)); }
+function newCode() { let s = ""; const L = "ABCDEFGHJKLMNPQRSTUVWXYZ"; for (let i = 0; i < 4; i++) s += L[Math.floor(Math.random() * L.length)]; return s; }
+
+function hostSetupView() {
+  const old = hostLoad() || {};
+  const set = { n: old.n || 4, lang: old.lang || "en", hostPlays: old.hostPlays !== false };
+  const draw = () => {
+    group("sizes", [[3,"3 × 3"],[4,"4 × 4"],[5,"5 × 5"]], set.n, v => { set.n = v; draw(); });
+    group("langs", [["en","English only"],["zh","English + 中文 + pīnyīn"]], set.lang, v => { set.lang = v; draw(); });
+    group("hostPlays", [[true,"Yes"],[false,"No, board only"]], set.hostPlays, v => { set.hostPlays = v; draw(); });
+  };
+  draw();
+  $("create").onclick = () => {
+    hs = { code: newCode(), n: set.n, lang: set.lang, hostPlays: set.hostPlays, rows: [], cols: [], filled: {},
+           deck: [], hands: {}, players: [], started: false, over: false, sel: null, last: "" };
+    if (hs.hostPlays) hs.players.push("Host");
+    hostSave(); openRoom();
+  };
+  show("start", false); show("hostSetup", true);
+}
+function openRoom() {
+  show("start", false); show("hostSetup", false); show("hostView", true);
+  $("roomCode").textContent = hs.code;
+  $("netStatus").textContent = "Connecting…";
+  if (peer) peer.destroy();
+  peer = new Peer(PREFIX + hs.code);
+  peer.on("open", () => { $("netStatus").textContent = "Ready. Players can join now."; });
+  peer.on("error", err => {
+    if (err.type === "unavailable-id") $("netStatus").textContent = "That room code is busy. Wait a few seconds, then reload the page.";
+    else $("netStatus").textContent = "Connection problem (" + err.type + "). Check the internet, then reload.";
+  });
+  peer.on("disconnected", () => { $("netStatus").textContent = "Reconnecting…"; peer.reconnect(); });
+  peer.on("connection", conn => {
+    conn.on("data", d => {
+      if (!d || d.t !== "join") return;
+      let name = String(d.name || "Player").trim().slice(0, 20) || "Player";
+      if (name === "Host" && hs.hostPlays) name = "Host 2";
+      conn.pname = name;
+      conns[name] = conn;
+      if (!hs.players.includes(name)) hs.players.push(name);
+      if (hs.started && !(name in hs.hands)) hs.hands[name] = hs.deck.pop() || null;
+      hostSave(); hostRender(); sendAll();
+    });
+    conn.on("close", () => { if (conns[conn.pname] === conn) delete conns[conn.pname]; hostRender(); });
+  });
+  hostRender();
+}
+function stateFor(name) {
+  return { t: "state", n: hs.n, lang: hs.lang, rows: hs.rows, cols: hs.cols, filled: hs.filled,
+           started: hs.started, over: hs.over, msg: hs.last, card: hs.hands[name] || null, you: name };
+}
+function sendAll() { Object.entries(conns).forEach(([name, c]) => { try { if (c.open) c.send(stateFor(name)); } catch (e) {} }); }
+
+function startGame() {
+  const pool = shuffle(AXIS_CATS.flatMap(k => (DATA[k] || []).filter(w => w[4] <= 2 && w[0].length <= 14)));
+  const pickWords = pool.slice(0, hs.n * 2).map(w => [w[0], w[1], w[2]]);
+  hs.rows = pickWords.slice(0, hs.n); hs.cols = pickWords.slice(hs.n);
+  hs.filled = {}; hs.sel = null; hs.over = false; hs.started = true;
+  const cells = []; for (let r = 0; r < hs.n; r++) for (let c = 0; c < hs.n; c++) cells.push(cellName(r, c));
+  hs.deck = shuffle(cells); hs.hands = {};
+  hs.players.forEach(p => { hs.hands[p] = hs.deck.pop() || null; });
+  hs.last = "Game on! Give your clues.";
+  hostSave(); hostRender(); sendAll();
+}
+function resolve(cell) {
+  const who = hs.sel, real = hs.hands[who];
+  if (!who || !real) return;
+  if (cell === real) { hs.filled[real] = "ok"; hs.last = "✓ Right! " + who + "'s square was " + real + "."; }
+  else { hs.filled[real] = "x"; hs.last = "✗ Not " + cell + ". " + who + "'s square was " + real + "."; }
+  hs.hands[who] = hs.deck.pop() || null;
+  hs.sel = null;
+  if (!hs.deck.length && Object.values(hs.hands).every(v => !v)) {
+    hs.over = true;
+    hs.last += " Game over! " + statsText(hs) + ".";
+  }
+  if (navigator.vibrate) navigator.vibrate(cell === real ? 80 : [60, 60, 60]);
+  hostSave(); hostRender(); sendAll();
+}
+function hostRender() {
+  // players
+  const box = $("players"); box.innerHTML = "";
+  hs.players.forEach(p => {
+    const b = document.createElement("button");
+    const online = p === "Host" && hs.hostPlays ? true : !!(conns[p] && conns[p].open);
+    const hasCard = !!hs.hands[p];
+    b.textContent = (online ? "" : "⚠ ") + p + (hs.started ? (hasCard ? "" : " (no card)") : "");
+    if (!online) b.classList.add("off");
+    if (hs.sel === p) b.classList.add("on");
+    b.onclick = () => { if (!hs.started || hs.over || !hasCard) return; hs.sel = hs.sel === p ? null : p; hostRender(); };
+    box.appendChild(b);
+  });
+  if (!hs.players.length) box.textContent = "Waiting for players to join…";
+  // prompt
+  let prompt = "";
+  if (!hs.started) prompt = "When everyone has joined, tap Start game.";
+  else if (hs.over) prompt = "Game over! Tap New game to play again.";
+  else if (!hs.sel) prompt = "Who gave the clue? Tap their name.";
+  else prompt = "Now tap the square the group picked for " + hs.sel + ".";
+  $("prompt").textContent = prompt;
+  $("msg").textContent = hs.last;
+  drawGrid($("hgrid"), hs, hs.started && !hs.over && hs.sel ? resolve : null, null);
+  $("stats").textContent = hs.started ? statsText(hs) + " · Cards left " + (hs.deck.length + Object.values(hs.hands).filter(Boolean).length) : "";
+  show("startGame", !hs.started);
+  $("myCardBtn").style.display = hs.hostPlays && hs.started ? "" : "none";
+  $("myCardBtn").textContent = hostCardOpen ? "Hide my card" : "Show my card";
+  show("hostCard", hostCardOpen && hs.hostPlays);
+  if (hostCardOpen) cardHTML($("hostCard"), hs, hs.hands["Host"]);
+}
+$("startGame").onclick = startGame;
+$("myCardBtn").onclick = () => { hostCardOpen = !hostCardOpen; hostRender(); };
+$("newGame").onclick = () => {
+  if (!confirm("Start a new game? Players stay in the room.")) return;
+  hs.started = false; hs.over = false; hs.rows = []; hs.cols = []; hs.filled = {}; hs.hands = {}; hs.deck = []; hs.sel = null; hs.last = "";
+  hostCardOpen = false; hostSave(); hostRender(); sendAll();
+};
+
+/* =========================== PLAYER =========================== */
+let pconn = null, ppeer = null, lastCard = null;
+function playerJoinView() {
+  show("start", false); show("joinForm", true);
+  const saved = JSON.parse(localStorage.getItem("crossclues-player") || "{}");
+  $("code").value = saved.code || ""; $("pname").value = saved.name || "";
+}
+function joinGame() {
+  const code = $("code").value.trim().toUpperCase(), name = $("pname").value.trim();
+  if (code.length !== 4 || !name) { $("joinStatus").textContent = "Type the 4-letter code and your name."; return; }
+  localStorage.setItem("crossclues-player", JSON.stringify({ code, name }));
+  $("joinStatus").textContent = "Connecting…";
+  if (ppeer) ppeer.destroy();
+  ppeer = new Peer();
+  ppeer.on("open", () => {
+    pconn = ppeer.connect(PREFIX + code, { reliable: true });
+    pconn.on("open", () => { pconn.send({ t: "join", name }); });
+    pconn.on("data", d => { if (d && d.t === "state") playerRender(d); });
+    pconn.on("close", () => { $("pstatus").textContent = "Disconnected. Reload the page and join again with the same name."; });
+  });
+  ppeer.on("error", err => {
+    $("joinStatus").textContent = err.type === "peer-unavailable" ? "No room with that code. Check the code on the board." : "Connection problem (" + err.type + "). Try again.";
+    show("joinForm", true); show("playerView", false);
+  });
+}
+function playerRender(st) {
+  show("joinForm", false); show("playerView", true);
+  $("pmsg").textContent = st.msg || "";
+  $("pstatus").textContent = "You are " + st.you + ".";
+  cardHTML($("pcard"), st, st.card);
+  if (st.card && st.card !== lastCard) {
+    $("pcard").classList.remove("flash"); void $("pcard").offsetWidth; $("pcard").classList.add("flash");
+    if (navigator.vibrate && lastCard !== null) navigator.vibrate(120);
+  }
+  lastCard = st.card;
+  drawGrid($("pgrid"), st, null, st.card);
+  $("pstats").textContent = st.started ? statsText(st) : "";
+}
+$("join").onclick = joinGame;
+
+/* =========================== START =========================== */
+$("asHost").onclick = () => {
+  const old = hostLoad();
+  if (old && old.code && old.players && confirm("Go back to your last room (" + old.code + ")? Tap Cancel to make a new room.")) { hs = old; openRoom(); }
+  else hostSetupView();
+};
+$("asPlayer").onclick = playerJoinView;
+if (typeof Peer === "undefined") $("start").insertAdjacentHTML("beforeend", "<p class='stats'>Could not load the connection tool. Check the internet and reload.</p>");
+</script>
 </body>
 </html>
