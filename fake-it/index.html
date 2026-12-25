@@ -115,7 +115,8 @@
   <small>Phones connect over the internet through PeerJS. Only game data is sent.</small>
 </main>
 
-<script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
+<script>if (typeof Peer === "undefined") document.write('<script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"><\/script>');</script>
 <script src="questions.js"></script>
 <script>
 const PREFIX = "familygamenight-fake-";
@@ -201,6 +202,7 @@ function openRoom() {
   if (peer) peer.destroy();
   peer = new Peer(PREFIX + hs.code);
   peer.on("open", () => { $("netStatus").textContent = "Ready. Players can join now."; });
+  setTimeout(() => { if (peer && !peer.open) $("netStatus").textContent = "Still connecting… The free connection server may be slow. Wait a minute, then reload."; }, 12000);
   peer.on("error", err => {
     $("netStatus").textContent = err.type === "unavailable-id" ? "That room code is busy. Wait a few seconds, then reload." : "Connection problem (" + err.type + "). Check the internet, then reload.";
   });
@@ -367,6 +369,7 @@ function joinGame() {
   $("joinStatus").textContent = "Connecting…";
   if (ppeer) ppeer.destroy();
   ppeer = new Peer();
+  setTimeout(() => { if (!pconn || !pconn.open) $("joinStatus").textContent = "Still connecting… Check the code. If it is right, wait a minute and tap Join again."; }, 12000);
   ppeer.on("open", () => {
     pconn = ppeer.connect(PREFIX + code, { reliable: true });
     pconn.on("open", () => pconn.send({ t: "join", name }));
