@@ -32,9 +32,18 @@
   .timer button { flex:1; font-size:24px; min-height:64px; }
   #banner { display:none; background:var(--accent); color:#000; font-size:24px; font-weight:800; text-align:center; border-radius:14px; padding:14px; margin:8px 0; }
   #score { background:var(--card); border-radius:16px; padding:10px 14px; margin:10px 0; font-size:26px; }
+  #score .round { font-size:20px; color:var(--muted); margin-bottom:4px; }
   .team { display:flex; justify-content:space-between; padding:6px 8px; border-radius:10px; border-left:10px solid; margin:4px 0; }
   .team.now { background:#2b3550; font-weight:800; }
   .team b { font-size:32px; }
+  #timeup { display:none; position:fixed; inset:0; z-index:10; background:#c62828; color:#fff; text-align:center;
+            flex-direction:column; justify-content:center; align-items:center; padding:24px; }
+  #timeup.show { display:flex; animation:flash 0.5s step-end 6; }
+  @keyframes flash { 50% { background:#000; } }
+  @media (prefers-reduced-motion: reduce) { #timeup.show { animation:none; } }
+  #timeup h2 { font-size:64px; line-height:1.1; color:#fff; margin:0 0 16px; font-weight:900; }
+  #timeup p { font-size:28px; margin:0 0 28px; }
+  #timeup button { font-size:28px; background:#fff; color:#000; min-width:220px; }
   small { color:var(--muted); display:block; text-align:center; margin-top:14px; font-size:15px; }
 </style>
 </head>
@@ -43,7 +52,7 @@
   <p><a href="../" style="color:#ffd84d;font-size:22px;font-weight:700">← All games</a></p>
   <h1>Charades</h1>
 
-  <details open>
+  <details open id="settings">
     <summary>Game settings</summary>
     <h2>Mode</h2>
     <div class="row" id="modes"></div>
@@ -51,6 +60,8 @@
       <h2>Number of teams</h2>
       <div class="row" id="teams"></div>
     </div>
+    <h2>Number of rounds</h2>
+    <div class="row" id="roundsSel"></div>
     <h2>Round length</h2>
     <div class="row" id="lens"></div>
     <h2>Difficulty</h2>
@@ -88,6 +99,12 @@
   <small>Guesses in English or Chinese both count. Photos from Wikimedia Commons.</small>
 </main>
 
+<div id="timeup" role="alertdialog" aria-labelledby="tuTitle">
+  <h2 id="tuTitle">TIME'S UP!</h2>
+  <p id="tuText"></p>
+  <button id="tuOk">OK</button>
+</div>
+
 <script src="words.js"></script>
 <script>
 const PHOTO = "https://commons.wikimedia.org/wiki/Special:FilePath/";
@@ -95,10 +112,12 @@ const LEVEL = {1:"Easy", 2:"Medium", 3:"Hard"};
 const DIFFS = [["mix","Mixed"],["1","Easy"],["2","Medium"],["3","Hard"],["ramp","Gets harder"]];
 const TEAM_COLORS = ["#4da3ff","#ff7a59","#5ad17a","#c77dff"];
 const LENS = [[30,"30 sec"],[60,"1 min"],[90,"90 sec"],[120,"2 min"],[180,"3 min"]];
+const ROUNDS = [[1,"1"],[3,"3"],[5,"5"],[10,"10"],[0,"No limit"]];
 
 const $ = id => document.getElementById(id);
-let st = Object.assign({ cat:"All", lang:"en", diff:"mix", mode:"simple", nTeams:2, len:60,
-  scores:[0,0,0,0], turn:0, correct:0, skipped:0, used:[] }, JSON.parse(localStorage.getItem("charades") || "{}"));
+let st = Object.assign({ cat:"All", lang:"en", diff:"mix", mode:"simple", nTeams:2, len:60, rounds:3,
+  scores:[0,0,0,0], turn:0, correct:0, skipped:0, used:[],
+  round:1, rc:0, history:[], over:false }, JSON.parse(localStorage.getItem("charades") || "{}"));
 const save = () => localStorage.setItem("charades", JSON.stringify(st));
 
 let START = st.len;            // seconds per turn
@@ -114,7 +133,6 @@ function pool(lv) {
   const keys = st.cat === "All" ? Object.keys(DATA) : [st.cat];
   return keys.flatMap(k => DATA[k].filter(w => !lv || w[4] === lv).map(w => ({ w, k })));
 }
-function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function pick() {
   const fresh = p => p.filter(x => !used.has(x.w[0]));
   let p = fresh(pool(level()));
@@ -162,6 +180,7 @@ function group(id, items, value, onPick) {
 function render() {
   group("modes", [["simple","Simple"],["teams","Teams"]], st.mode, v => { st.mode = v; });
   group("teams", [[2,"2"],[3,"3"],[4,"4"]], st.nTeams, v => { st.nTeams = v; if (st.turn >= v) st.turn = 0; });
+  group("roundsSel", ROUNDS, st.rounds, v => { st.rounds = v; });
   group("lens", LENS, st.len, v => { st.len = v; START = v; reset(); });
   group("diffs", DIFFS, st.diff, v => { st.diff = v; showNext(); });
   group("langs", [["en","English only"],["zh","English + 中文 + pīnyīn"]], st.lang, v => { st.lang = v; showLang(); });
@@ -170,53 +189,117 @@ function render() {
   $("passRow").style.display = st.mode === "teams" ? "" : "none";
   renderScore();
 }
+function roundText() {
+  if (st.over) return "Game over";
+  return "Round " + st.round + (st.rounds ? " of " + st.rounds : "");
+}
 function renderScore() {
   const box = $("score");
+  box.innerHTML = "<div class='round'>" + roundText() + "</div>";
   if (st.mode === "simple") {
-    box.innerHTML = "✓ Correct: <b>" + st.correct + "</b> &nbsp; Skipped: <b>" + st.skipped + "</b>";
+    box.innerHTML += "✓ This round: <b>" + st.rc + "</b> &nbsp; Total: <b>" + st.correct + "</b> &nbsp; Skipped: <b>" + st.skipped + "</b>";
+    if (st.history.length) box.innerHTML += "<div class='round'>Past rounds: " + st.history.join(", ") + "</div>";
     return;
   }
-  box.innerHTML = "";
   for (let i = 0; i < st.nTeams; i++) {
     const d = document.createElement("div");
-    d.className = "team" + (i === st.turn ? " now" : "");
+    d.className = "team" + (i === st.turn && !st.over ? " now" : "");
     d.style.borderColor = TEAM_COLORS[i];
-    d.innerHTML = "<span>" + (i === st.turn ? "▶ " : "") + "Team " + (i + 1) + "</span><b>" + st.scores[i] + "</b>";
+    d.innerHTML = "<span>" + (i === st.turn && !st.over ? "▶ " : "") + "Team " + (i + 1) + "</span><b>" + st.scores[i] + "</b>";
     box.appendChild(d);
   }
 }
 
-// ---------- scoring ----------
-$("got").onclick = () => { if (st.mode === "teams") st.scores[st.turn]++; else st.correct++; save(); renderScore(); showNext(); };
-$("skip").onclick = () => { if (st.mode === "simple") st.skipped++; save(); renderScore(); showNext(); };
-$("newgame").onclick = () => { st.scores = [0,0,0,0]; st.turn = 0; st.correct = 0; st.skipped = 0; st.used = []; used.clear(); save(); reset(); render(); banner(""); };
-$("pass").onclick = () => nextTeam();
-function nextTeam() { st.turn = (st.turn + 1) % st.nTeams; save(); reset(); renderScore(); banner("Team " + (st.turn + 1) + ", get ready!"); }
+// ---------- scoring and turns ----------
+$("got").onclick = () => {
+  if (st.over) return;
+  if (st.mode === "teams") st.scores[st.turn]++; else { st.correct++; st.rc++; }
+  save(); renderScore(); showNext();
+};
+$("skip").onclick = () => { if (st.over) return; if (st.mode === "simple") st.skipped++; save(); renderScore(); showNext(); };
+$("newgame").onclick = () => {
+  Object.assign(st, { scores:[0,0,0,0], turn:0, correct:0, skipped:0, used:[], round:1, rc:0, history:[], over:false });
+  used.clear(); save(); reset(); render(); banner(""); showNext();
+};
+$("pass").onclick = () => { if (st.over) return; banner(endTurn()); };
+
+function gameOverText() {
+  if (st.mode === "simple") return "Game over! " + st.correct + " correct in " + st.history.length + " rounds.";
+  const s = st.scores.slice(0, st.nTeams), top = Math.max(...s);
+  const win = s.map((v, i) => v === top ? "Team " + (i + 1) : null).filter(Boolean);
+  return win.length > 1 ? "Game over! Tie: " + win.join(" and ") + " with " + top + "."
+                        : "Game over! " + win[0] + " wins with " + top + ".";
+}
+// Ends the current turn, moves to the next team or round, and returns a message.
+function endTurn() {
+  stop();
+  let msg;
+  if (st.mode === "teams") {
+    const done = st.turn;
+    msg = "Team " + (done + 1) + " has " + st.scores[done] + ".";
+    st.turn = (st.turn + 1) % st.nTeams;
+    if (st.turn === 0) st.round++;
+  } else {
+    msg = "This round: " + st.rc + " correct.";
+    st.history.push(st.rc); st.rc = 0; st.round++;
+  }
+  if (st.rounds && st.round > st.rounds) { st.over = true; st.round = st.rounds; msg = gameOverText(); }
+  else msg += " Next: " + (st.mode === "teams" ? "Team " + (st.turn + 1) + ", " : "") + roundText() + ".";
+  left = START; draw(); save(); renderScore();
+  return msg;
+}
 function banner(text) { $("banner").textContent = text; $("banner").style.display = text ? "block" : "none"; }
+
+// ---------- time's up screen ----------
+function timeUp(msg) {
+  $("tuTitle").textContent = st.over ? "GAME OVER!" : "TIME'S UP!";
+  $("tuText").textContent = msg.replace(/^Game over! /, "");
+  $("timeup").classList.remove("show"); void $("timeup").offsetWidth; $("timeup").classList.add("show");
+  $("tuOk").focus();
+}
+$("tuOk").onclick = () => { $("timeup").classList.remove("show"); };
+
+// ---------- sound and screen ----------
+let ac = null, lock = null;
+function soundOn() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === "suspended") ac.resume(); } catch (e) {} }
+function tone(freq, ms, delay) {
+  if (!ac) return;
+  try {
+    const o = ac.createOscillator(), g = ac.createGain(), t0 = ac.currentTime + (delay || 0) / 1000;
+    o.frequency.value = freq; g.gain.value = 0.4; o.connect(g); g.connect(ac.destination);
+    o.start(t0); o.stop(t0 + ms / 1000);
+  } catch (e) {}
+}
+async function keepAwake(on) {
+  try {
+    if (on && "wakeLock" in navigator && !lock) { lock = await navigator.wakeLock.request("screen"); lock.addEventListener("release", () => { lock = null; }); }
+    if (!on && lock) { await lock.release(); lock = null; }
+  } catch (e) {}
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && t) keepAwake(true); });
 
 // ---------- timer ----------
 function draw() { $("time").textContent = Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0"); $("time").className = left <= 10 ? "low" : ""; }
 function tick() {
   left--; draw();
+  if (left > 0 && left <= 3) tone(600, 120);
   if (left > 0) return;
-  stop(); beep(); if (navigator.vibrate) navigator.vibrate([400, 200, 400]);
-  if (st.mode === "teams") {
-    const done = st.turn + 1, pts = st.scores[st.turn];
-    st.turn = (st.turn + 1) % st.nTeams; save(); renderScore();
-    left = START; draw();
-    banner("Time's up! Team " + done + " has " + pts + ". Next: Team " + (st.turn + 1));
-  } else banner("Time's up!");
+  tone(880, 300, 0); tone(880, 300, 400); tone(660, 800, 800);
+  if (navigator.vibrate) navigator.vibrate([400, 200, 400, 200, 600]);
+  timeUp(endTurn());
 }
 function start() {
   if (t) return;
+  if (st.over) { banner("Game over. Press New game to play again."); $("settings").open = true; return; }
+  soundOn(); keepAwake(true);
+  $("settings").open = false;
   if (left <= 0) { left = START; draw(); }
   banner("");
   if (left === START) showNext();
   t = setInterval(tick, 1000);
 }
-function stop() { clearInterval(t); t = null; }
+function stop() { clearInterval(t); t = null; keepAwake(false); }
 function reset() { stop(); left = START; draw(); }
-function beep() { try { const c = new (window.AudioContext || window.webkitAudioContext)(), o = c.createOscillator(); o.frequency.value = 800; o.connect(c.destination); o.start(); setTimeout(() => o.stop(), 700); } catch (e) {} }
 $("start").onclick = start; $("stop").onclick = stop; $("reset").onclick = reset;
 
 render(); draw(); showNext();
