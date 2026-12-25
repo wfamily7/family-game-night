@@ -5,36 +5,43 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Family Feud</title>
 <style>
-  body { margin:0; font-family:sans-serif; background:#0b2a6b; color:#fff; text-align:center; }
-  .top { display:flex; justify-content:space-between; align-items:center; padding:6px 10px; }
-  .home { color:#ffd700; text-decoration:none; font-size:1.1rem; }
-  h1 { font-size:1.3rem; margin:6px; }
-  #question { font-size:1.25rem; padding:8px 12px; min-height:2.5em; }
-  #status { font-size:1.1rem; color:#ffd700; min-height:1.4em; margin:4px 10px; }
-  #board { display:grid; gap:8px; padding:8px 10px; }
-  .slot { background:#1d4fd8; border:2px solid #ffd700; border-radius:8px; padding:12px;
-          font-size:1.1rem; display:flex; justify-content:space-between; }
-  .slot.hidden { justify-content:center; color:#ffd700; }
-  .slot.peek { color:#9fb3e8; font-style:italic; }
-  #strikes { font-size:2.2rem; color:red; height:1.2em; }
-  #pot { font-size:1.1rem; margin:4px; }
-  .guessrow { display:flex; gap:6px; padding:6px 10px; }
-  .guessrow input { flex:1; font-size:1.1rem; padding:10px; border-radius:8px; border:none; }
-  .teams { display:flex; gap:8px; padding:8px 10px; }
-  .team { flex:1; background:#123; border-radius:8px; padding:8px; border:3px solid transparent; }
-  .team.on { border-color:#ffd700; }
-  .team input { width:90%; text-align:center; font-size:1rem; }
-  .score { font-size:2rem; color:#ffd700; }
-  button { font-size:1rem; padding:12px; margin:4px; border:none; border-radius:8px; }
-  .go { background:#ffd700; }
-  .x { background:#c00; color:#fff; }
-  .next { background:#2a2; color:#fff; }
-  .small { background:#345; color:#fff; font-size:.9rem; padding:8px; }
+  :root { --bg:#10131a; --card:#1c2230; --text:#fff; --accent:#ffd84d; --btn:#2b3550; --muted:#9fb0d0; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans SC",sans-serif; font-size:20px; text-align:center; }
+  main { max-width:640px; margin:0 auto; padding:12px; }
+  .top { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .home { color:var(--accent); font-size:22px; font-weight:700; }
+  h1 { font-size:26px; margin:6px 0 10px; text-align:left; }
+  #question { background:var(--card); border-radius:18px; font-size:28px; font-weight:700; line-height:1.3; padding:14px; min-height:3em; }
+  #status { font-size:22px; font-weight:700; color:var(--accent); min-height:1.4em; margin:10px 4px; line-height:1.3; }
+  #board { display:grid; gap:8px; margin:8px 0; }
+  .slot { background:#1d4fd8; border:3px solid var(--accent); border-radius:14px; padding:14px 16px; min-height:64px;
+          font-size:26px; font-weight:700; display:flex; justify-content:space-between; align-items:center; text-align:left; }
+  .slot.hidden { justify-content:center; color:var(--accent); }
+  .slot.peek { color:#b9c8ee; font-style:italic; }
+  #strikes { font-size:48px; color:#ff6b6b; height:1.2em; }
+  #pot { font-size:24px; margin:4px; }
+  .guessrow { display:flex; gap:8px; margin:8px 0; }
+  .guessrow input { flex:1; min-width:0; font:inherit; font-size:24px; padding:12px; border-radius:14px; border:0; }
+  .teams { display:flex; gap:8px; margin:10px 0; }
+  .team { flex:1; background:var(--card); border-radius:16px; padding:10px; border:4px solid transparent; }
+  .team.on { border-color:var(--accent); }
+  .team input { width:100%; text-align:center; font:inherit; font-size:22px; font-weight:700; padding:8px; border-radius:10px; border:0; }
+  .score { font-size:44px; font-weight:800; color:var(--accent); }
+  button { font:inherit; font-weight:700; color:var(--text); background:var(--btn); border:3px solid transparent; border-radius:14px; padding:12px 16px; min-height:56px; margin:4px; }
+  button:focus-visible { outline:4px solid #fff; }
+  .go { background:var(--accent); color:#000; margin:0; }
+  .x { background:#c62828; }
+  .next { background:#1f7a3d; }
+  .small { background:var(--btn); font-size:20px; }
+  .credit { color:var(--muted); display:block; text-align:center; margin-top:14px; font-size:15px; }
+  .credit a { color:var(--muted); }
 </style>
 </head>
 <body>
+<main>
 <div class="top">
-  <a class="home" href="../">← Home</a>
+  <a class="home" href="../">← All games</a>
   <button class="small" id="hostBtn" onclick="toggleHost()">Host mode: off</button>
 </div>
 <h1>Family Feud</h1>
@@ -60,6 +67,9 @@
 </div>
 <button class="next" onclick="nextQuestion()">Next question</button>
 <button class="small" onclick="resetGame()">New game</button>
+
+<small class="credit">Questions from <a href="https://github.com/iesl/protoqa-data">ProtoQA</a> (Boratko et al., 2020), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></small>
+</main>
 
 <script src="questions.js"></script>
 <script>
