@@ -8,7 +8,9 @@
 <title>Family Game Night - Charades</title>
 
 <style>
-* { box-sizing: border-box; }
+* {
+  box-sizing: border-box;
+}
 
 body {
   margin: 0;
@@ -24,8 +26,15 @@ header {
   padding: 22px 12px;
 }
 
-header h1 { margin: 0; font-size: 28px; }
-header p { margin: 7px 0 0; font-size: 17px; }
+header h1 {
+  margin: 0;
+  font-size: 29px;
+}
+
+header p {
+  margin: 7px 0 0;
+  font-size: 17px;
+}
 
 main {
   max-width: 540px;
@@ -54,7 +63,7 @@ select {
   border: 2px solid #cbd5e1;
   border-radius: 10px;
   background: white;
-  font-size: 16px;
+  font-size: 15px;
   color: #19314d;
 }
 
@@ -66,22 +75,24 @@ select {
 }
 
 .category {
-  font-size: 15px;
+  font-size: 17px;
   font-weight: bold;
   color: #56728d;
   margin: 8px;
 }
 
 #photo {
+  display: block;
   width: 100%;
-  height: 260px;
-  object-fit: cover;
+  height: 270px;
+  object-fit: contain;
+  object-position: center;
+  background: #f1f5f9;
   border-radius: 13px;
-  background: #e2e8f0;
 }
 
 #english {
-  font-size: clamp(32px, 9vw, 48px);
+  font-size: clamp(34px, 9vw, 48px);
   margin: 15px 0 5px;
   font-weight: 800;
 }
@@ -101,18 +112,22 @@ select {
 button {
   border: 0;
   border-radius: 13px;
-  padding: 17px 12px;
-  font-size: 19px;
+  padding: 16px 10px;
+  font-size: 18px;
   font-weight: bold;
   cursor: pointer;
   width: 100%;
+}
+
+button:active {
+  transform: scale(0.98);
 }
 
 .next {
   background: #f4cd70;
   color: #19314d;
   margin-top: 14px;
-  font-size: 24px;
+  font-size: 23px;
 }
 
 .secondary {
@@ -122,15 +137,23 @@ button {
 
 .controls {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
   margin-top: 12px;
 }
 
 .timer {
-  font-size: 42px;
+  font-size: 48px;
   font-weight: bold;
-  margin: 15px;
+  margin: 20px 0 5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.timer-status {
+  color: #64748b;
+  font-size: 15px;
+  min-height: 22px;
+  margin-bottom: 8px;
 }
 
 footer {
@@ -139,22 +162,35 @@ footer {
   padding: 22px;
 }
 
+@media (max-width: 380px) {
+  .settings {
+    grid-template-columns: 1fr;
+  }
+
+  .controls {
+    gap: 6px;
+  }
+
+  button {
+    font-size: 15px;
+  }
+}
 </style>
 </head>
 
 <body>
 
 <header>
-  <h1>Family Game Night</h1>
-  <p>家庭游戏之夜</p>
-  <p>🎭 CHARADES · 你比我猜</p>
+  <h1 id="heading">Family Game Night</h1>
+  <p id="subtitle">🎭 CHARADES</p>
 </header>
 
 <main>
 
 <div class="settings">
+
   <label>
-    Language / 语言
+    <span id="languageLabel">Language</span>
     <select id="language">
       <option value="both">English + 中文 + Pinyin</option>
       <option value="english">English only</option>
@@ -162,7 +198,7 @@ footer {
   </label>
 
   <label>
-    Category / 类别
+    <span id="categoryLabel">Category</span>
     <select id="category">
       <option value="all">All categories</option>
       <option value="Animals">Animals</option>
@@ -171,9 +207,11 @@ footer {
       <option value="Food">Food</option>
     </select>
   </label>
+
 </div>
 
 <div class="card">
+
   <div class="category" id="categoryName"></div>
 
   <img id="photo" alt="Charades picture">
@@ -182,141 +220,292 @@ footer {
   <div id="chinese"></div>
   <div id="pinyin"></div>
 
-  <button class="next" onclick="nextCard()">
-    NEXT CARD → 下一张
+  <button class="next" id="nextButton" onclick="nextCard()">
+    NEXT CARD →
   </button>
+
 </div>
 
-<div class="timer" id="timer">60</div>
+<div class="timer" id="timer">01:00</div>
+
+<div class="timer-status" id="timerStatus">
+  Ready to play!
+</div>
 
 <div class="controls">
-  <button class="secondary" onclick="startTimer()">
-    START TIMER
+
+  <button class="secondary" id="startButton" onclick="startTimer()">
+    ▶ Start
   </button>
-  <button class="secondary" onclick="resetTimer()">
-    RESET TIMER
+
+  <button class="secondary" id="pauseButton" onclick="pauseTimer()">
+    ⏸ Pause
   </button>
+
+  <button class="secondary" id="resetButton" onclick="resetTimer()">
+    ↻ Reset
+  </button>
+
 </div>
 
-<footer>
-  Family Game Night · 家庭游戏之夜
+<footer id="footer">
+  Family Game Night
 </footer>
 
 </main>
 
 <script>
+
 const cards = [
+
   {
-    en: "Dog", zh: "狗", py: "gǒu",
+    en: "Dog",
+    zh: "狗",
+    py: "gǒu",
     cat: "Animals",
     img: "https://images.unsplash.com/photo-1552053831-71594a27632d"
   },
+
   {
-    en: "Cat", zh: "猫", py: "māo",
+    en: "Cat",
+    zh: "猫",
+    py: "māo",
     cat: "Animals",
     img: "https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba"
   },
+
   {
-    en: "Panda", zh: "熊猫", py: "xióng māo",
+    en: "Panda",
+    zh: "熊猫",
+    py: "xióng māo",
     cat: "Animals",
     img: "https://images.unsplash.com/photo-1564349683136-77e08dba1ef7"
   },
+
   {
-    en: "Elephant", zh: "大象", py: "dà xiàng",
+    en: "Elephant",
+    zh: "大象",
+    py: "dà xiàng",
     cat: "Animals",
     img: "https://images.unsplash.com/photo-1557050543-4d5f4e07ef46"
   },
+
   {
-    en: "Riding a bicycle", zh: "骑自行车",
+    en: "Monkey",
+    zh: "猴子",
+    py: "hóu zi",
+    cat: "Animals",
+    img: "https://images.unsplash.com/photo-1540573133985-87b6da6d54a9"
+  },
+
+  {
+    en: "Riding a bicycle",
+    zh: "骑自行车",
     py: "qí zì xíng chē",
     cat: "Actions",
     img: "https://images.unsplash.com/photo-1485965120184-e220f721d03e"
   },
+
   {
-    en: "Swimming", zh: "游泳", py: "yóu yǒng",
-    cat: "Sports",
-    img: "https://images.unsplash.com/photo-1530549387789-4c1017266635"
-  },
-  {
-    en: "Cooking", zh: "做饭", py: "zuò fàn",
-    cat: "Food",
-    img: "https://images.unsplash.com/photo-1556911220-bff31c812dba"
-  },
-  {
-    en: "Dancing", zh: "跳舞", py: "tiào wǔ",
+    en: "Dancing",
+    zh: "跳舞",
+    py: "tiào wǔ",
     cat: "Actions",
     img: "https://images.unsplash.com/photo-1508700115892-45ecd05ae2ad"
   },
+
   {
-    en: "Basketball", zh: "篮球", py: "lán qiú",
-    cat: "Sports",
-    img: "https://images.unsplash.com/photo-1546519638-68e109498ffc"
-  },
-  {
-    en: "Playing guitar", zh: "弹吉他",
+    en: "Playing guitar",
+    zh: "弹吉他",
     py: "tán jí tā",
     cat: "Actions",
     img: "https://images.unsplash.com/photo-1510915361894-db8b60106cb1"
   },
+
   {
-    en: "Pizza", zh: "披萨", py: "pī sà",
+    en: "Swimming",
+    zh: "游泳",
+    py: "yóu yǒng",
+    cat: "Sports",
+    img: "https://images.unsplash.com/photo-1530549387789-4c1017266635"
+  },
+
+  {
+    en: "Basketball",
+    zh: "篮球",
+    py: "lán qiú",
+    cat: "Sports",
+    img: "https://images.unsplash.com/photo-1546519638-68e109498ffc"
+  },
+
+  {
+    en: "Cooking",
+    zh: "做饭",
+    py: "zuò fàn",
+    cat: "Food",
+    img: "https://images.unsplash.com/photo-1556911220-bff31c812dba"
+  },
+
+  {
+    en: "Pizza",
+    zh: "披萨",
+    py: "pī sà",
     cat: "Food",
     img: "https://images.unsplash.com/photo-1513104890138-7c749659a591"
-  },
-  {
-    en: "Monkey", zh: "猴子", py: "hóu zi",
-    cat: "Animals",
-    img: "https://images.unsplash.com/photo-1540573133985-87b6da6d54a9"
   }
+
 ];
 
-let current = null;
-let remaining = 60;
-let interval = null;
-let previousIndex = -1;
+const translations = {
+
+  english: {
+    heading: "Family Game Night",
+    subtitle: "🎭 CHARADES",
+    language: "Language",
+    category: "Category",
+    all: "All categories",
+    Animals: "Animals",
+    Actions: "Actions",
+    Sports: "Sports",
+    Food: "Food",
+    next: "NEXT CARD →",
+    start: "▶ Start",
+    pause: "⏸ Pause",
+    reset: "↻ Reset",
+    ready: "Ready to play!",
+    running: "Timer running...",
+    paused: "Timer paused",
+    finished: "Time's up!",
+    footer: "Family Game Night"
+  },
+
+  both: {
+    heading: "Family Game Night · 家庭游戏之夜",
+    subtitle: "🎭 CHARADES · 你比我猜",
+    language: "Language / 语言",
+    category: "Category / 类别",
+    all: "All categories / 所有类别",
+    Animals: "Animals / 动物",
+    Actions: "Actions / 动作",
+    Sports: "Sports / 运动",
+    Food: "Food / 食物",
+    next: "NEXT CARD → 下一张",
+    start: "▶ Start / 开始",
+    pause: "⏸ Pause / 暂停",
+    reset: "↻ Reset / 重置",
+    ready: "Ready to play! / 准备开始！",
+    running: "Timer running... / 计时中...",
+    paused: "Timer paused / 已暂停",
+    finished: "Time's up! / 时间到！",
+    footer: "Family Game Night · 家庭游戏之夜"
+  }
+
+};
 
 const language = document.getElementById("language");
 const category = document.getElementById("category");
 
 language.value = localStorage.getItem("language") || "both";
 
+let current = null;
+let previousCard = null;
+let remaining = 60;
+let interval = null;
+let running = false;
+
+function t(key) {
+  return translations[language.value][key];
+}
+
+function updateInterface() {
+
+  const bilingual = language.value === "both";
+
+  document.documentElement.lang = bilingual ? "zh-CN" : "en";
+
+  document.getElementById("heading").textContent = t("heading");
+  document.getElementById("subtitle").textContent = t("subtitle");
+  document.getElementById("languageLabel").textContent = t("language");
+  document.getElementById("categoryLabel").textContent = t("category");
+  document.getElementById("nextButton").textContent = t("next");
+  document.getElementById("startButton").textContent = t("start");
+  document.getElementById("pauseButton").textContent = t("pause");
+  document.getElementById("resetButton").textContent = t("reset");
+  document.getElementById("footer").textContent = t("footer");
+
+  category.options[0].text = t("all");
+
+  for (const name of ["Animals", "Actions", "Sports", "Food"]) {
+    const option = Array.from(category.options).find(
+      option => option.value === name
+    );
+    option.text = t(name);
+  }
+
+  if (current) showCard();
+
+  updateTimerDisplay();
+
+  if (running) {
+    document.getElementById("timerStatus").textContent = t("running");
+  } else if (remaining < 60 && remaining > 0) {
+    document.getElementById("timerStatus").textContent = t("paused");
+  } else if (remaining === 0) {
+    document.getElementById("timerStatus").textContent = t("finished");
+  } else {
+    document.getElementById("timerStatus").textContent = t("ready");
+  }
+
+}
+
 language.addEventListener("change", () => {
   localStorage.setItem("language", language.value);
-  showCard();
+  updateInterface();
 });
 
-category.addEventListener("change", showCard);
+category.addEventListener("change", () => {
+  nextCard();
+});
 
 function nextCard() {
-  const filtered = cards.filter(c =>
-    category.value === "all" || c.cat === category.value
+
+  const filtered = cards.filter(card =>
+    category.value === "all" || card.cat === category.value
   );
 
   if (!filtered.length) return;
 
-  let index = Math.floor(Math.random() * filtered.length);
+  let available = filtered.filter(card => card !== previousCard);
 
-  if (filtered.length > 1) {
-    while (index === previousIndex) {
-      index = Math.floor(Math.random() * filtered.length);
-    }
+  if (!available.length) {
+    available = filtered;
   }
 
-  previousIndex = index;
-  current = filtered[index];
+  const index = Math.floor(Math.random() * available.length);
+
+  current = available[index];
+  previousCard = current;
+
   showCard();
+
 }
 
 function showCard() {
+
   if (!current) return;
 
   document.getElementById("categoryName").textContent =
-    current.cat.toUpperCase();
+    t(current.cat);
 
-  document.getElementById("photo").src =
-    current.img + "?auto=format&fit=crop&w=1000&q=80";
+  const image = document.getElementById("photo");
 
-  document.getElementById("english").textContent = current.en;
+  image.src = current.img +
+    "?auto=format&fit=crop&w=1000&q=85";
+
+  image.alt = current.en;
+
+  document.getElementById("english").textContent =
+    current.en;
 
   const bilingual = language.value === "both";
 
@@ -325,32 +514,87 @@ function showCard() {
 
   document.getElementById("pinyin").textContent =
     bilingual ? current.py : "";
+
+}
+
+function updateTimerDisplay() {
+
+  const minutes = Math.floor(remaining / 60);
+  const seconds = remaining % 60;
+
+  document.getElementById("timer").textContent =
+    String(minutes).padStart(2, "0") +
+    ":" +
+    String(seconds).padStart(2, "0");
+
 }
 
 function startTimer() {
-  if (interval) return;
+
+  if (running || remaining === 0) return;
+
+  running = true;
+
+  document.getElementById("timerStatus").textContent = t("running");
 
   interval = setInterval(() => {
+
     remaining--;
-    document.getElementById("timer").textContent = remaining;
+
+    updateTimerDisplay();
 
     if (remaining <= 0) {
+
       clearInterval(interval);
       interval = null;
-      alert("Time is up! 时间到！");
+      running = false;
+
+      document.getElementById("timerStatus").textContent =
+        t("finished");
+
+      if ("vibrate" in navigator) {
+        navigator.vibrate([300, 150, 300]);
+      }
+
     }
+
   }, 1000);
+
+}
+
+function pauseTimer() {
+
+  if (!running) return;
+
+  clearInterval(interval);
+  interval = null;
+  running = false;
+
+  document.getElementById("timerStatus").textContent =
+    t("paused");
+
 }
 
 function resetTimer() {
+
   clearInterval(interval);
   interval = null;
+  running = false;
   remaining = 60;
-  document.getElementById("timer").textContent = remaining;
+
+  updateTimerDisplay();
+
+  document.getElementById("timerStatus").textContent =
+    t("ready");
+
 }
 
+updateInterface();
 nextCard();
+
 </script>
 
 </body>
 </html>
+
+
