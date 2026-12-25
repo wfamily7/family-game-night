@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Family Feud</title>
+<style>
+  body { margin:0; font-family:sans-serif; background:#0b2a6b; color:#fff; text-align:center; }
+  .home { color:#ffd700; display:block; margin:10px; text-align:left; text-decoration:none; font-size:1.1rem; }
+  h1 { font-size:1.3rem; margin:12px; }
+  #question { font-size:1.2rem; padding:10px; min-height:3em; }
+  #board { display:grid; gap:8px; padding:10px; }
+  .slot { background:#1d4fd8; border:2px solid #ffd700; border-radius:8px; padding:14px;
+          font-size:1.1rem; display:flex; justify-content:space-between; }
+  .slot.hidden { justify-content:center; color:#ffd700; }
+  #strikes { font-size:2.5rem; color:red; height:1.2em; }
+  #pot { font-size:1.1rem; margin:6px; }
+  .teams { display:flex; gap:8px; padding:10px; }
+  .team { flex:1; background:#123; border-radius:8px; padding:10px; }
+  .team input { width:90%; text-align:center; font-size:1rem; }
+  .score { font-size:2rem; color:#ffd700; }
+  button { font-size:1rem; padding:12px; margin:4px; border:none; border-radius:8px; }
+  .x { background:#c00; color:#fff; }
+  .award { background:#ffd700; }
+  .next { background:#2a2; color:#fff; }
+</style>
+</head>
+<body>
+<a class="home" href="../">← Home</a>
+<h1>Family Feud</h1>
+<div id="question"></div>
+<div id="board"></div>
+<div id="strikes"></div>
+<div id="pot">Round points: 0</div>
+<button class="x" onclick="strike()">✗ Wrong</button>
+<button class="next" onclick="revealAll()">Show all</button>
+
+<div class="teams">
+  <div class="team"><input id="name0" value="Team 1" onchange="save()">
+    <div class="score" id="score0">0</div>
+    <button class="award" onclick="award(0)">Give points</button></div>
+  <div class="team"><input id="name1" value="Team 2" onchange="save()">
+    <div class="score" id="score1">0</div>
+    <button class="award" onclick="award(1)">Give points</button></div>
+</div>
+<button class="next" onclick="nextQuestion()">Next question</button>
+<button onclick="resetGame()">New game</button>
+
+<script>
+// Your questions. Points in each question should add up to about 100.
+const QUESTIONS = [
+  { q: "Name something people do on a lazy Sunday",
+    a: [["Sleep in",38],["Watch TV",24],["Eat brunch",14],["Read",9],["Nap",8],["Play games",7]] },
+  { q: "Name a food kids hate",
+    a: [["Broccoli",41],["Brussels sprouts",22],["Spinach",15],["Liver",10],["Peas",7],["Fish",5]] },
+  { q: "Name something you bring to the beach",
+    a: [["Towel",35],["Sunscreen",27],["Umbrella",14],["Cooler",10],["Chair",8],["Ball",6]] }
+];
+
+let s = JSON.parse(localStorage.getItem("feud")) || fresh();
+
+function fresh() {
+  return { order: shuffle([...QUESTIONS.keys()]), i: 0, shown: [], strikes: 0,
+           scores: [0,0], names: ["Team 1","Team 2"], awarded: false };
+}
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+function current() { return QUESTIONS[s.order[s.i % s.order.length]]; }
+function pot() { return s.shown.reduce((sum, k) => sum + current().a[k][1], 0); }
+
+function draw() {
+  const cur = current();
+  document.getElementById("question").textContent = cur.q;
+  const board = document.getElementById("board");
+  board.innerHTML = "";
+  cur.a.slice(0, 8).forEach(([text, pts], k) => {
+    const d = document.createElement("div");
+    const open = s.shown.includes(k);
+    d.className = "slot" + (open ? "" : " hidden");
+    d.innerHTML = open ? `<span>${text}</span><b>${pts}</b>` : `${k + 1}`;
+    d.onclick = () => { if (!open) { s.shown.push(k); save(); } };
+    board.appendChild(d);
+  });
+  document.getElementById("strikes").textContent = "✗".repeat(s.strikes);
+  document.getElementById("pot").textContent = "Round points: " + pot();
+  [0,1].forEach(t => {
+    document.getElementById("score" + t).textContent = s.scores[t];
+    document.getElementById("name" + t).value = s.names[t];
+  });
+}
+function save() {
+  s.names = [0,1].map(t => document.getElementById("name" + t).value);
+  localStorage.setItem("feud", JSON.stringify(s));
+  draw();
+}
+function strike() { if (s.strikes < 3) { s.strikes++; save(); } }
+function revealAll() { s.shown = current().a.slice(0, 8).map((_, k) => k); save(); }
+function award(t) {
+  if (s.awarded) return alert("Points already given this round.");
+  s.scores[t] += pot(); s.awarded = true; save();
+}
+function nextQuestion() { s.i++; s.shown = []; s.strikes = 0; s.awarded = false; save(); }
+function resetGame() { if (confirm("Start a new game?")) { s = fresh(); save(); } }
+
+draw();
+</script>
+</body>
+</html>
