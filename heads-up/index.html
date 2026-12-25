@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Family Game Night: Heads Up</title>
+<style>
+  :root { --bg:#10131a; --card:#1c2230; --text:#fff; --accent:#ffd84d; --btn:#2b3550; --muted:#9fb0d0; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans SC",sans-serif; font-size:20px; }
+  main { max-width:640px; margin:0 auto; padding:12px; }
+  h1 { font-size:26px; margin:6px 0 10px; }
+  h2 { font-size:18px; color:var(--muted); margin:12px 0 6px; font-weight:600; }
+  details { background:#161b26; border-radius:16px; padding:8px 10px; margin-bottom:12px; }
+  summary { font-size:22px; font-weight:700; padding:8px 4px; cursor:pointer; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
+  .row button { flex:1 1 30%; }
+  button { font:inherit; font-weight:700; color:var(--text); background:var(--btn); border:3px solid transparent; border-radius:14px; padding:12px 14px; min-height:56px; }
+  button.on { background:var(--accent); color:#000; }
+  button:focus-visible { outline:4px solid #fff; }
+  #go { width:100%; background:#1f7a3d; font-size:30px; min-height:80px; margin:8px 0; }
+  #banner { display:none; background:var(--accent); color:#000; font-size:24px; font-weight:800; text-align:center; border-radius:14px; padding:14px; margin:8px 0; }
+  #score { background:var(--card); border-radius:16px; padding:10px 14px; margin:10px 0; font-size:26px; }
+  #score .round { font-size:20px; color:var(--muted); margin-bottom:4px; }
+  .team { display:flex; justify-content:space-between; padding:6px 8px; border-radius:10px; border-left:10px solid; margin:4px 0; }
+  .team.now { background:#2b3550; font-weight:800; }
+  .team b { font-size:32px; }
+  .how { background:var(--card); border-radius:16px; padding:10px 14px; font-size:18px; color:#cfd8ea; line-height:1.4; }
+  small { color:var(--muted); display:block; text-align:center; margin-top:14px; font-size:15px; }
+
+  /* play screen */
+  #play { display:none; position:fixed; inset:0; z-index:10; background:var(--bg); }
+  #play.show { display:block; }
+  #play.ok { background:#1f7a3d; }
+  #play.pass { background:#b26a00; }
+  #play.ok #stage, #play.pass #stage { visibility:hidden; }
+  #flashText { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:16vmin; font-weight:900; pointer-events:none; }
+  #ptime { position:absolute; top:6px; left:0; right:0; text-align:center; font-size:9vmin; font-weight:800; pointer-events:none; font-variant-numeric:tabular-nums; }
+  #ptime.low { color:#ff6b6b; }
+  #stage { position:absolute; inset:14vmin 2vw 12vmin; display:flex; align-items:center; justify-content:center; gap:3vw; pointer-events:none; }
+  #pphoto { max-width:38vw; max-height:100%; object-fit:contain; border-radius:12px; display:none; background:#000; }
+  #txt { text-align:center; }
+  #pcat { font-size:4vmin; color:var(--muted); }
+  #pen { font-size:13vmin; font-weight:900; line-height:1.05; }
+  #pzh { font-size:11vmin; color:var(--accent); font-weight:800; line-height:1.2; }
+  #ppy { font-size:7vmin; color:#cfe3ff; }
+  @media (orientation: portrait) { #stage { flex-direction:column; } #pphoto { max-width:80vw; max-height:35vh; } }
+  .zone { position:absolute; top:0; bottom:0; width:50%; background:transparent; border:0; border-radius:0; min-height:0; padding:0; }
+  #zPass { left:0; } #zOk { right:0; }
+  .zlabel { position:absolute; bottom:10px; font-size:5vmin; font-weight:800; pointer-events:none; }
+  #lPass { left:14px; color:#ffb347; } #lOk { right:14px; color:#5ad17a; }
+  #quit { position:absolute; top:8px; left:8px; z-index:2; font-size:18px; min-height:44px; padding:6px 12px; }
+  #results { display:none; position:absolute; inset:0; overflow:auto; padding:20px; background:var(--bg); z-index:3; }
+  #results.flash { animation:flash 0.5s step-end 6; }
+  @keyframes flash { 50% { background:#c62828; } }
+  @media (prefers-reduced-motion: reduce) { #results.flash { animation:none; } }
+  #resTitle { font-size:44px; margin:0 0 4px; }
+  #resHint { color:var(--muted); font-size:18px; margin:0 0 10px; }
+  .r { display:block; width:100%; text-align:left; margin:6px 0; font-size:24px; }
+  .r.ok { background:#1f5a32; } .r.no { background:#4a2b2b; }
+  #done { width:100%; font-size:28px; min-height:72px; margin-top:12px; background:var(--accent); color:#000; }
+</style>
+</head>
+<body>
+<main>
+  <p><a href="../" style="color:#ffd84d;font-size:22px;font-weight:700">← All games</a></p>
+  <h1>Heads Up</h1>
+
+  <div id="score"></div>
+  <div id="banner" role="status"></div>
+  <button id="go">Start turn</button>
+
+  <details id="settings" open>
+    <summary>Game settings</summary>
+    <h2>Mode</h2>
+    <div class="row" id="modes"></div>
+    <div id="teamBox">
+      <h2>Number of teams</h2>
+      <div class="row" id="teams"></div>
+    </div>
+    <h2>Number of rounds</h2>
+    <div class="row" id="roundsSel"></div>
+    <h2>Round length</h2>
+    <div class="row" id="lens"></div>
+    <h2>Generation (famous people and characters)</h2>
+    <div class="row" id="gens"></div>
+    <h2>Difficulty</h2>
+    <div class="row" id="diffs"></div>
+    <h2>Language</h2>
+    <div class="row" id="langs"></div>
+    <h2>Category</h2>
+    <div class="row" id="cats"></div>
+    <h2>Controls</h2>
+    <div class="row" id="ctrls"></div>
+    <div class="row"><button id="newgame">New game (clear scores)</button></div>
+  </details>
+
+  <div class="how">Turn the phone sideways and hold it on your forehead, screen facing out. Others give clues. Tilt down or tap the right side when you get it. Tilt up or tap the left side to pass.</div>
+  <small>Guesses in English or Chinese both count. Photos from Wikimedia Commons.</small>
+</main>
+
+<div id="play">
+  <div id="ptime">1:00</div>
+  <div id="stage">
+    <img id="pphoto" alt="">
+    <div id="txt">
+      <div id="pcat"></div>
+      <div id="pen"></div>
+      <div id="pzh"></div>
+      <div id="ppy"></div>
+    </div>
+  </div>
+  <div id="flashText"></div>
+  <button class="zone" id="zPass" aria-label="Pass"></button>
+  <button class="zone" id="zOk" aria-label="Correct"></button>
+  <div class="zlabel" id="lPass">◀ PASS</div>
+  <div class="zlabel" id="lOk">CORRECT ▶</div>
+  <button id="quit">End turn</button>
+  <div id="results" role="alertdialog" aria-labelledby="resTitle">
+    <h2 id="resTitle"></h2>
+    <p id="resHint">Tap a word to change it.</p>
+    <div id="resList"></div>
+    <button id="done">Done</button>
+  </div>
+</div>
+
+<script src="../charades/words.js"></script>
+<script src="people.js"></script>
+<script>
+const DECKS = Object.assign({}, PEOPLE, DATA);
+const PHOTO = "https://commons.wikimedia.org/wiki/Special:FilePath/";
+const LEVEL = {1:"Easy", 2:"Medium", 3:"Hard"};
+const DIFFS = [["mix","Mixed"],["1","Easy"],["2","Medium"],["3","Hard"],["ramp","Gets harder"]];
+const GENS = [["all","All ages"],["mil","Millennial"],["genz","Gen Z"],["mix","Mix of all"]];
+const TEAM_COLORS = ["#4da3ff","#ff7a59","#5ad17a","#c77dff"];
+const LENS = [[30,"30 sec"],[60,"1 min"],[90,"90 sec"],[120,"2 min"],[180,"3 min"]];
+const ROUNDS = [[1,"1"],[3,"3"],[5,"5"],[10,"10"],[0,"No limit"]];
+
+const $ = id => document.getElementById(id);
+let st = Object.assign({ cat:"All", lang:"en", diff:"mix", gen:"mix", ctrl:"tilt", mode:"simple", nTeams:2, len:60, rounds:3,
+  scores:[0,0,0,0], turn:0, correct:0, used:[], round:1, history:[], over:false }, JSON.parse(localStorage.getItem("headsup") || "{}"));
+const save = () => localStorage.setItem("headsup", JSON.stringify(st));
+
+let START = st.len, left = START, t = null, current = null, phase = "off", turnList = [], armed = false;
+const used = new Set(st.used); // words already shown this game (cleared by "New game")
+
+// ---------- words ----------
+function level() {
+  if (st.diff === "ramp") return left > START * 2 / 3 ? 1 : left > START / 3 ? 2 : 3;
+  return st.diff === "mix" ? 0 : Number(st.diff);
+}
+function genOk(w) { return !w[5] || st.gen === "mix" || w[5] === st.gen; }
+function pool(lv) {
+  const keys = st.cat === "All" ? Object.keys(DECKS) : [st.cat];
+  return keys.flatMap(k => DECKS[k].filter(w => genOk(w) && (!lv || w[4] === lv)).map(w => ({ w, k })));
+}
+function pick() {
+  const fresh = p => p.filter(x => !used.has(x.w[0]));
+  let p = fresh(pool(level()));
+  if (!p.length) p = fresh(pool(0));
+  if (!p.length) { pool(0).forEach(x => used.delete(x.w[0])); p = pool(level()); if (!p.length) p = pool(0); }
+  const x = p[Math.floor(Math.random() * p.length)];
+  used.add(x.w[0]); st.used = [...used]; save();
+  return x;
+}
+function showWord() {
+  current = pick();
+  const { w, k } = current;
+  $("pcat").textContent = k;
+  $("pen").textContent = w[0];
+  $("pzh").textContent = st.lang === "zh" ? w[1] : "";
+  $("ppy").textContent = st.lang === "zh" ? w[2] : "";
+  const img = $("pphoto");
+  img.style.display = "none"; img.removeAttribute("src");
+  if (w[3]) {
+    img.alt = w[0];
+    img.onload = () => { img.style.display = "block"; };
+    img.onerror = () => { img.style.display = "none"; };
+    img.src = PHOTO + encodeURIComponent(w[3]) + "?width=640";
+  }
+}
+
+// ---------- setup screen ----------
+function group(id, items, value, onPick) {
+  const box = $(id); box.innerHTML = "";
+  items.forEach(([v, label]) => {
+    const b = document.createElement("button");
+    b.textContent = label; b.className = String(v) === String(value) ? "on" : "";
+    b.onclick = () => { onPick(v); save(); render(); };
+    box.appendChild(b);
+  });
+}
+function render() {
+  group("modes", [["simple","Simple"],["teams","Teams"]], st.mode, v => { st.mode = v; });
+  group("teams", [[2,"2"],[3,"3"],[4,"4"]], st.nTeams, v => { st.nTeams = v; if (st.turn >= v) st.turn = 0; });
+  group("roundsSel", ROUNDS, st.rounds, v => { st.rounds = v; });
+  group("lens", LENS, st.len, v => { st.len = v; START = v; });
+  group("gens", GENS, st.gen, v => { st.gen = v; });
+  group("diffs", DIFFS, st.diff, v => { st.diff = v; });
+  group("langs", [["en","English only"],["zh","English + 中文 + pīnyīn"]], st.lang, v => { st.lang = v; });
+  group("cats", [["All","All"], ...Object.keys(DECKS).map(c => [c, c])], st.cat, v => { st.cat = v; });
+  group("ctrls", [["tilt","Tilt + tap"],["tap","Tap only"]], st.ctrl, v => { st.ctrl = v; });
+  $("teamBox").style.display = st.mode === "teams" ? "" : "none";
+  $("go").textContent = st.over ? "Game over" : (st.mode === "teams" ? "Start Team " + (st.turn + 1) + "'s turn" : "Start turn");
+  renderScore();
+}
+function roundText() { return st.over ? "Game over" : "Round " + st.round + (st.rounds ? " of " + st.rounds : ""); }
+function renderScore() {
+  const box = $("score");
+  box.innerHTML = "<div class='round'>" + roundText() + "</div>";
+  if (st.mode === "simple") {
+    box.innerHTML += "✓ Total correct: <b>" + st.correct + "</b>";
+    if (st.history.length) box.innerHTML += "<div class='round'>Past rounds: " + st.history.join(", ") + "</div>";
+    return;
+  }
+  for (let i = 0; i < st.nTeams; i++) {
+    const d = document.createElement("div");
+    d.className = "team" + (i === st.turn && !st.over ? " now" : "");
+    d.style.borderColor = TEAM_COLORS[i];
+    d.innerHTML = "<span>" + (i === st.turn && !st.over ? "▶ " : "") + "Team " + (i + 1) + "</span><b>" + st.scores[i] + "</b>";
+    box.appendChild(d);
+  }
+}
+function banner(text) { $("banner").textContent = text; $("banner").style.display = text ? "block" : "none"; }
+$("newgame").onclick = () => {
+  Object.assign(st, { scores:[0,0,0,0], turn:0, correct:0, used:[], round:1, history:[], over:false });
+  used.clear(); save(); render(); banner("");
+};
+function gameOverText() {
+  if (st.mode === "simple") return "Game over! " + st.correct + " correct in " + st.history.length + " rounds.";
+  const s = st.scores.slice(0, st.nTeams), top = Math.max(...s);
+  const win = s.map((v, i) => v === top ? "Team " + (i + 1) : null).filter(Boolean);
+  return win.length > 1 ? "Game over! Tie: " + win.join(" and ") + " with " + top + "."
+                        : "Game over! " + win[0] + " wins with " + top + ".";
+}
+
+// ---------- sound and screen ----------
+let ac = null, lock = null;
+function soundOn() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === "suspended") ac.resume(); } catch (e) {} }
+function tone(freq, ms, delay) {
+  if (!ac) return;
+  try {
+    const o = ac.createOscillator(), g = ac.createGain(), t0 = ac.currentTime + (delay || 0) / 1000;
+    o.frequency.value = freq; g.gain.value = 0.4; o.connect(g); g.connect(ac.destination);
+    o.start(t0); o.stop(t0 + ms / 1000);
+  } catch (e) {}
+}
+async function keepAwake(on) {
+  try {
+    if (on && "wakeLock" in navigator && !lock) { lock = await navigator.wakeLock.request("screen"); lock.addEventListener("release", () => { lock = null; }); }
+    if (!on && lock) { await lock.release(); lock = null; }
+  } catch (e) {}
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && phase !== "off") keepAwake(true); });
+
+// ---------- a turn ----------
+function drawTime() { $("ptime").textContent = Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0"); $("ptime").className = left <= 10 ? "low" : ""; }
+async function startTurn() {
+  if (st.over) { banner("Game over. Press New game to play again."); return; }
+  soundOn(); keepAwake(true); banner("");
+  if (st.ctrl === "tilt" && window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === "function") {
+    try { await DeviceOrientationEvent.requestPermission(); } catch (e) {}
+  }
+  try { const r = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); if (r) r.catch(() => {}); } catch (e) {}
+  turnList = []; left = START; drawTime();
+  $("results").style.display = "none"; $("results").classList.remove("flash");
+  $("stage").style.visibility = ""; $("play").className = "show";
+  phase = "count";
+  let n = 3;
+  const count = () => {
+    $("pphoto").style.display = "none"; $("pcat").textContent = "";
+    $("pen").textContent = n; $("pzh").textContent = "Put the phone on your forehead"; $("ppy").textContent = "";
+    tone(600, 120);
+  };
+  count();
+  const c = setInterval(() => {
+    n--;
+    if (n > 0) { count(); return; }
+    clearInterval(c);
+    if (phase !== "count") return;
+    tone(900, 250);
+    phase = "word"; armed = false; showWord();
+    t = setInterval(tick, 1000);
+  }, 1000);
+}
+function answer(ok) {
+  if (phase !== "word") return;
+  turnList.push({ w: current.w, ok });
+  phase = "flash";
+  $("play").classList.add(ok ? "ok" : "pass");
+  $("flashText").textContent = ok ? "Correct!" : "Pass";
+  tone(ok ? 990 : 330, 200);
+  if (navigator.vibrate) navigator.vibrate(ok ? 80 : [40, 60, 40]);
+  setTimeout(() => {
+    $("play").classList.remove("ok", "pass"); $("flashText").textContent = "";
+    if (phase === "flash") { phase = "word"; armed = false; showWord(); }
+  }, 600);
+}
+function tick() {
+  left--; drawTime();
+  if (left > 0 && left <= 3) tone(600, 120);
+  if (left <= 0) endPlay();
+}
+function endPlay() {
+  clearInterval(t); t = null;
+  if (phase === "off" || phase === "done") return;
+  const timeUp = left <= 0;
+  phase = "done";
+  $("play").classList.remove("ok", "pass"); $("flashText").textContent = "";
+  if (timeUp) { tone(880, 300, 0); tone(880, 300, 400); tone(660, 800, 800); if (navigator.vibrate) navigator.vibrate([400, 200, 400, 200, 600]); }
+  $("results").style.display = "block";
+  $("results").classList.remove("flash"); void $("results").offsetWidth;
+  if (timeUp) $("results").classList.add("flash");
+  renderResults(timeUp);
+  $("done").focus();
+}
+function renderResults(timeUp) {
+  const n = turnList.filter(x => x.ok).length;
+  $("resTitle").textContent = (timeUp === false ? "Turn over! " : "Time's up! ") + n + " correct";
+  const list = $("resList"); list.innerHTML = "";
+  if (!turnList.length) list.textContent = "No words this turn.";
+  turnList.forEach(x => {
+    const b = document.createElement("button");
+    b.className = "r " + (x.ok ? "ok" : "no");
+    b.textContent = (x.ok ? "✓ " : "✗ ") + x.w[0] + (st.lang === "zh" ? "  " + x.w[1] : "");
+    b.onclick = () => { x.ok = !x.ok; renderResults(timeUp); };
+    list.appendChild(b);
+  });
+}
+function finishTurn() {
+  const pts = turnList.filter(x => x.ok).length;
+  let msg;
+  if (st.mode === "teams") {
+    const d = st.turn;
+    st.scores[d] += pts;
+    msg = "Team " + (d + 1) + " got " + pts + ".";
+    st.turn = (st.turn + 1) % st.nTeams;
+    if (st.turn === 0) st.round++;
+  } else {
+    st.correct += pts; st.history.push(pts);
+    msg = "This round: " + pts + " correct.";
+    st.round++;
+  }
+  if (st.rounds && st.round > st.rounds) { st.over = true; st.round = st.rounds; msg = gameOverText(); }
+  else msg += " Next: " + (st.mode === "teams" ? "Team " + (st.turn + 1) + ", " : "") + roundText() + ".";
+  save(); phase = "off"; keepAwake(false);
+  $("play").className = "";
+  try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {}
+  render(); banner(msg);
+}
+
+// ---------- controls ----------
+$("go").onclick = startTurn;
+$("zOk").onclick = () => answer(true);
+$("zPass").onclick = () => answer(false);
+$("quit").onclick = () => { if (phase === "count") phase = "word"; endPlay(); };
+$("done").onclick = finishTurn;
+document.addEventListener("keydown", e => {
+  if (phase !== "word") return;
+  if (e.key === "ArrowRight") answer(true);
+  if (e.key === "ArrowLeft") answer(false);
+});
+// Tilt: phone sideways on the forehead. Screen facing the floor = correct, facing the ceiling = pass.
+window.addEventListener("deviceorientation", e => {
+  if (st.ctrl !== "tilt" || phase !== "word" || e.gamma == null || e.beta == null) return;
+  const g = Math.abs(e.gamma), b = Math.abs(e.beta);
+  if (!armed) { if (g > 65) armed = true; return; }   // wait until the phone is upright on the forehead
+  if (g < 35) { armed = false; answer(b > 90); }
+});
+
+render();
+</script>
+</body>
+</html>
