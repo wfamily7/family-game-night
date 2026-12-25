@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Family Game Night: Just One</title>
+<style>
+  :root { --bg:#10131a; --card:#1c2230; --text:#fff; --accent:#ffd84d; --btn:#2b3550; --muted:#9fb0d0; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans SC",sans-serif; font-size:20px; }
+  main { max-width:640px; margin:0 auto; padding:12px; }
+  h1 { font-size:26px; margin:6px 0 10px; }
+  h2 { font-size:18px; color:var(--muted); margin:12px 0 6px; font-weight:600; }
+  details { background:#161b26; border-radius:16px; padding:8px 10px; margin-bottom:12px; }
+  summary { font-size:22px; font-weight:700; padding:8px 4px; cursor:pointer; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
+  .row button { flex:1 1 22%; }
+  button { font:inherit; font-weight:700; color:var(--text); background:var(--btn); border:3px solid transparent; border-radius:14px; padding:12px 14px; min-height:56px; }
+  button.on { background:var(--accent); color:#000; }
+  button:focus-visible { outline:4px solid #fff; }
+  #bar { background:var(--card); border-radius:16px; padding:10px 14px; margin-bottom:10px; font-size:22px; display:flex; justify-content:space-between; }
+  #bar b { color:var(--accent); }
+  #stage { background:var(--card); border-radius:18px; padding:16px; text-align:center; min-height:320px; }
+  #msg { font-size:26px; font-weight:700; line-height:1.3; margin-bottom:12px; }
+  #sub { font-size:18px; color:#cfd8ea; line-height:1.4; margin-bottom:12px; }
+  #word { display:none; background:#10131a; border-radius:14px; padding:14px; margin-bottom:12px; }
+  #cat { font-size:16px; color:var(--muted); }
+  #en { font-size:44px; font-weight:800; line-height:1.15; }
+  #zh { font-size:42px; font-weight:700; color:var(--accent); }
+  #py { font-size:28px; color:#cfe3ff; }
+  #clueBox { display:none; margin-bottom:12px; }
+  #clue { width:100%; font:inherit; font-size:28px; padding:12px; border-radius:12px; border:0; text-align:center; }
+  #clues { display:flex; flex-direction:column; gap:8px; margin-bottom:12px; }
+  .clue { font-size:30px; font-weight:800; background:#10131a; color:#fff; min-height:64px; }
+  .clue.out { text-decoration:line-through; color:#ff8a80; opacity:.7; }
+  .clue small { display:block; font-size:15px; font-weight:600; color:var(--muted); text-decoration:none; }
+  .big { width:100%; font-size:26px; min-height:72px; margin-top:6px; }
+  .go { background:#1f7a3d; }
+  .ans { display:none; gap:8px; }
+  .ans button { flex:1; font-size:24px; min-height:72px; }
+  #right { background:#1f7a3d; } #wrong { background:#c62828; } #passBtn { background:#6b4a1f; }
+  #names button { flex:1 1 30%; font-size:18px; }
+  .how { background:var(--card); border-radius:16px; padding:10px 14px; font-size:18px; color:#cfd8ea; line-height:1.4; margin-top:10px; }
+</style>
+</head>
+<body>
+<main>
+  <p><a href="../" style="color:#ffd84d;font-size:22px;font-weight:700">← All games</a></p>
+  <h1>Just One</h1>
+
+  <details id="settings">
+    <summary>Game settings</summary>
+    <h2>Number of players</h2>
+    <div class="row" id="players"></div>
+    <h2>Player names (tap to change)</h2>
+    <div class="row" id="names"></div>
+    <h2>Difficulty</h2>
+    <div class="row" id="diffs"></div>
+    <h2>Language</h2>
+    <div class="row" id="langs"></div>
+    <div class="row"><button id="newgame">New game (13 cards)</button></div>
+  </details>
+
+  <div id="bar"><span>Card <b id="cardNo">1</b> of <b id="deckSize">13</b></span><span>Score <b id="score">0</b></span></div>
+
+  <div id="stage" aria-live="polite">
+    <div id="msg"></div>
+    <div id="sub"></div>
+    <div id="word"><div id="cat"></div><div id="en"></div><div id="zh"></div><div id="py"></div></div>
+    <div id="clueBox"><input id="clue" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="One word"></div>
+    <div id="clues"></div>
+    <div class="row ans" id="ans">
+      <button id="right">✓ Right</button><button id="wrong">✗ Wrong</button><button id="passBtn">Pass</button>
+    </div>
+    <button class="big go" id="main"></button>
+    <button class="big" id="other" style="display:none"></button>
+  </div>
+
+  <div class="how">
+    One player guesses. Everyone else writes one clue word in secret.
+    Clues that match get crossed out, so pick a clue no one else will think of.
+    Clues can be in English or Chinese, but not the word itself, a form of it, or its translation.
+    You have 13 cards. A wrong guess also throws away the next card. Pass if you have no idea.
+  </div>
+</main>
+
+<script src="../charades/words.js"></script>
+<script src="words.js"></script>
+<script>
+const KEY = "justone";
+const SKIP_CATS = ["Actions", "Phrases"];   // these do not work as one-word mystery words
+const DECK = 13;
+const DIFFS = [["mix","Mixed"],["1","Easy"],["2","Medium"],["3","Hard"]];
+const LEVEL = {1:"Easy", 2:"Medium", 3:"Hard"};
+const $ = id => document.getElementById(id);
+
+let st = Object.assign({ n:4, names:[], lang:"en", diff:"mix", used:[],
+  card:1, deck:DECK, score:0, guesser:0, phase:"start", word:null, clues:[], giver:0 },
+  JSON.parse(localStorage.getItem(KEY) || "{}"));
+for (let i = 0; i < 7; i++) if (!st.names[i]) st.names[i] = "Player " + (i + 1);
+const save = () => localStorage.setItem(KEY, JSON.stringify(st));
+const nm = i => st.names[i];
+const givers = () => [...Array(st.n).keys()].filter(i => i !== st.guesser);
+
+// ---------- words ----------
+function allWords() {
+  const out = [];
+  for (const [k, list] of Object.entries(DATA)) if (!SKIP_CATS.includes(k)) list.forEach(w => out.push({ w, k }));
+  for (const [k, list] of Object.entries(EXTRA)) list.forEach(w => out.push({ w, k }));
+  return out;
+}
+function pick() {
+  const lv = st.diff === "mix" ? 0 : Number(st.diff);
+  const fit = allWords().filter(x => !lv || x.w[4] === lv);
+  let p = fit.filter(x => !st.used.includes(x.w[0]));
+  if (!p.length) { st.used = st.used.filter(e => !fit.some(x => x.w[0] === e)); p = fit; }
+  const x = p[Math.floor(Math.random() * p.length)];
+  st.used.push(x.w[0]);
+  return { en: x.w[0], zh: x.w[1], py: x.w[2], cat: x.k, lv: x.w[4] };
+}
+
+// ---------- clue checking ----------
+// Lower case, no tone marks, no spaces or dashes, simple plural "s" removed.
+function norm(t) {
+  let s = (t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+    .replace(/[\s'’\-.,!?。，！？]/g, "");
+  if (/^[a-z]+$/.test(s) && s.length > 3) s = s.replace(/(ses|xes|ches|shes)$/, m => m.slice(0, -2)).replace(/ies$/, "y").replace(/s$/, "");
+  return s;
+}
+function check() {
+  const w = st.word, forms = [w.en, w.zh, w.py].map(norm);
+  const keys = st.clues.map(c => norm(c.text));
+  st.clues.forEach((c, i) => {
+    c.out = false; c.why = "";
+    const k = keys[i];
+    if (!k) { c.out = true; c.why = "empty"; return; }
+    const latin = s => /^[a-z]+$/.test(s);
+    const sameEn = forms.some(f => f && (k === f || (latin(k) && latin(f) && k.length >= 3 && f.length >= 3 && (k.includes(f) || f.includes(k)))));
+    const sameZh = /[^\x00-\x7f]/.test(k) && (k.includes(forms[1]) || forms[1].includes(k));
+    if (sameEn || sameZh) {
+      c.out = true; c.why = "same as the word"; return;
+    }
+    if (keys.some((o, j) => j !== i && o === k)) { c.out = true; c.why = "matches another clue"; }
+  });
+}
+
+// ---------- screens ----------
+function show(o) {
+  $("msg").textContent = o.msg || "";
+  $("sub").textContent = o.sub || "";
+  $("word").style.display = o.word ? "block" : "none";
+  $("clueBox").style.display = o.input ? "block" : "none";
+  $("ans").style.display = o.ans ? "flex" : "none";
+  $("main").style.display = o.main ? "" : "none";
+  $("main").textContent = o.main || "";
+  $("other").style.display = o.other ? "" : "none";
+  $("other").textContent = o.other || "";
+  $("clues").innerHTML = "";
+  if (o.word) {
+    const w = st.word;
+    $("cat").textContent = w.cat + " · " + LEVEL[w.lv];
+    $("en").textContent = w.en;
+    $("zh").textContent = st.lang === "zh" ? w.zh : "";
+    $("py").textContent = st.lang === "zh" ? w.py : "";
+  }
+}
+function clueButtons(canTap, hideOut) {
+  const box = $("clues");
+  st.clues.forEach(c => {
+    if (hideOut && c.out) return;
+    const b = document.createElement("button");
+    b.className = "clue" + (c.out ? " out" : "");
+    b.textContent = c.text || "(blank)";
+    if (canTap) {
+      const s = document.createElement("small");
+      s.textContent = nm(c.by) + (c.why ? " · " + c.why : "") + (c.out ? " · tap to bring back" : " · tap to cross out");
+      b.appendChild(s);
+      b.onclick = () => { c.out = !c.out; c.why = c.out ? "crossed out by players" : ""; save(); render(); };
+    } else b.disabled = true;
+    box.appendChild(b);
+  });
+  if (hideOut && !st.clues.some(c => !c.out)) {
+    const p = document.createElement("div"); p.textContent = "All clues were crossed out. Make a guess anyway, or pass.";
+    box.appendChild(p);
+  }
+}
+function render() {
+  $("cardNo").textContent = Math.min(st.card, st.deck);
+  $("deckSize").textContent = st.deck;
+  $("score").textContent = st.score;
+  const g = nm(st.guesser);
+  switch (st.phase) {
+    case "start":
+      show({ msg: g + " is the guesser.", sub: g + ", look away. Give the phone to the other players.", main: "Show the word" });
+      break;
+    case "word":
+      show({ msg: "The mystery word:", sub: "Everyone except " + g + " can look. Think of one clue word each.",
+             word: true, main: "Start writing clues", other: "We don't know this word. New word." });
+      break;
+    case "clue": {
+      const who = nm(givers()[st.giver]);
+      show({ msg: who + ", type one clue word.", sub: "Others, don't look. " + g + ", keep looking away.", word: true, input: true, main: "Save my clue" });
+      setTimeout(() => $("clue").focus(), 50);
+      break; }
+    case "passOn": {
+      const who = nm(givers()[st.giver]);
+      show({ msg: "Clue saved.", sub: "Pass the phone to " + who + ".", main: "I'm " + who });
+      break; }
+    case "compare":
+      show({ msg: "Check the clues together.", sub: "Cross out clues that mean the same thing, like 'dog' and '狗'. " + g + ", still look away.",
+             word: true, main: "Show the clues to " + g });
+      clueButtons(true, false);
+      break;
+    case "guess":
+      show({ msg: g + ", your clues:", sub: "Say one guess out loud. The others tap the result.", ans: true });
+      clueButtons(false, true);
+      break;
+    case "result":
+      show({ msg: st.lastMsg, word: true, main: st.card > st.deck ? "See final score" : "Next card" });
+      break;
+    case "over":
+      show({ msg: "Game over! You got " + st.score + " of " + DECK + " cards.", main: "Play again" });
+      break;
+  }
+}
+
+// ---------- buttons ----------
+$("main").onclick = () => {
+  switch (st.phase) {
+    case "start": st.word = pick(); st.phase = "word"; break;
+    case "word": st.clues = []; st.giver = 0; st.phase = "clue"; break;
+    case "clue":
+      st.clues.push({ text: $("clue").value.trim().slice(0, 30), by: givers()[st.giver] });
+      $("clue").value = "";
+      st.giver++;
+      if (st.giver >= givers().length) { check(); st.phase = "compare"; } else st.phase = "passOn";
+      break;
+    case "passOn": st.phase = "clue"; break;
+    case "compare": st.phase = "guess"; break;
+    case "result":
+      if (st.card > st.deck) { st.phase = "over"; break; }
+      st.guesser = (st.guesser + 1) % st.n; st.phase = "start"; break;
+    case "over": newGame(); return;
+  }
+  save(); render();
+};
+$("other").onclick = () => { if (st.phase === "word") { st.word = pick(); save(); render(); } };
+$("clue").addEventListener("keydown", e => { if (e.key === "Enter") $("main").click(); });
+
+function finish(result) {
+  const w = st.word.en;
+  if (result === "right") { st.score++; st.lastMsg = "Right! The word was " + w + "."; }
+  else if (result === "pass") { st.lastMsg = "Passed. The word was " + w + "."; }
+  else {
+    // A wrong guess loses this card and the next one. On the last card, lose a point instead.
+    if (st.card >= st.deck) { if (st.score > 0) st.score--; st.lastMsg = "Wrong on the last card: lose 1 point. The word was " + w + "."; }
+    else { st.deck--; st.lastMsg = "Wrong. The word was " + w + ". The next card is thrown away too."; }
+  }
+  st.card++;
+  st.phase = "result"; save(); render();
+}
+$("right").onclick = () => finish("right");
+$("wrong").onclick = () => finish("wrong");
+$("passBtn").onclick = () => finish("pass");
+
+function newGame() {
+  Object.assign(st, { card:1, deck:DECK, score:0, guesser:0, phase:"start", word:null, clues:[], giver:0 });
+  save(); render(); renderSettings();
+}
+$("newgame").onclick = () => { if (confirm("Start a new game?")) newGame(); };
+
+// ---------- settings ----------
+function group(id, items, value, onPick) {
+  const box = $(id); box.innerHTML = "";
+  items.forEach(([v, label]) => {
+    const b = document.createElement("button");
+    b.textContent = label; b.className = String(v) === String(value) ? "on" : "";
+    b.onclick = () => { onPick(v); save(); renderSettings(); render(); };
+    box.appendChild(b);
+  });
+}
+function renderSettings() {
+  group("players", [3,4,5,6,7].map(n => [n, String(n)]), st.n, v => {
+    st.n = v; if (st.guesser >= v) st.guesser = 0;
+    if (["clue","passOn","compare","guess"].includes(st.phase)) st.phase = st.word ? "word" : "start";
+  });
+  const box = $("names"); box.innerHTML = "";
+  for (let i = 0; i < st.n; i++) {
+    const b = document.createElement("button"); b.textContent = nm(i);
+    b.onclick = () => { const v = prompt("New name", nm(i)); if (v && v.trim()) { st.names[i] = v.trim().slice(0, 20); save(); renderSettings(); render(); } };
+    box.appendChild(b);
+  }
+  group("diffs", DIFFS, st.diff, v => { st.diff = v; });
+  group("langs", [["en","English only"],["zh","English + 中文 + pīnyīn"]], st.lang, v => { st.lang = v; });
+}
+renderSettings(); render();
+</script>
+</body>
+</html>
