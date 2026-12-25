@@ -10,12 +10,12 @@
   .home { color:#ffd700; text-decoration:none; font-size:1.1rem; }
   h1 { font-size:1.3rem; margin:6px; }
   #question { font-size:1.25rem; padding:8px 12px; min-height:2.5em; }
-  #status { font-size:1.1rem; color:#ffd700; min-height:1.4em; margin:4px; }
+  #status { font-size:1.1rem; color:#ffd700; min-height:1.4em; margin:4px 10px; }
   #board { display:grid; gap:8px; padding:8px 10px; }
   .slot { background:#1d4fd8; border:2px solid #ffd700; border-radius:8px; padding:12px;
           font-size:1.1rem; display:flex; justify-content:space-between; }
   .slot.hidden { justify-content:center; color:#ffd700; }
-  .slot.peek { justify-content:space-between; color:#9fb3e8; font-style:italic; }
+  .slot.peek { color:#9fb3e8; font-style:italic; }
   #strikes { font-size:2.2rem; color:red; height:1.2em; }
   #pot { font-size:1.1rem; margin:4px; }
   .guessrow { display:flex; gap:6px; padding:6px 10px; }
@@ -45,7 +45,7 @@
 <div id="pot">Round points: 0</div>
 
 <div class="guessrow">
-  <input id="guess" placeholder="Type your guess" autocomplete="off"
+  <input id="guess" placeholder="Type your guess" autocomplete="off" autocorrect="off"
          onkeydown="if(event.key==='Enter') submitGuess()">
   <button class="go" onclick="submitGuess()">Guess</button>
 </div>
@@ -63,6 +63,69 @@
 
 <script src="questions.js"></script>
 <script>
+// ---------- Answer matching (allows typos, plurals, extra words) ----------
+const STOP = new Set(["a","an","the","my","your","some","of","to","and","on","in","at","for",
+  "with","their","his","her","it","they","you","i","go","get","do","is","are","be"]);
+
+function stem(w) {
+  if (w.length > 5 && w.endsWith("ing")) {
+    w = w.slice(0, -3);
+    if (/([b-df-hj-km-rtv-z])\1$/.test(w)) w = w.slice(0, -1);   // napping -> nap
+    else if (/^[^aeiou][aeiou][b-df-hj-np-tvz]$/.test(w)) w += "e"; // taking -> take
+  }
+  if (w.length > 3) {
+    if (w.endsWith("ies")) w = w.slice(0, -3) + "y";
+    else if (/(ses|xes|ches|shes)$/.test(w)) w = w.slice(0, -2);
+    else if (w.endsWith("s") && !w.endsWith("ss")) w = w.slice(0, -1);
+  }
+  return w;
+}
+function words(t) {
+  const all = t.toLowerCase().replace(/&/g, " and ").replace(/['’]/g, "")
+    .replace(/[^a-z0-9]+/g, " ").trim().split(" ").filter(Boolean);
+  const kept = all.filter(w => !STOP.has(w));
+  const use = kept.length ? kept : all;
+  return { w: use.map(stem), j: stem(use.join("")) };
+}
+function dist(a, b) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++)
+    for (let j = 1; j <= b.length; j++)
+      d[i][j] = Math.min(d[i-1][j] + 1, d[i][j-1] + 1, d[i-1][j-1] + (a[i-1] === b[j-1] ? 0 : 1));
+  return d[a.length][b.length];
+}
+function allowed(n) { return n <= 3 ? 0 : n <= 5 ? 1 : 2; }   // typos allowed by word length
+function close(g, w) { return dist(g, w) <= allowed(w.length); }
+
+// How well a guess fits one answer. 0 = no fit. Higher = better; fewer typos wins ties.
+function fit(g, a) {
+  const gw = g.w, aw = a.w;
+  if (g.j === a.j) return 500;
+  if (close(g.j, a.j)) return 400 - dist(g.j, a.j);
+  const near = (x, list) => Math.min(...list.map(y => dist(x, y)));
+  if (aw.every(w => gw.some(x => close(x, w))))                        // guess holds the answer
+    return 300 - aw.reduce((t, w) => t + near(w, gw), 0);
+  const big = gw.filter(x => x.length >= 4);
+  if (big.length && big.every(x => aw.some(w => close(x, w))))         // answer holds the guess
+    return 200 - big.reduce((t, x) => t + near(x, aw), 0);
+  return 0;
+}
+function findMatch(text) {
+  const gw = words(text);
+  if (!gw.w.length) return -1;
+  let best = -1, bestFit = 0;
+  answers().forEach(([list], k) => {
+    if (s.shown.includes(k)) return;
+    list.split("|").forEach(alias => {
+      const f = fit(gw, words(alias));
+      if (f > bestFit) { bestFit = f; best = k; }
+    });
+  });
+  return best;
+}
+
+// ---------- Game state ----------
 let s = JSON.parse(localStorage.getItem("feud"));
 if (!s || !s.order || s.order.length !== QUESTIONS.length || s.phase === undefined) s = fresh();
 
@@ -84,51 +147,33 @@ function pot() { return s.shown.reduce((sum, k) => sum + answers()[k][1], 0); }
 function other(t) { return 1 - t; }
 function name(t) { return s.names[t]; }
 
-// Make guesses and answers easy to compare: small letters, no "the", no plural s.
-function norm(t) {
-  return t.toLowerCase().replace(/[^a-z0-9 ]/g, " ")
-    .replace(/\b(a|an|the|my|your|some)\b/g, " ")
-    .replace(/\s+/g, " ").trim()
-    .split(" ").map(w => w.length > 3 ? w.replace(/(ses|xes|ches|shes)$/, m => m.slice(0, -2)).replace(/s$/, "") : w)
-    .join(" ");
-}
-function findMatch(text) {
-  const g = norm(text);
-  if (!g) return -1;
-  return answers().findIndex(([words], k) => {
-    if (s.shown.includes(k)) return false;
-    return words.split("|").map(norm).some(al =>
-      al === g ||
-      (al.length >= 3 && (" " + g + " ").includes(" " + al + " ")) ||
-      (g.length >= 4 && (" " + al + " ").includes(" " + g + " ")));
-  });
-}
-
+// ---------- Moves ----------
 function submitGuess() {
   const box = document.getElementById("guess");
-  const text = box.value;
+  const text = box.value.trim();
   box.value = "";
-  if (s.phase === "done" || !text.trim()) return;
+  if (s.phase === "done" || !text) return;
   const k = findMatch(text);
-  if (k >= 0) correct(k); else miss();
+  if (k >= 0) correct(k); else miss(text);
 }
 function correct(k) {
   if (s.phase === "done" || s.shown.includes(k)) return;
   s.shown.push(k);
-  if (s.phase === "steal") return endRound(other(s.control), "stole it");
-  if (s.shown.length === answers().length) return endRound(s.control, "cleared the board");
-  s.msg = "Good answer! " + name(s.control) + ", keep going.";
+  if (s.phase === "steal") return endRound(other(s.control), "stole it with " + label(k) + ":");
+  if (s.shown.length === answers().length) return endRound(s.control, "cleared the board:");
+  s.msg = label(k) + " is on the board! " + name(s.control) + ", keep going.";
   save();
 }
-function miss() {
+function miss(text) {
   if (s.phase === "done") return;
-  if (s.phase === "steal") return endRound(s.control, "keeps the points");
+  const said = text ? "\"" + text + "\" is not on the board. " : "Not on the board. ";
+  if (s.phase === "steal") return endRound(s.control, "keeps the points:", said);
   s.strikes++;
   if (s.strikes >= 3) {
     s.phase = "steal";
-    s.msg = name(other(s.control)) + ": one guess to steal!";
+    s.msg = said + name(other(s.control)) + ": one guess to steal!";
   } else {
-    s.msg = "Not on the board. " + name(s.control) + ", try again.";
+    s.msg = said + name(s.control) + ", try again.";
   }
   save();
 }
@@ -136,14 +181,14 @@ function undoStrike() {
   if (s.phase === "steal") { s.phase = "play"; s.strikes = 2; }
   else if (s.phase === "play" && s.strikes > 0) s.strikes--;
   else return;
-  s.msg = name(s.control) + "'s turn.";
+  s.msg = "✗ taken back. " + name(s.control) + "'s turn.";
   save();
 }
-function endRound(winner, how) {
+function endRound(winner, how, before = "") {
   const pts = pot();
   s.scores[winner] += pts;
   s.phase = "done";
-  s.msg = name(winner) + " " + how + ": +" + pts + " points!";
+  s.msg = before + name(winner) + " " + how + " +" + pts + " points!";
   s.shown = answers().map((_, k) => k);
   save();
 }
@@ -161,6 +206,7 @@ function resetGame() {
 }
 function toggleHost() { s.host = !s.host; save(); }
 
+// ---------- Screen ----------
 function draw() {
   document.getElementById("question").textContent = current().q;
   document.getElementById("status").textContent = s.msg || (name(s.control) + " goes first.");
