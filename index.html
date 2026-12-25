@@ -60,6 +60,8 @@ const ICON = {
   pictionary:'<path d="M4 20l1-4L16 5l3 3L8 19l-4 1z"/><path d="M14 7l3 3"/><path d="M13 21h7"/>',
   crossclues:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/>',
   feud:      '<path d="M2 21h20"/><path d="M4 21v-8h5v8M9.5 21V5h5v16M15 21v-11h5v11"/>',
+  justone:   '<path d="M4 4h16v12H10l-5 4v-4H4z"/><path d="M11 7.5l1.5-1v6.5"/>',
+  mindmatch: '<circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/>',
   dice:      '<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="16" cy="16" r="1.2"/>',
   cards:     '<rect x="3" y="5" width="12" height="16" rx="2"/><path d="M9 3h10a2 2 0 0 1 2 2v13"/>',
   question:  '<circle cx="12" cy="12" r="9.5"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 1-1 1.7v.5"/><path d="M12 17.5h.01"/>'
@@ -69,6 +71,8 @@ const KNOWN = {
   "charades":    { name:"Charades",    desc:"Act it out. No talking.",                        icon:"charades",   c:"#ff7a59", tag:"1 phone" },
   "heads-up":    { name:"Heads Up",    desc:"Phone on your forehead. Others give clues.",     icon:"headsup",    c:"#4da3ff", tag:"1 phone" },
   "pictionary":  { name:"Pictionary",  desc:"Draw it on paper. No letters or talking.",       icon:"pictionary", c:"#5ad17a", tag:"1 phone + paper" },
+  "just-one":    { name:"Just One",    desc:"Everyone gives one clue. Matching clues are crossed out.", icon:"justone", c:"#4dd0e1", tag:"Pass the phone" },
+  "mind-match":  { name:"Mind Match",  desc:"Fill in the blank. Try to match exactly one other player.", icon:"mindmatch", c:"#f48fb1", tag:"Pass the phone" },
   "cross-clues": { name:"Cross Clues", desc:"One-word clues. Everyone uses their own phone.", icon:"crossclues", c:"#c77dff", tag:"Every phone" },
   "family-feud": { name:"Family Feud", desc:"Guess the top survey answers.",                  icon:"feud",       c:"#ffd84d", tag:"1 phone" }
 };
