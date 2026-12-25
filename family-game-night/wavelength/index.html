@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Family Game Night: Wavelength</title>
+<style>
+  :root { --bg:#10131a; --card:#1c2230; --text:#fff; --accent:#ffd84d; --btn:#2b3550; --muted:#b6c2dc; --ok:#1f7a3d; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans SC",sans-serif; font-size:20px; }
+  main { max-width:680px; margin:0 auto; padding:12px; }
+  h1 { font-size:26px; margin:6px 0 10px; }
+  h2 { font-size:18px; color:var(--muted); margin:12px 0 6px; font-weight:600; }
+  details { background:#161b26; border-radius:16px; padding:8px 10px; margin-bottom:12px; }
+  summary { font-size:22px; font-weight:700; padding:8px 4px; cursor:pointer; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
+  .row button { flex:1 1 22%; }
+  button { font:inherit; font-weight:700; color:var(--text); background:var(--btn); border:3px solid transparent; border-radius:14px; padding:12px 14px; min-height:56px; }
+  button.on { background:var(--accent); color:#000; }
+  button.big { width:100%; font-size:26px; min-height:72px; background:var(--ok); }
+  button:focus-visible { outline:4px solid #fff; }
+  .box { background:var(--card); border-radius:16px; padding:12px 14px; margin:10px 0; }
+  .team { display:flex; justify-content:space-between; align-items:center; width:100%; text-align:left; font-size:26px; font-weight:600;
+          padding:6px 10px; border-radius:10px; border:0; border-left:10px solid; margin:4px 0; background:transparent; min-height:52px; }
+  .team.now { background:#2b3550; font-weight:800; }
+  .team b { font-size:32px; }
+  .hint { font-size:16px; color:var(--muted); }
+  #msg { font-size:24px; font-weight:800; text-align:center; line-height:1.3; min-height:1.3em; }
+  .labels { display:flex; justify-content:space-between; gap:10px; margin-top:6px; }
+  .labels div { flex:1; font-size:24px; font-weight:800; line-height:1.2; }
+  .labels div:last-child { text-align:right; }
+  .labels small { display:block; font-size:20px; color:var(--accent); font-weight:700; }
+  .labels .py { font-size:15px; color:#cfe3ff; font-weight:400; }
+  svg { width:100%; height:auto; display:block; touch-action:none; }
+  .steps { display:flex; gap:6px; margin-bottom:10px; }
+  .steps span { flex:1; text-align:center; font-size:15px; font-weight:700; padding:6px 2px; border-radius:10px; background:#10131a; color:var(--muted); }
+  .steps span.now { background:var(--accent); color:#000; }
+  .steps span.done { background:#2b3550; color:#fff; }
+  .pill { display:inline-block; padding:6px 12px; border-radius:12px; color:#000; }
+  .labels .l .pill { background:#4da3ff; }
+  .labels .r .pill { background:#ff7a59; }
+  .badge { display:inline-block; font-size:40px; font-weight:900; background:var(--accent); color:#000; border-radius:16px; padding:2px 18px; margin:4px 0; }
+  input[type=range] { width:100%; height:48px; accent-color:var(--accent); }
+  #result { font-size:22px; text-align:center; font-weight:700; }
+  .how { background:var(--card); border-radius:16px; padding:10px 14px; font-size:18px; color:#cfd8ea; line-height:1.45; margin-top:10px; }
+  .how ol { margin:6px 0 0; padding-left:22px; }
+  .hide { display:none; }
+</style>
+<link rel="stylesheet" href="../shared/style.css">
+</head>
+<body data-game="wavelength">
+<main>
+  <p><a href="../" style="color:#ffd84d;font-size:22px;font-weight:700">← All games</a></p>
+  <h1>Wavelength</h1>
+
+  <details id="settings">
+    <summary>Game settings</summary>
+    <h2>Points to win</h2>
+    <div class="row" id="goals"></div>
+    <h2>Language</h2>
+    <div class="row" id="langs"></div>
+    <div class="row"><button id="newgame">New game (clear scores)</button></div>
+  </details>
+
+  <div class="box" id="score"></div>
+
+  <div class="box">
+    <div class="steps" id="steps"></div>
+    <div id="msg" role="status"></div>
+    <div class="labels"><div id="left" class="l"></div><div id="right" class="r"></div></div>
+    <svg id="dial" viewBox="0 0 300 165" aria-label="Dial"></svg>
+    <input type="range" id="slider" min="0" max="100" value="50" aria-label="Move the needle">
+    <div id="result"></div>
+    <div class="row" id="actions" style="margin-top:10px"></div>
+  </div>
+
+  <details class="how"><summary>How to play</summary><ol>
+      <li>Two teams take turns. One player on the team is the <b>psychic</b>. Only they look at the screen and tap <b>Show the target</b>.</li>
+      <li>The card has two ends, like Hot and Cold. The psychic sees where the target is, hides it, then says <b>one clue</b> that sits at that spot. Example: "soup" might be near Hot.</li>
+      <li>Their team talks it over and moves the needle to where they think the target is.</li>
+      <li>The other team guesses whether the target is to the <b>left or right</b> of the needle.</li>
+      <li>Points: the middle of the target is 4, then 3, then 2. A right left/right guess gets the other team 1 point. The first team to the goal wins.</li>
+    </ol>
+  </details>
+</main>
+
+<script>
+// Spectrum cards: [left end, right end], each as [English, Chinese, pinyin].
+const CARDS = [
+ [["Cold","冷","lěng"],["Hot","热","rè"]],
+ [["Easy","容易","róngyì"],["Hard","难","nán"]],
+ [["Useless","没用","méiyòng"],["Useful","有用","yǒuyòng"]],
+ [["Bad habit","坏习惯","huài xíguàn"],["Good habit","好习惯","hǎo xíguàn"]],
+ [["Underrated","被低估","bèi dīgū"],["Overrated","被高估","bèi gāogū"]],
+ [["Cheap","便宜","piányi"],["Expensive","贵","guì"]],
+ [["Boring","无聊","wúliáo"],["Exciting","刺激","cìjī"]],
+ [["Unhealthy food","不健康的食物","bú jiànkāng de shíwù"],["Healthy food","健康的食物","jiànkāng de shíwù"]],
+ [["Smells bad","难闻","nánwén"],["Smells good","好闻","hǎowén"]],
+ [["Not scary","不吓人","bú xiàrén"],["Scary","吓人","xiàrén"]],
+ [["Normal","正常","zhèngcháng"],["Weird","奇怪","qíguài"]],
+ [["Quiet","安静","ānjìng"],["Loud","吵","chǎo"]],
+ [["Soft","软","ruǎn"],["Hard","硬","yìng"]],
+ [["Old-fashioned","老式","lǎoshì"],["Modern","现代","xiàndài"]],
+ [["For kids","适合小孩","shìhé xiǎohái"],["For adults","适合大人","shìhé dàrén"]],
+ [["Breaks easily","容易坏","róngyì huài"],["Lasts forever","用一辈子","yòng yíbèizi"]],
+ [["Small","小","xiǎo"],["Huge","巨大","jùdà"]],
+ [["Slow","慢","màn"],["Fast","快","kuài"]],
+ [["Rare","罕见","hǎnjiàn"],["Common","常见","chángjiàn"]],
+ [["Sad song","伤心的歌","shāngxīn de gē"],["Happy song","开心的歌","kāixīn de gē"]],
+ [["Bad movie","烂片","lànpiàn"],["Great movie","好电影","hǎo diànyǐng"]],
+ [["Mild","不辣","bú là"],["Spicy","辣","là"]],
+ [["Bad gift","糟糕的礼物","zāogāo de lǐwù"],["Great gift","很棒的礼物","hěn bàng de lǐwù"]],
+ [["Unimportant","不重要","bú zhòngyào"],["Important","重要","zhòngyào"]],
+ [["Introvert","内向","nèixiàng"],["Extrovert","外向","wàixiàng"]],
+ [["Dirty","脏","zāng"],["Clean","干净","gānjìng"]],
+ [["Ugly","丑","chǒu"],["Beautiful","美","měi"]],
+ [["Dangerous","危险","wēixiǎn"],["Safe","安全","ānquán"]],
+ [["Lazy","懒","lǎn"],["Hardworking","勤快","qínkuai"]],
+ [["Useless invention","没用的发明","méiyòng de fāmíng"],["Life-changing invention","改变生活的发明","gǎibiàn shēnghuó de fāmíng"]],
+ [["Bad pet","不适合当宠物","bú shìhé dāng chǒngwù"],["Great pet","适合当宠物","shìhé dāng chǒngwù"]],
+ [["Bad breakfast","糟糕的早餐","zāogāo de zǎocān"],["Great breakfast","很棒的早餐","hěn bàng de zǎocān"]],
+ [["Easy to learn","容易学","róngyì xué"],["Hard to learn","难学","nán xué"]],
+ [["Wet","湿","shī"],["Dry","干","gān"]],
+ [["Light","轻","qīng"],["Heavy","重","zhòng"]],
+ [["Casual","随意","suíyì"],["Formal","正式","zhèngshì"]],
+ [["Summer food","夏天的食物","xiàtiān de shíwù"],["Winter food","冬天的食物","dōngtiān de shíwù"]],
+ [["Worst chore","最讨厌的家务","zuì tǎoyàn de jiāwù"],["Best chore","最喜欢的家务","zuì xǐhuan de jiāwù"]],
+ [["Smooth","光滑","guānghuá"],["Rough","粗糙","cūcāo"]],
+ [["Simple","简单","jiǎndān"],["Complicated","复杂","fùzá"]],
+ [["Worst superpower","最没用的超能力","zuì méiyòng de chāonénglì"],["Best superpower","最好的超能力","zuì hǎo de chāonénglì"]],
+ [["Everyone knows it","大众","dàzhòng"],["Few people know it","小众","xiǎozhòng"]],
+ [["Overpriced","不值这个价","bù zhí zhège jià"],["Good value","很划算","hěn huásuàn"]],
+ [["Tastes bad","难吃","nánchī"],["Tastes good","好吃","hǎochī"]],
+ [["Bad idea","坏主意","huài zhǔyi"],["Good idea","好主意","hǎo zhǔyi"]],
+ [["Ordinary","普通","pǔtōng"],["Fancy","高级","gāojí"]],
+ [["Creepy","诡异","guǐyì"],["Cute","可爱","kě'ài"]],
+ [["Rude","没礼貌","méi lǐmào"],["Polite","有礼貌","yǒu lǐmào"]],
+ [["Unlikely","不太可能","bú tài kěnéng"],["Likely","很可能","hěn kěnéng"]],
+ [["Tiny problem","小问题","xiǎo wèntí"],["Huge problem","大问题","dà wèntí"]],
+ [["Annoying sound","烦人的声音","fánrén de shēngyīn"],["Relaxing sound","放松的声音","fàngsōng de shēngyīn"]],
+ [["Bad job","糟糕的工作","zāogāo de gōngzuò"],["Dream job","梦想的工作","mèngxiǎng de gōngzuò"]],
+ [["Sweet","甜","tián"],["Salty","咸","xián"]],
+ [["Forgettable","容易忘","róngyì wàng"],["Unforgettable","难忘","nánwàng"]],
+ [["Normal pizza topping","正常的披萨配料","zhèngcháng de pīsà pèiliào"],["Weird pizza topping","奇怪的披萨配料","qíguài de pīsà pèiliào"]],
+ [["Worst vacation spot","最糟的度假地","zuì zāo de dùjiàdì"],["Best vacation spot","最好的度假地","zuì hǎo de dùjiàdì"]],
+ [["Uncomfortable","不舒服","bù shūfu"],["Comfortable","舒服","shūfu"]],
+ [["Bad first date","糟糕的第一次约会","zāogāo de dì-yī cì yuēhuì"],["Perfect first date","完美的第一次约会","wánměi de dì-yī cì yuēhuì"]],
+ [["Short","矮","ǎi"],["Tall","高","gāo"]],
+ [["Weak","弱","ruò"],["Powerful","强","qiáng"]],
+ [["Villain","坏人","huàirén"],["Hero","英雄","yīngxióng"]],
+ [["Easy to cook","容易做","róngyì zuò"],["Hard to cook","难做","nán zuò"]],
+ [["Happens often","经常发生","jīngcháng fāshēng"],["Almost never happens","几乎不会发生","jīhū bú huì fāshēng"]],
+ [["Sounds fake","听起来是假的","tīng qǐlái shì jiǎ de"],["Sounds true","听起来是真的","tīng qǐlái shì zhēn de"]]
+];
+
+const COLORS = ["#4da3ff", "#ff7a59"];
+const $ = id => document.getElementById(id);
+let st = Object.assign({ names:["Team 1","Team 2"], scores:[0,0], turn:0, goal:10, lang:"en", used:[], over:false,
+  phase:"ready", card:null, target:50, needle:50, side:null }, JSON.parse(localStorage.getItem("wavelength") || "{}"));
+const save = () => localStorage.setItem("wavelength", JSON.stringify(st));
+const other = t => 1 - t;
+
+function group(id, items, value, onPick) {
+  const box = $(id); box.innerHTML = "";
+  items.forEach(([v, label]) => {
+    const b = document.createElement("button");
+    b.textContent = label; b.className = String(v) === String(value) ? "on" : "";
+    b.onclick = () => { onPick(v); save(); render(); };
+    box.appendChild(b);
+  });
+}
+function newCard() {
+  let left = [...CARDS.keys()].filter(i => !st.used.includes(i));
+  if (!left.length) { st.used = []; left = [...CARDS.keys()]; }
+  st.card = left[Math.floor(Math.random() * left.length)];
+  st.used.push(st.card);
+  st.target = 10 + Math.floor(Math.random() * 81);   // keeps the whole target on the dial
+  st.needle = 50; st.side = null;
+}
+
+// ---------- dial drawing ----------
+const R = 140, CX = 150, CY = 150;
+function pt(v, r) { const a = Math.PI * (1 - v / 100); return [CX + r * Math.cos(a), CY - r * Math.sin(a)]; }
+function wedge(v1, v2, fill) {
+  const [x1, y1] = pt(Math.max(0, v1), R), [x2, y2] = pt(Math.min(100, v2), R);
+  return '<path d="M' + CX + ',' + CY + ' L' + x1 + ',' + y1 + ' A' + R + ',' + R + ' 0 0 1 ' + x2 + ',' + y2 + ' Z" fill="' + fill + '"/>';
+}
+function label(v, text) { const [x, y] = pt(v, R - 20); return '<text x="' + x + '" y="' + (y + 6) + '" text-anchor="middle" font-size="17" font-weight="900" fill="#10131a">' + text + '</text>'; }
+// The dial: a half circle that fades from blue (left end) to orange (right end).
+function drawDial(showTarget, showNeedle) {
+  let s = '<defs><linearGradient id="g" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#4da3ff" stop-opacity=".45"/>' +
+          '<stop offset=".5" stop-color="#2b3550"/><stop offset="1" stop-color="#ff7a59" stop-opacity=".45"/></linearGradient></defs>';
+  s += wedge(0, 100, "url(#g)");
+  for (let v = 0; v <= 100; v += 10) {                       // tick marks
+    const [x1, y1] = pt(v, R), [x2, y2] = pt(v, R - (v % 50 ? 8 : 14));
+    s += '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="#b6c2dc" stroke-width="2"/>';
+  }
+  if (showTarget) {
+    const t = st.target, edge = 'stroke="#10131a" stroke-width="1.5"';
+    s += wedge(t - 10, t - 6, "#ffd84d").replace("/>", " " + edge + "/>") + wedge(t + 6, t + 10, "#ffd84d").replace("/>", " " + edge + "/>") +
+         wedge(t - 6, t - 2, "#ffb74d").replace("/>", " " + edge + "/>") + wedge(t + 2, t + 6, "#ffb74d").replace("/>", " " + edge + "/>") +
+         wedge(t - 2, t + 2, "#5ad17a").replace("/>", " " + edge + "/>");
+    s += label(t - 8, "2") + label(t - 4, "3") + label(t, "4") + label(t + 4, "3") + label(t + 8, "2");
+  } else if (st.phase === "guess" || st.phase === "side") {
+    s += '<text x="150" y="95" text-anchor="middle" font-size="44" font-weight="900" fill="#ffffff" opacity=".18">?</text>';
+  }
+  if (showNeedle) {
+    const [x, y] = pt(st.needle, R - 2);
+    s += '<line x1="' + CX + '" y1="' + CY + '" x2="' + x + '" y2="' + y + '" stroke="#10131a" stroke-width="10" stroke-linecap="round"/>' +
+         '<line x1="' + CX + '" y1="' + CY + '" x2="' + x + '" y2="' + y + '" stroke="#fff" stroke-width="6" stroke-linecap="round"/>';
+  }
+  s += '<circle cx="' + CX + '" cy="' + CY + '" r="13" fill="#ffd84d" stroke="#10131a" stroke-width="3"/>';
+  $("dial").innerHTML = s;
+}
+function drawSteps() {
+  const names = ["1 Psychic peeks", "2 Clue", "3 Team guesses", "4 Reveal"];
+  const at = { ready: 0, psychic: 0, guess: 2, side: 2, reveal: 3 }[st.phase];
+  $("steps").innerHTML = "";
+  names.forEach((n, i) => {
+    const s = document.createElement("span"); s.textContent = n;
+    s.className = st.over ? "done" : (i === at || (st.phase === "psychic" && i === 1) ? "now" : i < at ? "done" : "");
+    $("steps").appendChild(s);
+  });
+}
+function points() {
+  const d = Math.abs(st.needle - st.target);
+  return d <= 2 ? 4 : d <= 6 ? 3 : d <= 10 ? 2 : 0;
+}
+
+// ---------- screens ----------
+function render() {
+  group("goals", [[10,"10"],[15,"15"],[20,"20"]], st.goal, v => { st.goal = v; });
+  group("langs", [["en","English only"],["zh","English + 中文 + pīnyīn"]], st.lang, v => { st.lang = v; });
+  // scores
+  const box = $("score"); box.innerHTML = "";
+  [0, 1].forEach(i => {
+    const d = document.createElement("button");
+    d.className = "team" + (i === st.turn && !st.over ? " now" : "");
+    d.style.borderLeftColor = COLORS[i];
+    const n = document.createElement("span"); n.textContent = (i === st.turn && !st.over ? "▶ " : "") + st.names[i];
+    const s = document.createElement("b"); s.textContent = st.scores[i] + " / " + st.goal;
+    d.append(n, s);
+    d.onclick = () => { const v = prompt("New name", st.names[i]); if (v && v.trim()) { st.names[i] = v.trim().slice(0, 20); save(); render(); } };
+    box.appendChild(d);
+  });
+  const h = document.createElement("div"); h.className = "hint"; h.textContent = "Tap a name to change it."; box.appendChild(h);
+  // card labels
+  const zh = st.lang === "zh";
+  [["left", 0], ["right", 1]].forEach(([id, k]) => {
+    const el = $(id); el.innerHTML = "";
+    if (st.card === null || st.phase === "ready") { el.textContent = k ? "→" : "←"; return; }
+    const w = CARDS[st.card][k];
+    const pill = document.createElement("span"); pill.className = "pill"; pill.textContent = (k ? "" : "← ") + w[0] + (k ? " →" : "");
+    el.appendChild(pill);
+    if (zh) { const z = document.createElement("small"); z.textContent = w[1]; const p = document.createElement("span"); p.className = "py"; p.textContent = w[2]; z.appendChild(document.createElement("br")); z.appendChild(p); el.appendChild(z); }
+  });
+  // phase
+  const me = st.names[st.turn], them = st.names[other(st.turn)];
+  const acts = $("actions"); acts.innerHTML = "";
+  const btn = (text, fn, big) => { const b = document.createElement("button"); b.textContent = text; if (big) b.className = "big"; b.onclick = () => { fn(); save(); render(); }; acts.appendChild(b); return b; };
+  $("slider").classList.toggle("hide", st.phase !== "guess");
+  $("slider").value = st.needle;
+  $("result").textContent = "";
+  drawSteps();
+  if (st.over) {
+    const w = st.scores[0] >= st.scores[1] ? 0 : 1;
+    $("msg").textContent = "🏆 " + st.names[w] + " wins!";
+    drawDial(true, true);
+    btn("Play again", () => newGame(), true);
+  } else if (st.phase === "ready") {
+    $("msg").textContent = me + ": pick a psychic. Only the psychic looks at the screen.";
+    drawDial(false, false);
+    btn("Show the target", () => { if (st.card === null) newCard(); st.phase = "psychic"; }, true);
+  } else if (st.phase === "psychic") {
+    $("msg").textContent = "Psychic only! Think of a clue for this spot.";
+    drawDial(true, false);
+    btn("Hide it. I have my clue.", () => { st.phase = "guess"; }, true);
+    btn("New card", () => newCard());
+  } else if (st.phase === "guess") {
+    $("msg").textContent = me + ": hear the clue, then move the needle.";
+    drawDial(false, true);
+    btn("Lock it in", () => { st.phase = "side"; }, true);
+  } else if (st.phase === "side") {
+    $("msg").textContent = them + ": is the target to the LEFT or RIGHT of the needle?";
+    drawDial(false, true);
+    btn("◀ Left", () => reveal("left"));
+    btn("Right ▶", () => reveal("right"));
+    btn("Skip", () => reveal(null));
+  } else if (st.phase === "reveal") {
+    const p = points();
+    const sideRight = st.side && p < 4 && ((st.side === "left" && st.target < st.needle) || (st.side === "right" && st.target > st.needle));
+    $("msg").innerHTML = "";
+    const b = document.createElement("div"); b.className = "badge"; b.textContent = "+" + p; $("msg").appendChild(b);
+    $("msg").appendChild(document.createElement("br"));
+    $("msg").appendChild(document.createTextNode(p ? me + " scores " + p + "!" : me + " missed the target."));
+    $("result").textContent = st.side ? (sideRight ? them + " guessed " + st.side + " correctly: +1" : them + " guessed " + st.side + ": wrong.") : "";
+    drawDial(true, true);
+    btn("Next turn", () => nextTurn(), true);
+  }
+}
+function reveal(side) {
+  st.side = side;
+  const p = points();
+  st.scores[st.turn] += p;
+  if (side && p < 4 && ((side === "left" && st.target < st.needle) || (side === "right" && st.target > st.needle))) st.scores[other(st.turn)] += 1;
+  st.phase = "reveal";
+  if (navigator.vibrate) navigator.vibrate(p >= 3 ? [80, 60, 80] : 60);
+}
+function nextTurn() {
+  if (st.scores.some(s => s >= st.goal)) { st.over = true; return; }
+  st.turn = other(st.turn); st.card = null; st.phase = "ready";
+}
+function newGame() { Object.assign(st, { scores:[0,0], turn:0, over:false, phase:"ready", card:null }); }
+
+// needle: slider or drag on the dial
+$("slider").oninput = e => { st.needle = Number(e.target.value); save(); drawDial(false, true); };
+function dialPick(e) {
+  if (st.phase !== "guess") return;
+  const r = $("dial").getBoundingClientRect();
+  const x = (e.clientX - r.left) / r.width * 300 - CX, y = CY - (e.clientY - r.top) / r.height * 165;
+  let a = Math.atan2(Math.max(y, 0), x);
+  st.needle = Math.round(100 * (1 - a / Math.PI));
+  $("slider").value = st.needle; save(); drawDial(false, true);
+}
+$("dial").addEventListener("pointerdown", e => { dialPick(e); $("dial").setPointerCapture(e.pointerId); });
+$("dial").addEventListener("pointermove", e => { if (e.buttons) dialPick(e); });
+$("newgame").onclick = () => { if (!confirm("Start a new game? Scores go back to 0.")) return; newGame(); save(); render(); };
+
+render();
+</script>
+</body>
+</html>
