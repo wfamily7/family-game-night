@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TV check</title>
+<link rel="stylesheet" href="shared/style.css">
+<script src="shared/tv.js"></script>
+<style>
+  body { font-family: Nunito, sans-serif; }
+  main { max-width: 1400px; margin: 0 auto; padding: 16px; }
+  #info { font-size: 28px; line-height: 1.5; background: var(--card); border-radius: 16px; padding: 16px 22px; }
+  #info b { color: var(--accent); }
+  #keys { font-size: 26px; min-height: 2em; background: var(--card); border-radius: 16px; padding: 12px 22px; margin-top: 12px; }
+  .row { display: flex; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
+  .row button { font-size: 24px; padding: 14px 22px; min-height: 64px; }
+</style>
+</head>
+<body>
+<main>
+  <p><a href="./">← All games</a></p>
+  <h1>TV check</h1>
+  <p style="font-size:24px">Open this page on the TV. Take a phone photo of the screen after you press each remote button once
+  (up, down, left, right, OK, play/pause, rewind, fast forward), then try the buttons below.</p>
+  <div id="info"></div>
+  <div id="keys">Keys pressed: (none yet)</div>
+  <div class="row">
+    <button id="b1">Button A</button><button id="b2">Button B</button><button id="b3">Button C</button>
+    <button id="fs">Try full screen</button>
+  </div>
+  <div class="row"><input id="t" placeholder="Try typing here" style="font-size:24px;padding:12px;min-width:320px"></div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const keys = [];
+function info() {
+  const de = document.documentElement;
+  $("info").innerHTML =
+    "Detected as: <b>" + (window.FGN_DEVICE || "?") + "</b><br>" +
+    "Page size: <b>" + innerWidth + " x " + innerHeight + "</b> &nbsp; Screen: <b>" + screen.width + " x " + screen.height + "</b> &nbsp; Pixel ratio: <b>" + devicePixelRatio + "</b><br>" +
+    "Zoom used: <b>" + (de.style.zoom || "none") + "</b> &nbsp; Full screen allowed: <b>" + (!!de.requestFullscreen) + "</b> &nbsp; Pointer: <b>" + (matchMedia("(pointer: coarse)").matches ? "coarse" : matchMedia("(pointer: fine)").matches ? "fine" : "none") + "</b> &nbsp; Hover: <b>" + matchMedia("(hover: hover)").matches + "</b><br>" +
+    "Browser name tag: <span style='font-size:20px'>" + navigator.userAgent.replace(/</g, "&lt;") + "</span>";
+}
+info(); addEventListener("resize", info);
+addEventListener("keydown", e => { keys.push(e.key + " (" + e.keyCode + ")"); $("keys").textContent = "Keys pressed: " + keys.slice(-12).join(", "); }, true);
+["b1", "b2", "b3"].forEach(id => $(id).onclick = () => { keys.push("clicked " + $(id).textContent); $("keys").textContent = "Keys pressed: " + keys.slice(-12).join(", "); });
+$("fs").onclick = () => { const de = document.documentElement; if (!de.requestFullscreen) { keys.push("no full screen"); return; } de.requestFullscreen().then(() => keys.push("full screen ok"), err => keys.push("full screen failed")).finally(() => { $("keys").textContent = "Keys pressed: " + keys.slice(-12).join(", "); info(); }); };
+</script>
+</body>
+</html>
