@@ -4,31 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Family Game Night: Heads Up</title>
+<link rel="stylesheet" href="../shared/base.css">
 <style>
-  :root { --bg:#10131a; --card:#1c2230; --text:#fff; --accent:#ffd84d; --btn:#2b3550; --muted:#9fb0d0; }
-  * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans SC",sans-serif; font-size:20px; }
-  main { max-width:640px; margin:0 auto; padding:12px; }
-  h1 { font-size:26px; margin:6px 0 10px; }
-  h2 { font-size:18px; color:var(--muted); margin:12px 0 6px; font-weight:600; }
-  details { background:#161b26; border-radius:16px; padding:8px 10px; margin-bottom:12px; }
-  summary { font-size:22px; font-weight:700; padding:8px 4px; cursor:pointer; }
-  .row { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
-  .row button { flex:1 1 22%; }
-  button { font:inherit; font-weight:700; color:var(--text); background:var(--btn); border:3px solid transparent; border-radius:14px; padding:12px 14px; min-height:56px; }
-  button.on { background:var(--accent); color:#000; }
-  button:focus-visible { outline:4px solid #fff; }
-  #go { width:100%; background:#1f7a3d; font-size:30px; min-height:80px; margin:8px 0; }
+  button { font-size:inherit; padding:12px 14px; min-height:56px; }
+  #go { width:100%; font-size:30px; min-height:80px; margin:8px 0; }
   #banner { display:none; background:var(--accent); color:#000; font-size:24px; font-weight:800; text-align:center; border-radius:14px; padding:14px; margin:8px 0; }
   #score { background:var(--card); border-radius:16px; padding:10px 14px; margin:10px 0; font-size:26px; }
   #score .round { font-size:20px; color:var(--muted); margin-bottom:4px; }
   .team { display:flex; justify-content:space-between; align-items:center; width:100%; text-align:left; font-size:26px; font-weight:600;
           padding:6px 10px; border-radius:10px; border:0; border-left:10px solid; margin:4px 0; background:transparent; min-height:52px; }
-  .team.now { background:#2b3550; font-weight:800; }
   .team b { font-size:32px; }
-  .how { background:var(--card); border-radius:16px; padding:10px 14px; font-size:18px; color:#cfd8ea; line-height:1.4; }
-  small { color:var(--muted); display:block; text-align:center; margin-top:14px; font-size:18px; }
-
+  .how { padding:10px 14px; font-size:18px; color:#cfd8ea; line-height:1.4; }
+  small { display:block; text-align:center; margin-top:14px; font-size:18px; }
   /* play screen */
   #play { display:none; position:fixed; inset:0; z-index:10; background:var(--bg); }
   #play.show { display:block; }
@@ -50,6 +37,13 @@
   #zPass { left:0; } #zOk { right:0; }
   .zlabel { position:absolute; bottom:10px; font-size:5vmin; font-weight:800; pointer-events:none; }
   #lPass { left:14px; color:#ffb347; } #lOk { right:14px; color:#5ad17a; }
+  /* Pause/Resume: small, top-left corner, above the tap zones. When paused it moves to the middle and grows. */
+  #pauseBtn { position:absolute; top:8px; left:8px; z-index:2; font-size:16px; min-height:40px; padding:4px 10px; }
+  #pauseMsg { display:none; position:absolute; top:34%; left:0; right:0; text-align:center; font-size:7vmin; font-weight:800; pointer-events:none; z-index:2; }
+  #play.paused #pauseMsg { display:block; }
+  #play.paused #stage { visibility:hidden; }
+  #play.paused #pauseBtn { top:52%; left:50%; transform:translateX(-50%); font-size:28px; min-height:72px; padding:8px 28px; background:var(--accent); color:#000; }
+  #ptime.paused { color:var(--muted); }
   #quit { position:absolute; bottom:8px; left:50%; transform:translateX(-50%); z-index:2; font-size:18px; min-height:44px; padding:6px 12px; }
   #hint { display:none; position:absolute; top:12vmin; left:0; right:0; text-align:center; font-size:20px; color:#000; background:var(--accent); margin:0 10vw; border-radius:10px; padding:6px; pointer-events:none; z-index:2; }
   #results { display:none; position:absolute; inset:0; overflow:auto; padding:20px; background:var(--bg); z-index:3; }
@@ -61,22 +55,58 @@
   .r { display:block; width:100%; text-align:left; margin:6px 0; font-size:24px; }
   .r.ok { background:#1f5a32; } .r.no { background:#4a2b2b; }
   #done { width:100%; font-size:28px; min-height:72px; margin-top:12px; background:var(--accent); color:#000; }
+  /* TV (after "Play here anyway"): Start turn big on the left, scores and settings on the right. */
+  html[data-device="tv"] h1 { margin:4px 0 8px; }
+  html[data-device="tv"] .tv-side #score { order:1; margin:0; padding:10px 14px; font-size:30px; }
+  html[data-device="tv"] .tv-side .how { order:2; margin:0; }
+  html[data-device="tv"] .tv-side #settings { order:3; }
+  html[data-device="tv"] .team { font-size:30px; min-height:60px; }
+  html[data-device="tv"] .tv-play { display:flex; flex-direction:column; min-height:calc(var(--vh100, 100vh) / 1.4 - 300px); }
+  html[data-device="tv"] #banner { font-size:34px; line-height:1.3; padding:10px 20px; margin:0 0 10px; }
+  html[data-device="tv"] #go { flex:1 1 auto; min-height:300px; font-size:64px; margin:0; border-radius:28px; }
+  html[data-device="tv"] main > small { margin-top:6px; }
+  /* TV: the "Best on a phone" card is compact, so scores, How to play and Game settings stay on screen below it. */
+  html[data-device="tv"] #phoneCard { margin:0; padding:8px 14px; }
+  html[data-device="tv"] #phoneCard h2 { font-size:26px; }
+  html[data-device="tv"] #phoneCard p { font-size:17px; margin:2px 0; }
+  html[data-device="tv"] #phoneCard #qr { width:96px; margin:4px auto; padding:5px; }
+  html[data-device="tv"] #phoneCard .url { display:none; }
+  html[data-device="tv"] #phoneCard button { min-height:48px; font-size:20px; padding:6px 14px; }
+  /* TV: open Game settings becomes a wide three-column panel so every setting shows without scrolling. */
+  html[data-device="tv"] .tv-side > #settings[open] { position:fixed; left:20px; right:20px; top:64px; z-index:8; max-height:none; height:calc(var(--vh100, 100vh) / 1.4 - 84px); overflow:hidden; columns:3; column-gap:28px; background:#161b26; border:2px solid var(--accent); }
+  html[data-device="tv"] #settings[open] > summary { column-span:all; }
+  html[data-device="tv"] #settings[open] h2 { break-after:avoid; margin:8px 0 4px; }
+  html[data-device="tv"] #settings[open] .row { break-inside:avoid; }
+  html[data-device="tv"] #settings .row button { min-height:48px; font-size:22px; padding:6px 10px; }
+  /* TV: an open How to play is a large panel over the screen, so the whole text can be read without scrolling. */
+  html[data-device="tv"] .tv-side > details.how[open] { position:fixed; left:20px; right:20px; top:64px; z-index:8; max-height:none; overflow:hidden; background:#161b26; border:2px solid var(--accent); font-size:30px; line-height:1.45; padding:16px 24px; }
+  html[data-device="tv"] details.how[open] > summary { font-size:32px; }
+  /* TV, during a turn: bigger Pause and End turn buttons that are easy to reach with the arrow. */
+  html[data-device="tv"] #pauseBtn { font-size:30px; min-height:72px; padding:8px 24px; }
+  html[data-device="tv"] #quit { font-size:30px; min-height:72px; padding:8px 24px; bottom:14px; }
+  html[data-device="tv"] #play.paused #pauseBtn { font-size:40px; min-height:100px; }
+  html[data-device="tv"] .zlabel { font-size:44px; }
+  /* TV, results after a turn: words in three columns so the list and Done fit without scrolling. */
+  html[data-device="tv"] #results { display:none; flex-direction:column; padding:24px 40px; overflow:hidden; }
+  html[data-device="tv"] #results[style*="block"] { display:flex !important; }
+  html[data-device="tv"] #resTitle { font-size:64px; }
+  html[data-device="tv"] #resHint { font-size:28px; }
+  html[data-device="tv"] #resList { flex:1 1 auto; min-height:0; overflow:auto; display:grid; grid-template-columns:repeat(3, 1fr); gap:10px 14px; align-content:start; }
+  html[data-device="tv"] .r { margin:0; font-size:32px; min-height:72px; }
+  html[data-device="tv"] #done { font-size:44px; min-height:104px; margin-top:14px; flex:0 0 auto; }
 </style>
 <link rel="stylesheet" href="../shared/style.css">
 <script src="../shared/tv.js"></script>
+<script src="../shared/kit.js"></script>
 </head>
 <body data-game="heads-up" data-best="phone">
 <main>
   <p><a href="../" style="color:#ffd84d;font-size:22px;font-weight:700">← All games</a></p>
   <h1>Heads Up</h1>
 
-  <details class="how"><summary>How to play</summary>One person guesses. They hold the phone sideways on their forehead, screen facing out, so they cannot see the word. Everyone else sees the word and gives clues. Clues can be words, sounds or acting. Nobody may say the word, or any part of it.<p>Got it? Tilt the phone down so the screen faces the floor. Or a helper taps the side of the screen that is on THEIR right. Want to skip? Tilt the phone up so the screen faces the ceiling. Or a helper taps the side on THEIR left.</p><p><b>Simple:</b> everyone is one group. The score is the total of correct words.<br><b>Teams:</b> each turn, one person on the team guesses and their teammates give clues. The team gets 1 point per correct word.<br><b>Players:</b> each turn, one player guesses and everyone else gives clues. The guesser gets 1 point per correct word.</p><p class="notphone">On a laptop or TV: the guesser sits with their back to the screen. Someone else presses → for correct and ← to pass.</p></details>
+  <details class="how" data-tv="side"><summary>How to play</summary>One person guesses. They hold the phone sideways on their forehead, screen facing out, so they cannot see the word. Everyone else sees the word and gives clues. Clues can be words, sounds or acting. Nobody may say the word, or any part of it.<p>Got it? Tilt the phone down so the screen faces the floor. Or a helper taps the side of the screen that is on THEIR right. Want to skip? Tilt the phone up so the screen faces the ceiling. Or a helper taps the side on THEIR left.</p><p><b>Simple:</b> everyone is one group. The score is the total of correct words.<br><b>Teams:</b> each turn, one person on the team guesses and their teammates give clues. The team gets 1 point per correct word.<br><b>Players:</b> each turn, one player guesses and everyone else gives clues. The guesser gets 1 point per correct word.</p><p class="notphone">On a laptop or TV: the guesser sits with their back to the screen. Someone else presses → for correct and ← to pass.</p></details>
 
-  <div id="score"></div>
-  <div id="banner" role="status"></div>
-  <button id="go">Start turn</button>
-
-  <details id="settings">
+  <details id="settings" data-tv="side">
     <summary>Game settings</summary>
     <h2>Mode</h2>
     <div class="row" id="modes"></div>
@@ -104,6 +134,11 @@
     <div class="row"><button id="newgame">New game (clear scores)</button></div>
   </details>
 
+  <div id="score" data-tv="side"></div>
+  <div id="banner" role="status"></div>
+  <button id="go">Start turn</button>
+
+
   
   <small>Photos from Wikimedia Commons.</small>
 </main>
@@ -125,6 +160,8 @@
   <div class="zlabel" id="lPass">◀ PASS<span class="notphone"> (← key)</span></div>
   <div class="zlabel" id="lOk">CORRECT ▶<span class="notphone"> (→ key)</span></div>
   <div id="hint">Tilt not working? Tap the sides of the screen.</div>
+  <div id="pauseMsg">Paused. Tap Resume.</div>
+  <button id="pauseBtn">Pause</button>
   <button id="quit">End turn</button>
   <div id="results" role="alertdialog" aria-labelledby="resTitle">
     <h2 id="resTitle"></h2>
@@ -134,7 +171,7 @@
   </div>
 </div>
 
-<script src="../charades/words.js"></script>
+<script src="../shared/words.js"></script>
 <script src="people.js"></script>
 <script>
 const DECKS = Object.assign({}, PEOPLE, DATA);
@@ -143,13 +180,13 @@ const LEVEL = {1:"Easy", 2:"Medium", 3:"Hard"};
 const DIFFS = [["mix","Mixed"],["1","Easy"],["2","Medium"],["3","Hard"],["ramp","Gets harder"]];
 const GENS = [["all","All ages"],["mil","Millennial"],["genz","Gen Z"],["mix","Mix of all"]];
 const COLORS = ["#4da3ff","#ff7a59","#5ad17a","#c77dff","#ffd84d","#4dd0e1","#f48fb1","#bcaaa4"];
-const LENS = [[30,"30 sec"],[60,"1 min"],[90,"90 sec"],[120,"2 min"],[180,"3 min"]];
+const LENS = [[60,"1 min"],[120,"2 min"],[180,"3 min"],[240,"4 min"]];   // 3 minutes per turn works best when playing
 const PREPS = [[3,"3 sec"],[5,"5 sec"],[10,"10 sec"]];
 const ROUNDS = [[1,"1"],[3,"3"],[5,"5"],[10,"10"],[0,"No limit"]];
 const MAX = { teams: 6, players: 8 };
 
-const $ = id => document.getElementById(id);
-let st = Object.assign({ cat:"All", lang:"en", diff:"mix", gen:"mix", ctrl:"tilt", prep:5, mode:"simple", nTeams:2, nPlayers:4, len:60, rounds:3,
+const $ = FGN.$;
+let st = Object.assign({ cat:"All", lang:"en", diff:"mix", gen:"mix", ctrl:"tilt", prep:5, mode:"simple", nTeams:2, nPlayers:4, len:180, rounds:3,
   scores:[], turn:0, correct:0, used:[], round:1, history:[], over:false,
   teamNames:[], playerNames:[] }, JSON.parse(localStorage.getItem("headsup") || "{}"));
 for (let i = 0; i < 8; i++) {
@@ -164,8 +201,11 @@ const names = () => st.mode === "teams" ? st.teamNames : st.playerNames;
 const nameOf = i => names()[i];
 
 let cdt = null, gotTilt = false, tiltDenied = false, hintT = null;
-let START = st.len, left = START, t = null, current = null, phase = "off", turnList = [], armed = false;
-const used = new Set(st.used); // words already shown this game (cleared by "New game")
+if (!LENS.some(x => x[0] === st.len)) st.len = 180;   // older saved times like 30 seconds move to 3 minutes
+let START = st.len, left = START, current = null, phase = "off", turnList = [], armed = false;
+// Words already shown tonight, shared with every game that uses the "words" list. New game does not clear it,
+// so a word or name does not come back within about 2 hours (see FGN.used in shared/tv.js).
+const tonight = FGN.used("words");
 
 // ---------- words ----------
 function level() {
@@ -182,16 +222,24 @@ function pool(lv) {
   return keys.flatMap(k => DECKS[k].filter(w => fits(w, k) && (!lv || w[4] === lv)).map(w => ({ w, k })));
 }
 function pick() {
-  const fresh = p => p.filter(x => !used.has(x.w[0]));
-  let p = fresh(pool(level()));
+  const fresh = p => p.filter(x => !tonight.has(x.w[0]));
+  let p = fresh(pool(level())), again = false;
   if (!p.length) p = fresh(pool(0));
-  if (!p.length) { pool(0).forEach(x => used.delete(x.w[0])); p = pool(level()); if (!p.length) p = pool(0); }
-  const x = p[Math.floor(Math.random() * p.length)];
-  used.add(x.w[0]); st.used = [...used]; save();
+  if (!p.length) {                            // everything here has been used tonight: repeat the one shown longest ago
+    again = true;
+    const age = new Map([...tonight].map((w, i) => [w, i]));
+    p = pool(level()); if (!p.length) p = pool(0);
+    const oldest = Math.min(...p.map(x => age.get(x.w[0]) ?? -1));
+    p = p.filter(x => (age.get(x.w[0]) ?? -1) === oldest);
+  }
+  const x = again || !FGN.leastUsedFirst ? p[Math.floor(Math.random() * p.length)] : FGN.leastUsedFirst("words", p, y => y.w[0])[0];   // least-used first: all-time count in shared/tv.js
+  if (again) tonight.delete(x.w[0]);          // delete then add moves it to the newest place in the list
+  tonight.add(x.w[0]);
   return x;
 }
-function showWord() {
-  current = pick();
+function showWord(again) {
+  current = again || pick();   // "again" is a word brought back after a reload
+  saveTurn();
   const { w, k } = current;
   $("pcat").textContent = k;
   $("pen").textContent = w[0];
@@ -208,15 +256,7 @@ function showWord() {
 }
 
 // ---------- setup screen ----------
-function group(id, items, value, onPick) {
-  const box = $(id); box.innerHTML = "";
-  items.forEach(([v, label]) => {
-    const b = document.createElement("button");
-    b.textContent = label; b.className = String(v) === String(value) ? "on" : "";
-    b.onclick = () => { onPick(v); save(); render(); };
-    box.appendChild(b);
-  });
-}
+const group = (id, items, value, onPick) => FGN.choices(id, items, value, v => { onPick(v); save(); render(); });
 function render() {
   group("modes", [["simple","Simple"],["teams","Teams"],["players","Players"]], st.mode, v => { st.mode = v; if (st.turn >= count()) st.turn = 0; });
   const key = st.mode === "teams" ? "nTeams" : "nPlayers";
@@ -228,16 +268,17 @@ function render() {
   group("lens", LENS, st.len, v => { st.len = v; START = v; });
   group("gens", GENS, st.gen, v => { st.gen = v; });
   group("diffs", DIFFS, st.diff, v => { st.diff = v; });
-  group("langs", [["en","English only"],["zh","English + 中文 + pīnyīn"]], st.lang, v => { st.lang = v; });
+  FGN.langChoices("langs", st.lang, v => { st.lang = v; save(); render(); });
   group("cats", [["All","All"], ...Object.keys(DECKS).map(c => [c, c])], st.cat, v => { st.cat = v; });
   group("ctrls", [["tilt","Tilt + tap"],["tap","Tap only"]], st.ctrl, v => { st.ctrl = v; });
   $("sideBox").style.display = multi() ? "" : "none";
-  $("go").textContent = st.over ? "Game over" : (multi() ? "Start " + nameOf(st.turn) + "'s turn" : "Start turn");
+  $("go").textContent = st.over ? "Play again" : (multi() ? "Start " + nameOf(st.turn) + "'s turn" : "Start turn");
   renderScore();
 }
 function roundText() { return st.over ? "Game over" : "Round " + st.round + (st.rounds ? " of " + st.rounds : ""); }
 function renderScore() {
   const box = $("score");
+    if (box.contains(document.activeElement) && document.activeElement.tagName === "INPUT") return;   // keep a name being typed
   box.innerHTML = "";
   const r = document.createElement("div"); r.className = "round"; r.textContent = roundText(); box.appendChild(r);
   if (!multi()) {
@@ -246,17 +287,19 @@ function renderScore() {
     return;
   }
   for (let i = 0; i < count(); i++) {
-    const d = document.createElement("button");
+    const d = document.createElement("div");
     const now = i === st.turn && !st.over;
     d.className = "team" + (now ? " now" : "");
     d.style.borderLeftColor = COLORS[i];
-    const n = document.createElement("span"); n.textContent = (now ? "▶ " : "") + nameOf(i);
+    const mk = document.createElement("span"); mk.textContent = now ? "\u25B6 " : "";
+      const n = document.createElement("input"); n.className = "nameInput"; n.value = nameOf(i); n.maxLength = 20; n.setAttribute("aria-label", "Name " + (i + 1));
+      n.onchange = () => { const v = n.value.trim(); if (v) { names()[i] = v.slice(0, 20); save(); } else n.value = nameOf(i); };   // typed in place, no pop-up
+      n.onkeydown = e => { if (e.key === "Enter") n.blur(); };
     const s = document.createElement("b"); s.textContent = st.scores[i];
-    d.append(n, s);
-    d.onclick = () => rename(i);
+    d.append(mk, n, s);
     box.appendChild(d);
   }
-  const h = document.createElement("div"); h.className = "round"; h.textContent = "Tap a name to change it."; box.appendChild(h);
+  const h = document.createElement("div"); h.className = "round"; h.textContent = "Type in a name box to change it."; box.appendChild(h);
 }
 function rename(i) {
   const v = prompt("New name", nameOf(i));
@@ -269,11 +312,12 @@ window.fgnFresh = () => {
   save(); render(); banner("");
 };
 $("newgame").onclick = () => {
-  Object.assign(st, { scores:[0,0,0,0,0,0,0,0], turn:0, correct:0, used:[], round:1, history:[], over:false });
-  used.clear(); save(); render(); banner("");
+  if (!st.over && (st.history.length || st.correct || st.scores.some(x => x)) && !confirm("Start a new game? Scores go back to 0.")) return;
+  Object.assign(st, { scores:[0,0,0,0,0,0,0,0], turn:0, correct:0, round:1, history:[], over:false });
+  save(); render(); banner("");
 };
 function gameOverText() {
-  if (!multi()) return "Game over! " + st.correct + " correct in " + st.history.length + " rounds.";
+  if (!multi()) return "Game over! " + st.correct + " correct in " + st.history.length + (st.history.length === 1 ? " round." : " rounds.");
   const s = st.scores.slice(0, count()), top = Math.max(...s);
   const win = s.map((v, i) => v === top ? nameOf(i) : null).filter(x => x !== null);
   return win.length > 1 ? "Game over! Tie: " + win.join(" and ") + " with " + top + "."
@@ -281,29 +325,48 @@ function gameOverText() {
 }
 
 // ---------- sound and screen ----------
-let ac = null, lock = null;
-function soundOn() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === "suspended") ac.resume(); } catch (e) {} }
-function tone(freq, ms, delay) {
-  if (!ac) return;
-  try {
-    const o = ac.createOscillator(), g = ac.createGain(), t0 = ac.currentTime + (delay || 0) / 1000;
-    o.frequency.value = freq; g.gain.value = 0.4; o.connect(g); g.connect(ac.destination);
-    o.start(t0); o.stop(t0 + ms / 1000);
-  } catch (e) {}
-}
-async function keepAwake(on) {
-  try {
-    if (on && "wakeLock" in navigator && !lock) { lock = await navigator.wakeLock.request("screen"); lock.addEventListener("release", () => { lock = null; }); }
-    if (!on && lock) { await lock.release(); lock = null; }
-  } catch (e) {}
-}
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && phase !== "off") keepAwake(true); });
+// Sound and screen-on come from shared/kit.js (FGN.beep, FGN.wake).
+const tone = FGN.beep, soundOn = FGN.soundOn;
+const keepAwake = on => on ? FGN.wake.on() : FGN.wake.off();
 
 // ---------- a turn ----------
-function drawTime() { $("ptime").textContent = Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0"); $("ptime").className = left <= 10 ? "low" : ""; }
+let paused = false;
+function drawTime() { $("ptime").textContent = Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0"); $("ptime").className = paused ? "paused" : left <= 10 ? "low" : ""; }
+// Keep the turn in saved state (time left, current word, words so far) so a reload can bring it back paused.
+const ref = x => ({ k: x.k, i: DECKS[x.k].indexOf(x.w) });
+const unref = r => (DECKS[r.k] && DECKS[r.k][r.i]) ? { w: DECKS[r.k][r.i], k: r.k } : null;
+function saveTurn() {
+  if (phase !== "count" && phase !== "word" && phase !== "flash") return;
+  st.active = { left, phase: phase === "count" ? "count" : "word", cur: current && phase !== "count" ? ref(current) : null,
+                list: turnList.map(x => Object.assign(ref(x), { ok: x.ok })) };
+  save();
+}
+function clearTurn() { if (st.active) { delete st.active; save(); } }
+// Pause: stop the clocks and hide the word. Resume: carry on with the time that was left.
+function setPaused(p) {
+  paused = p;
+  $("play").classList.toggle("paused", p);
+  $("pauseBtn").textContent = p ? "Resume" : "Pause";
+  drawTime();
+}
+function pauseTurn() {
+  if (paused || (phase !== "count" && phase !== "word" && phase !== "flash")) return;
+  clock.stop(); clearInterval(cdt); cdt = null; clearTimeout(hintT); $("hint").style.display = "none";
+  setPaused(true); saveTurn();
+}
+function resumeTurn() {
+  if (!paused) return;
+  setPaused(false); keepAwake(true);
+  try { const r = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); if (r) r.catch(() => {}); } catch (e) {}
+  if (phase === "count") startCountdown();
+  else { phase = "word"; armed = false; if (!current) showWord(); clock.start(left); }
+}
+$("pauseBtn").onclick = () => paused ? resumeTurn() : pauseTurn();
+// Phone locked, app switched or tab closed: pause the turn.
+if (window.FGN && FGN.onClose) FGN.onClose(pauseTurn);
 async function startTurn() {
   if (phase !== "off") return;   // a second tap or OK press must not start another turn
-  if (st.over) { banner("Game over. Press New game to play again."); return; }
+  if (st.over) { $("newgame").click(); return; }   // Play again: same names and settings, scores back to 0
   phase = "starting";
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   soundOn(); keepAwake(true); banner("");
@@ -315,11 +378,16 @@ async function startTurn() {
   turnList = []; left = START; drawTime();
   $("results").style.display = "none"; $("results").classList.remove("flash");
   $("stage").style.visibility = ""; $("play").className = "show";
+  setPaused(false); current = null;
   phase = "count";
+  startCountdown();
+}
+// The get-ready countdown, then the first word and the turn clock.
+function startCountdown() {
   let n = st.prep || 5;
   const count = () => {
     $("pphoto").style.display = "none"; $("pcat").textContent = "";
-    $("pen").textContent = n; $("pzh").textContent = "Put the phone on your forehead"; $("ppy").textContent = "";
+    $("pen").textContent = n; $("pzh").textContent = (window.FGN_DEVICE || "phone") === "phone" ? "Put the phone on your forehead" : "Guesser: sit with your back to the screen"; $("ppy").textContent = "";
     tone(600, 120);
   };
   count();
@@ -330,7 +398,7 @@ async function startTurn() {
     if (phase !== "count") return;
     tone(900, 250);
     phase = "word"; armed = false; showWord();
-    t = setInterval(tick, 1000);
+    clock.start(left);
     if (st.ctrl === "tilt" && (window.FGN_DEVICE || "phone") === "phone") {   // tilt is for phones only
       clearTimeout(hintT);
       hintT = setTimeout(() => { if (phase === "word" && (tiltDenied || !gotTilt)) $("hint").style.display = "block"; }, 4000);
@@ -339,8 +407,10 @@ async function startTurn() {
 }
 function answer(ok) {
   if (phase !== "word") return;
-  turnList.push({ w: current.w, ok });
+  if (paused) return;
+  turnList.push({ w: current.w, k: current.k, ok });
   phase = "flash";
+  saveTurn();
   $("play").classList.add(ok ? "ok" : "pass");
   $("flashText").textContent = ok ? "Correct!" : "Pass";
   tone(ok ? 990 : 330, 200);
@@ -350,16 +420,13 @@ function answer(ok) {
     if (phase === "flash") { phase = "word"; armed = false; showWord(); }
   }, 600);
 }
-function tick() {
-  left--; drawTime();
-  if (left > 0 && left <= 3) tone(600, 120);
-  if (left <= 0) endPlay();
-}
+// The turn clock comes from shared/kit.js. It counts real time, so a slow phone does not make the turn longer.
+const clock = FGN.timer({ beepLast: 3, autoPause: false, onTick(l) { left = l; drawTime(); saveTurn(); }, onEnd: () => endPlay() });
 function endPlay() {
-  clearInterval(t); t = null; clearInterval(cdt); cdt = null; clearTimeout(hintT); $("hint").style.display = "none";
+  clock.stop(); clearInterval(cdt); cdt = null; clearTimeout(hintT); $("hint").style.display = "none";
   if (phase === "off" || phase === "done") return;
   const timeUp = left <= 0;
-  phase = "done";
+  phase = "done"; setPaused(false); clearTurn();
   $("play").classList.remove("ok", "pass"); $("flashText").textContent = "";
   if (timeUp) { tone(880, 300, 0); tone(880, 300, 400); tone(660, 800, 800); if (navigator.vibrate) navigator.vibrate([400, 200, 400, 200, 600]); }
   $("results").style.display = "block";
@@ -437,6 +504,22 @@ window.addEventListener("deviceorientation", e => {
   if (g < 35) { armed = false; answer(b > 90); }
 });
 
+// Reload or reopen in the middle of a turn: bring it back paused, with the time left and the same word.
+(function restoreTurn() {
+  const a = st.active;
+  if (!a || typeof a.left !== "number") { clearTurn(); return; }
+  left = Math.min(Math.max(a.left, 1), START); turnList = [];
+  (a.list || []).forEach(r => { const x = unref(r); if (x) turnList.push({ w: x.w, k: x.k, ok: !!r.ok }); });
+  phase = a.phase === "word" ? "word" : "count";
+  $("play").className = "show";
+  if (phase === "word") {
+    const c = a.cur && unref(a.cur);
+    if (c) { tonight.add(c.w[0]); showWord(c); } else showWord();
+  } else {
+    $("pen").textContent = ""; $("pzh").textContent = (window.FGN_DEVICE || "phone") === "phone" ? "Put the phone on your forehead" : "Guesser: sit with your back to the screen";
+  }
+  setPaused(true);
+})();
 render();
 </script>
 </body>

@@ -4,30 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Family Game Night: Picture Recall</title>
+<link rel="stylesheet" href="../shared/base.css">
 <style>
-  :root { --bg:#10131a; --card:#1c2230; --text:#fff; --accent:#ffd84d; --btn:#2b3550; --muted:#9fb0d0; }
-  * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans SC",sans-serif; font-size:20px; }
-  main { max-width:640px; margin:0 auto; padding:12px; }
-  h1 { font-size:26px; margin:6px 0 10px; }
-  h2 { font-size:18px; color:var(--muted); margin:12px 0 6px; font-weight:600; }
-  details { background:#161b26; border-radius:16px; padding:8px 10px; margin-bottom:12px; }
-  summary { font-size:22px; font-weight:700; padding:8px 4px; cursor:pointer; }
-  .row { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
-  .row button { flex:1 1 22%; }
-  button { font:inherit; font-weight:700; color:var(--text); background:var(--btn); border:3px solid transparent; border-radius:14px; padding:12px 14px; min-height:56px; }
-  button.on { background:var(--accent); color:#000; }
   #names button { flex:1 1 30%; font-size:18px; }
   .how { padding:10px 14px; font-size:18px; color:#cfd8ea; line-height:1.45; margin-bottom:12px; }
-  .how ol { margin:6px 0 0; padding-left:22px; }
-
   #bar { display:flex; justify-content:space-between; flex-wrap:wrap; gap:2px 10px; font-size:18px; color:var(--muted); margin-bottom:8px; }
   #sceneName { text-align:right; flex:1 1 auto; min-width:0; overflow-wrap:anywhere; }
   #bar b { color:var(--accent); }
   #stage { background:var(--card); border-radius:20px; padding:14px; text-align:center; }
   #pic { position:relative; display:none; }
   #pic img { width:100%; border-radius:14px; display:block; background:#000; }
-  #timer { position:absolute; top:10px; right:10px; background:#000c; color:#fff; font-size:30px; font-weight:900; border-radius:14px; padding:4px 14px; font-variant-numeric:tabular-nums; }
+  /* The timer sits in a sticky bar above the picture, with the Pause button, so both stay in view. */
+  #timerBar { display:none; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px; }
+  #timer { background:#000c; color:#fff; font-size:30px; font-weight:900; border-radius:14px; padding:4px 14px; font-variant-numeric:tabular-nums; }
+  #pause { min-height:48px; font-size:18px; padding:8px 18px; }
   #timer.low { color:#ff6b6b; }
   #enlarge { position:absolute; left:10px; bottom:10px; min-height:44px; font-size:17px; padding:8px 14px; background:#000c; color:#fff; }
   #big { display:none; position:fixed; inset:0; z-index:20; background:#000; align-items:center; justify-content:center; }
@@ -51,36 +41,74 @@
   .big { width:100%; font-size:26px; min-height:72px; margin-top:10px; }
   #score { background:var(--card); border-radius:16px; padding:10px 14px; margin:10px 0; }
   .team { display:flex; justify-content:space-between; align-items:center; font-size:22px; padding:6px 10px; border-left:10px solid; margin:4px 0; border-radius:10px; }
-  .team.now { background:#2b3550; font-weight:800; }
   .team b { font-size:28px; color:var(--accent); }
-
   /* While a picture is being played, hide the title, How to play and settings so the picture and questions fit on one screen. */
-  body[data-phase="study"] main > p, body[data-phase="study"] h1, body[data-phase="study"] main > details,
-  body[data-phase="ask"] main > p, body[data-phase="ask"] h1, body[data-phase="ask"] main > details,
-  body[data-phase="shown"] main > p, body[data-phase="shown"] h1, body[data-phase="shown"] main > details,
-  body[data-phase="review"] main > p, body[data-phase="review"] h1, body[data-phase="review"] main > details { display:none; }
+  body[data-phase="study"] h1, body[data-phase="study"] main > details,
+  body[data-phase="ask"] h1, body[data-phase="ask"] main > details,
+  body[data-phase="shown"] h1, body[data-phase="shown"] main > details,
+  body[data-phase="review"] h1, body[data-phase="review"] main > details { display:none !important; }
+  /* The All games / New game bar stays, except on a phone while the picture is shown (it needs the whole screen). */
+  html[data-device="phone"] body[data-phase="study"] main > p, html[data-device="phone"] body[data-phase="review"] main > p { display:none !important; }
   /* Laptop and TV: the picture fills the screen height, with the button still in view. Answers sit in two columns. */
   html:not([data-device="phone"]) body[data-phase="study"] main,
   html:not([data-device="phone"]) body[data-phase="review"] main { max-width:none; zoom:1; }
-  html:not([data-device="phone"]) #pic img { width:auto; max-width:100%; max-height:calc(100vh - 240px); margin:0 auto; }
+  html:not([data-device="phone"]) #pic img { width:auto; max-width:100%; max-height:calc(var(--vh100, 100vh) - 310px); margin:0 auto; }
   html:not([data-device="phone"]) #pic { width:fit-content; max-width:100%; margin:0 auto; }
   html:not([data-device="phone"]) body[data-phase="study"] #score,
   html:not([data-device="phone"]) body[data-phase="review"] #score,
   html:not([data-device="phone"]) body[data-phase="study"] #deviceLine,
   html:not([data-device="phone"]) body[data-phase="review"] #deviceLine { display:none; }
   html:not([data-device="phone"]) #answers { display:grid; grid-template-columns:1fr 1fr; }
+  /* During a picture, the scores and the Playing-on line wait until the turn is over (TV keeps the score in its side column). */
+  body.in-turn #deviceLine { display:none; }
+  html[data-device="tv"] body.in-turn .turn-only { display:block !important; }
   .keys { font-size:16px; color:var(--muted); margin-top:8px; }
   html[data-device="phone"] .keys { display:none; }
-</style>
+  /* ---- TV: picture, question and big button on the left; round, scores, How to play and settings on the right ---- */
+  html[data-device="tv"] { --tv-side:380px; }
+  html[data-device="tv"] .tv-side #score { order:1; margin:0; }
+  html[data-device="tv"] .tv-side #bar { order:0; flex-direction:column; font-size:22px; padding:6px 4px; }
+  html[data-device="tv"] .tv-side #sceneName { text-align:left; }
+  html[data-device="tv"] .tv-side > details.how { order:2; } html[data-device="tv"] .tv-side > #settings { order:3; }
+  html[data-device="tv"] body[data-game] main.tv-has-cols { zoom:1.4 !important; max-width:1340px !important; }
+  html[data-device="tv"] body[data-game] #score { display:block; }
+  html[data-device="tv"] .keys { display:none; }
+  html[data-device="tv"] #stage { min-height:calc(var(--vh100, 100vh) / 1.4 - 150px); display:flex; flex-direction:column; justify-content:center; }
+  html[data-device="tv"] #msg { font-size:38px; }
+  html[data-device="tv"] #sub { font-size:26px; }
+  html[data-device="tv"] #qEn { font-size:40px; margin:10px 0 4px; }
+  html[data-device="tv"] #qZh { font-size:34px; }
+  html[data-device="tv"] .ans { font-size:32px; padding:14px 18px; min-height:80px; }
+  html[data-device="tv"] .ans .zh { font-size:26px; } html[data-device="tv"] .ans .py { font-size:22px; }
+  html[data-device="tv"] #open { font-size:34px; }
+  html[data-device="tv"] .big, html[data-device="tv"] #main.risky { font-size:34px; min-height:90px; width:100%; }
+  html[data-device="tv"] #whoList button { font-size:28px; min-height:72px; }
+  html[data-device="tv"] #timer { font-size:48px; } html[data-device="tv"] #pause { font-size:26px; min-height:64px; }
+  html[data-device="tv"] #enlarge { display:none; }
+  html[data-device="tv"] #pic img { max-height:calc(var(--vh100, 100vh) / 1.4 - 390px); }
+  html[data-device="tv"] .team { font-size:30px; padding:10px 14px; } html[data-device="tv"] .team b { font-size:40px; }
+  html[data-device="tv"] .tv-side > details { font-size:20px; }
+  .names-row .nameInput, #names .nameInput { flex:1 1 40%; }
+  /* Game settings or How to play open: it takes the whole screen in two columns, so nothing needs scrolling. */
+  html[data-device="tv"] body.tvopen .tv-play, html[data-device="tv"] body.tvopen #stage, html[data-device="tv"] body.tvopen #bar { display:none !important; }
+  html[data-device="tv"] body.tvopen .tv-side { flex:1 1 100%; }
+  html[data-device="tv"] body.tvopen .tv-side > :not(details[open]) { display:none !important; }
+  html[data-device="tv"] body.tvopen .tv-side > details[open] { max-height:none; overflow:visible; column-count:2; column-gap:30px; padding:10px 20px; }
+  html[data-device="tv"] body.tvopen details[open] > summary { column-span:all; }
+  html[data-device="tv"] body.tvopen details[open] .row { break-inside:avoid; margin-bottom:4px; }
+  html[data-device="tv"] body.tvopen details[open] h2 { margin:6px 0 4px; break-after:avoid; }
+  html[data-device="tv"] body.tvopen details[open] button, html[data-device="tv"] body.tvopen details[open] .nameInput { min-height:44px; font-size:21px; padding:4px 12px; }
+  html[data-device="tv"] body.tvopen details[open] li { font-size:22px; }</style>
 <link rel="stylesheet" href="../shared/style.css">
 <script src="../shared/tv.js"></script>
+<script src="../shared/kit.js"></script>
 </head>
 <body data-game="memory">
 <main>
   <p><a href="../" style="color:#ffd84d;font-size:22px;font-weight:700">← All games</a></p>
   <h1>Picture Recall</h1>
 
-  <details class="how"><summary>How to play</summary>
+  <details class="how" data-tv="side"><summary>How to play</summary>
     <ol>
       <li>Everyone studies the picture until the timer runs out.</li>
       <li>The picture hides. Then come questions about what you saw: colors, how many, where things were, and what was or wasn't there.</li>
@@ -89,13 +117,13 @@
     </ol>
   </details>
 
-  <details id="settings">
+  <details id="settings" data-tv="side">
     <summary>Game settings</summary>
     <h2>How to play</h2>
     <div class="row" id="modes"></div>
     <h2>Number of teams or players</h2>
     <div class="row" id="sides"></div>
-    <h2>Names (tap to change)</h2>
+    <h2>Names (type to change)</h2>
     <div class="row" id="names"></div>
     <h2>Time to study the picture</h2>
     <div class="row" id="times"></div>
@@ -108,10 +136,11 @@
     <div class="row"><button id="newgame">New game (clear scores)</button></div>
   </details>
 
-  <div id="bar"><span id="where"></span><span id="sceneName"></span></div>
+  <div id="bar" data-tv="side"><span id="where"></span><span id="sceneName"></span></div>
 
   <div id="stage" aria-live="polite">
-    <div id="pic"><img id="img" alt=""><div id="timer"></div><button id="enlarge" type="button">⤢ Full screen</button></div>
+    <div class="timer-bar" id="timerBar"><div id="timer"></div><button id="pause" type="button">Pause</button></div>
+    <div id="pic"><img id="img" alt=""><button id="enlarge" type="button">⤢ Full screen</button></div>
     <div id="msg"></div>
     <div id="sub"></div>
     <div id="qEn"></div>
@@ -123,7 +152,7 @@
     <div class="keys" id="keys"></div>
   </div>
 
-  <div id="score"></div>
+  <div id="score" class="turn-only" data-tv="side"></div>
 </main>
 
 <div id="big" role="dialog" aria-label="Picture, full screen"><img id="bigImg" alt=""><div id="bigTimer"></div><button id="bigClose" type="button">✕ Close</button></div>
@@ -138,18 +167,22 @@ const COLOR_WORDS = [["Red","红色"],["Blue","蓝色"],["Green","绿色"],["Yel
 // Everyday objects used as "not in the picture" choices, on top of objects from other scenes.
 const DECOYS = [["Spoon","勺子"],["Scissors","剪刀"],["Watch","手表"],["Umbrella","雨伞"],["Remote control","遥控器"],["Candle","蜡烛"],
   ["Phone","手机"],["Apple","苹果"],["Pencil","铅笔"],["Teapot","茶壶"],["Hat","帽子"],["Key","钥匙"],["Chopsticks","筷子"],["Orange","橙子"]];
-const $ = id => document.getElementById(id);
+const $ = FGN.$;
 
 let st = Object.assign({ mode:"turns", n:2, names:[], study:20, qPer:6, rounds:3, lang:"en",
-  scores:[], turn:0, order:[], r:0, qs:[], qi:0, phase:"ready", left:20, picked:-1, right:[], usedScenes:[] },
-  JSON.parse(localStorage.getItem(KEY) || "{}"));
+  scores:[], turn:0, order:[], r:0, qs:[], qi:0, phase:"ready", paused:false, left:20, picked:-1, right:[], usedScenes:[] },
+  FGN.store.get(KEY, {}));
 for (let i = 0; i < 8; i++) { if (!st.names[i]) st.names[i] = "Team " + (i + 1); if (typeof st.scores[i] !== "number") st.scores[i] = 0; }
-const save = () => localStorage.setItem(KEY, JSON.stringify(st));
+const save = () => FGN.store.set(KEY, st);
 const nm = i => st.names[i];
-let timer = null;
+const timer = FGN.timer({
+  beepLast: 3, autoPause: false,   // the game pauses itself on close (pauseStudy below), which also hides the picture
+  onTick(left) { if (st.phase !== "study" || st.paused) return; st.left = left; save(); render(); },
+  onEnd() { if (st.phase === "study") endStudy(); }
+});
 
 // ---------- helpers ----------
-function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const shuffle = FGN.shuffle;
 const same = (a, b) => a[0].toLowerCase() === b[0].toLowerCase();
 const lower = s => s.charAt(0).toLowerCase() + s.slice(1);
 const plural = o => o.plural || (/(s|sh|ch|x)$/i.test(o.item[0]) ? o.item[0] + "es"
@@ -204,37 +237,49 @@ function makeQuestions(sc) {
 }
 
 // ---------- game flow ----------
+const tonight = FGN.used("memory");
 function newGame() {
   stop();
-  let fresh = [...SCENES.keys()].filter(i => !st.usedScenes.includes(i));
-  if (fresh.length < Math.min(st.rounds, SCENES.length)) { st.usedScenes = []; fresh = [...SCENES.keys()]; }
-  Object.assign(st, { scores: Array(8).fill(0), turn: 0, order: shuffle(fresh).slice(0, st.rounds), r: 0, phase: "ready", qi: 0, qs: [] });
+  // Pictures shown tonight (in any game, through New game, for 2 hours) go last. If too few new ones are left,
+  // old ones fill the game so play never stops.
+  const ids = [...SCENES.keys()];
+  const fresh = ids.filter(i => !tonight.has(SCENES[i].name[0])), old = ids.filter(i => tonight.has(SCENES[i].name[0]));
+  Object.assign(st, { scores: Array(8).fill(0), turn: 0, order: (FGN.leastUsedFirst ? FGN.leastUsedFirst("memory", ids, i => SCENES[i].name[0]) : shuffle(fresh).concat(shuffle(old))).slice(0, st.rounds), r: 0, phase: "ready", paused: false, qi: 0, qs: [] });
   save(); renderSettings(); render();
 }
 const scene = () => SCENES[st.order[st.r]];
-function stop() { clearInterval(timer); timer = null; }
-let ac = null;
-function soundOn() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === "suspended") ac.resume(); } catch (e) {} }
-function tone(f, ms, delay) {
-  if (!ac) return;
-  try { const o = ac.createOscillator(), g = ac.createGain(), t0 = ac.currentTime + (delay || 0) / 1000;
-    o.frequency.value = f; g.gain.value = 0.4; o.connect(g); g.connect(ac.destination); o.start(t0); o.stop(t0 + ms / 1000); } catch (e) {}
-}
+function stop() { timer.stop(); }
+const soundOn = FGN.soundOn, tone = FGN.beep;
 function startStudy() {
   st.phase = "study"; st.left = st.study;
-  if (!st.usedScenes.includes(st.order[st.r])) st.usedScenes.push(st.order[st.r]);
-  save(); render();
-  timer = setInterval(() => {
-    st.left--;
-    if (st.left > 0 && st.left <= 3) tone(600, 120);
-    if (st.left <= 0) { tone(880, 300); tone(660, 600, 350); if (navigator.vibrate) navigator.vibrate([300, 150, 300]); closeBig(); stop(); st.qs = makeQuestions(scene()); st.qi = 0; st.picked = -1; st.right = []; st.phase = st.qs.length ? "ask" : "review"; }
-    save(); render();
-  }, 1000);
+  tonight.add(scene().name[0]);   // shown now, so no later game repeats it tonight
+  st.paused = false; save(); render();
+  runTimer();
 }
+// Start or resume the study countdown from st.left. The shared timer counts real time and beeps in the last 3 seconds.
+function runTimer() { timer.start(st.left); }
+// Study time is over (timer ran out, or "we're ready" was tapped): sound, hide the picture, start the questions.
+function endStudy() {
+  tone(880, 300); tone(660, 600, 350); if (navigator.vibrate) navigator.vibrate([300, 150, 300]);
+  closeBig(); stop(); st.left = 0; st.qs = makeQuestions(scene()); st.qi = 0; st.picked = -1; st.right = []; st.phase = st.qs.length ? "ask" : "review";
+  save(); render();
+}
+// Pause the study timer and hide the picture, so nobody studies longer. The time left is saved.
+function pauseStudy() {
+  if (st.phase !== "study" || st.paused) return;
+  stop(); closeBig(); st.paused = true; save(); render();
+}
+function resumeStudy() {
+  if (st.phase !== "study" || !st.paused) return;
+  st.paused = false; save(); render(); runTimer();
+}
+$("pause").onclick = () => st.paused ? resumeStudy() : pauseStudy();
+// Pause when the screen closes (phone locked, app switched, tab closed).
+if (window.FGN && FGN.onClose) FGN.onClose(pauseStudy);
 $("main").onclick = () => {
   switch (st.phase) {
     case "ready": soundOn(); startStudy(); return;
-    case "study": st.left = 1; return;                         // "I'm ready" ends the study time early
+    case "study": endStudy(); return;                          // "I'm ready" ends the study time early
     case "ask": st.phase = "shown"; st.picked = -1; break;      // reveal (pass, or everyone mode)
     case "shown":
       if (st.mode === "all") st.right.forEach(i => st.scores[i]++);
@@ -260,6 +305,7 @@ $("newgame").onclick = () => { if (confirm("Clear scores and start a new game?")
 function render() {
   const zh = st.lang === "zh";
   document.body.dataset.phase = st.phase;
+  document.body.classList.toggle("in-turn", ["study","ask","shown","review"].includes(st.phase));
   $("keys").textContent = st.phase === "ask" && st.mode === "turns" ? "Keyboard: A, B, C or D to answer. Enter for the big button."
     : st.phase === "study" ? "Keyboard: F for full screen. Enter when everyone is ready." : "";
   if (!SCENES.length) { $("msg").textContent = "No pictures yet. Add scenes to scenes.js."; $("main").style.display = "none"; return; }
@@ -268,14 +314,15 @@ function render() {
     (["ask","shown"].includes(st.phase) ? " · Question <b>" + (st.qi + 1) + "</b> of <b>" + st.qs.length + "</b>" : "");
   // The scene name shows only before and after the questions, so it cannot hint at answers.
   $("sceneName").textContent = sc && ["ready","study","review"].includes(st.phase) ? (zh ? sc.name[0] + " · " + sc.name[1] : sc.name[0]) : "";
-  const showPic = st.phase === "study" || st.phase === "review";
+  const showPic = (st.phase === "study" && !st.paused) || st.phase === "review";   // the picture is hidden while paused
   $("pic").style.display = showPic ? "block" : "none";
   if (showPic && $("img").getAttribute("src") !== sc.img) {
     $("img").src = sc.img; $("img").alt = sc.name[0];
     $("img").onerror = () => { $("msg").textContent = "Picture not found: " + sc.img; };
   }
-  $("timer").style.display = st.phase === "study" ? "block" : "none";
-  $("timer").textContent = st.left; $("timer").className = st.left <= 5 ? "low" : "";
+  $("timerBar").style.display = st.phase === "study" ? "flex" : "none";
+  $("timer").textContent = st.left; $("timer").className = st.paused ? "paused" : st.left <= 5 ? "low" : "";
+  $("pause").textContent = st.paused ? "Resume" : "Pause";
   $("bigTimer").textContent = st.phase === "study" ? st.left : "";
   if (st.phase !== "study" && st.phase !== "review") closeBig();
   ["qEn","qZh","msg","sub"].forEach(id => $(id).textContent = "");
@@ -288,6 +335,8 @@ function render() {
     main.textContent = "Show the picture";
   } else if (st.phase === "study") {
     main.textContent = "We're ready, hide it";
+    main.className = "risky";   // small button: it ends the study time early
+    if (st.paused) { $("msg").textContent = "Paused. Tap Resume."; main.style.display = "none"; }
   } else if (st.phase === "ask" || st.phase === "shown") {
     const q = st.qs[st.qi], shown = st.phase === "shown";
     if (st.mode === "turns" && !shown) $("msg").textContent = nm(st.turn) + ", your turn";
@@ -329,7 +378,8 @@ function render() {
     $("msg").textContent = win.length > 1 ? "Tie! " + win.join(" and ") + " with " + top + "." : win[0] + " wins with " + top + "!";
     main.textContent = "Play again";
   }
-  main.style.display = "";
+  if (!(st.phase === "study" && st.paused)) main.style.display = "";
+  if (st.phase !== "study") main.className = "big";
   const box = $("score"); box.innerHTML = "";
   for (let i = 0; i < st.n; i++) {
     const d = document.createElement("div");
@@ -352,6 +402,12 @@ $("main").onclick = () => {
   if (st.phase === "shown" && st.mode === "turns" && st.qs[st.qi] && st.qs[st.qi].open) st.right.forEach(i => st.scores[i]++);
   origMain();
 };
+// Ending the study time early asks first; nothing happens while paused.
+const mainClick = $("main").onclick;
+$("main").onclick = () => {
+  if (st.phase === "study" && (st.paused || !confirm("End the study time now and hide the picture?"))) return;
+  mainClick();
+};
 
 // ---------- keyboard (laptop and TV) ----------
 // A-D or 1-4 pick an answer. Enter or Space press the big button when no other button is focused. F opens full screen, Esc closes it.
@@ -373,21 +429,16 @@ $("big").onclick = e => { if (e.target === $("big") || e.target === $("bigImg"))
 
 // ---------- settings ----------
 function group(id, items, value, onPick) {
-  const box = $(id); box.innerHTML = "";
-  items.forEach(([v, label]) => {
-    const b = document.createElement("button");
-    b.textContent = label; b.className = String(v) === String(value) ? "on" : "";
-    b.onclick = () => { onPick(v); save(); renderSettings(); render(); };
-    box.appendChild(b);
-  });
+  FGN.choices(id, items, value, v => { onPick(v); save(); renderSettings(); render(); });
 }
 function renderSettings() {
   group("modes", [["turns","Take turns"],["all","Everyone answers"]], st.mode, v => { st.mode = v; });
   group("sides", [1,2,3,4,5,6,7,8].map(n => [n, String(n)]), st.n, v => { st.n = v; if (st.turn >= v) st.turn = 0; });
   const box = $("names"); box.innerHTML = "";
   for (let i = 0; i < st.n; i++) {
-    const b = document.createElement("button"); b.textContent = nm(i); b.style.borderColor = COLORS[i];
-    b.onclick = () => { const v = prompt("New name", nm(i)); if (v && v.trim()) { st.names[i] = v.trim().slice(0, 20); save(); renderSettings(); render(); } };
+    const b = document.createElement("input"); b.className = "nameInput"; b.value = nm(i); b.maxLength = 20; b.placeholder = "Type a name"; b.setAttribute("aria-label", "Name of player " + (i + 1)); b.style.borderLeft = "8px solid " + COLORS[i];
+      b.onchange = () => { const v = b.value.trim(); if (v) { st.names[i] = v.slice(0, 20); save(); render(); } else b.value = nm(i); };   // typed in place, no pop-up
+      b.onkeydown = e => { if (e.key === "Enter") b.blur(); };
     box.appendChild(b);
   }
   group("times", [[10,"10 sec"],[20,"20 sec"],[30,"30 sec"],[45,"45 sec"]], st.study, v => { st.study = v; });
@@ -399,10 +450,11 @@ function renderSettings() {
     if (!fresh && !confirm("This starts a new game and clears the scores. Go ahead?")) return;
     st.rounds = v; newGame();
   });
-  group("langs", [["en","English only"],["zh","English + 中文"]], st.lang, v => { st.lang = v; });
+  FGN.langChoices("langs", st.lang, v => { st.lang = v; save(); renderSettings(); render(); });
 }
 if (!st.order.length || st.order.some(i => !SCENES[i])) newGame();
-if (st.phase === "study") { st.phase = "ready"; }   // a reload during study starts the picture over
+document.addEventListener("toggle", () => document.body.classList.toggle("tvopen", !!document.querySelector(".tv-side > details[open]")), true);   // TV: an open panel gets the whole screen
+if (st.phase === "study") { st.paused = true; }   // a reload during study comes back paused, with the time left
 renderSettings(); render();
 </script>
 </body>

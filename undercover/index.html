@@ -4,16 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Family Game Night: Undercover</title>
+<link rel="stylesheet" href="../shared/base.css">
 <style>
-  * { box-sizing:border-box; }
-  body { margin:0; font-size:20px; }
   main { max-width:680px; margin:0 auto; padding:14px; }
-  h2 { font-size:18px; margin:12px 0 6px; }
   details, .box { padding:12px 14px; margin:12px 0; }
-  .row { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
-  .row button { flex:1 1 22%; }
   button { font-size:20px; padding:12px 14px; min-height:56px; }
-  button.big { width:100%; font-size:26px; min-height:72px; }
   .topic { text-align:center; font-size:18px; color:var(--muted); font-weight:700; }
   .topic b { display:block; font-size:30px; color:var(--text); font-family:Fredoka, Nunito, sans-serif; }
   .grid { display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; margin-top:10px; }
@@ -45,17 +40,84 @@
   .pl b { color:var(--accent); }
   .hint { font-size:18px; color:var(--muted); }
   .how { padding:12px 16px; font-size:18px; color:#cfd8ea; line-height:1.45; margin-top:12px; }
-  .how ol { margin:6px 0 0; padding-left:22px; }
+  /* During a round: tighter spacing so the message, word grid and buttons fit one screen. */
+  body.in-turn #phoneCard { display:none; }
+  body.in-turn .box { margin:8px 0; padding:10px 12px; }
+  body.in-turn #msg { font-size:20px; margin:2px 0 6px; }
+  body.in-turn .topic { font-size:16px; }
+  body.in-turn .topic b { display:inline; margin-left:8px; font-size:22px; }
+  body.in-turn .grid { gap:4px; margin-top:4px; }
+  body.in-turn .grid div, body.in-turn .grid button { min-height:0; padding:4px 2px; font-size:16px; border-radius:10px; }
+  body.in-turn .grid small { font-size:15px; margin-top:0; line-height:1.15; }
+  body.in-turn #actions { margin-top:6px !important; }
+  /* TV: the round on the left (big), scores and info on the right. */
+  html[data-device="tv"] h1 { font-size:30px; margin:2px 0 6px; }
+  html[data-device="tv"] .box { margin:0 0 10px; }
+  html[data-device="tv"] #msg { font-size:34px; margin:0 0 10px; }
+  html[data-device="tv"] #warn { font-size:22px; }
+  html[data-device="tv"] button.big { font-size:36px; min-height:96px; }
+  html[data-device="tv"] #actions button { font-size:30px; min-height:80px; }
+  html[data-device="tv"] .secret { min-height:0; padding:22px; }
+  html[data-device="tv"] .secret .w { font-size:64px; }
+  html[data-device="tv"] .secret .z { font-size:48px; }
+  html[data-device="tv"] .secret .hint { font-size:26px; }
+  html[data-device="tv"] .topic { font-size:22px; }
+  html[data-device="tv"] .topic b { font-size:34px; }
+  html[data-device="tv"] .grid { gap:6px; margin-top:6px; }
+  html[data-device="tv"] .grid div, html[data-device="tv"] .grid button { font-size:26px; min-height:60px; padding:4px; line-height:1.15; }
+  html[data-device="tv"] .grid small { font-size:21px; margin-top:0; }
+  html[data-device="tv"] body[data-ph="vote"] #grid, html[data-device="tv"] body[data-ph="vote"] #topic { display:none; }
+  html[data-device="tv"] .topic b { display:inline; margin-left:10px; font-size:30px; }
+  html[data-device="tv"] .topic { margin-top:6px; }
+  html[data-device="tv"] body[data-ph="clues"] #msg { font-size:28px; margin-bottom:6px; }
+  html[data-device="tv"] body[data-ph="clues"] #actions button { min-height:68px; }
+  html[data-device="tv"] .grid div, html[data-device="tv"] .grid button { font-size:24px; min-height:0; padding:2px; line-height:1.1; }
+  html[data-device="tv"] .grid small { font-size:20px; line-height:1.1; }
+  html[data-device="tv"] .grid div, html[data-device="tv"] .grid button { font-size:22px; }
+  html[data-device="tv"] .grid small { font-size:19px; }
+  html[data-device="tv"] .grid small.py { font-size:16px; }
+  html[data-device="tv"] body[data-ph="clues"] #msg { font-size:26px; }
+  html[data-device="tv"] body.in-turn .turn-only:not(h1) { display:block !important; }   /* keep How to play, settings and scores on screen during play; the title stays hidden so the 16-word grid has room */
+  html[data-device="tv"] .names input { font-size:26px; min-height:64px; }
+  html[data-device="tv"] .scorerow { font-size:26px; padding:2px 4px; }
+  html[data-device="tv"] .scorerow b { font-size:30px; }
+  html[data-device="tv"] .scorerow button { min-height:40px; min-width:52px; }
+  html[data-device="tv"] .hint { font-size:18px; }
+  html[data-device="tv"] .how { font-size:20px; }    
+  html[data-device="tv"] #phoneCard { padding:10px 14px; margin:0; }
+  html[data-device="tv"] #phoneCard h2 { font-size:22px; margin:0; }
+  html[data-device="tv"] #phoneCard p { display:none; }
+  html[data-device="tv"] #phoneCard #qr { width:120px; margin:6px auto; }
+  html[data-device="tv"] #phoneCard .url { display:none; }  html[data-device="tv"] .scorerow { padding:0 4px; }
+  html[data-device="tv"] .scorerow button { min-height:36px; }
+  html[data-device="tv"] .hint { display:none; }
+  html[data-device="tv"] .tv-side > details[open] .names input { min-height:36px; font-size:16px; padding:4px 10px; flex:1 1 45%; width:0; min-width:0; }
+  html[data-device="tv"] .tv-side > details[open] .row button { flex:1 1 14%; }
+  /* TV: an open How to play or Game settings goes to the top of the right column and fits the screen. */
+  html[data-device="tv"] .tv-side > details[open] { order:-1; max-height:calc(var(--vh100, 100vh) / 1.4 - 190px); }
+  html[data-device="tv"] .tv-side > details[open] .row button { min-height:40px; padding:4px 8px; font-size:17px; }
+  html[data-device="tv"] .tv-side > details[open] #newgame { display:none; }   /* the top bar has New game */
+  html[data-device="tv"] .tv-side > details[open] h2 { margin:8px 0 4px; font-size:16px; }
+  html[data-device="tv"] .tv-side > details.how[open] { font-size:17px; line-height:1.35; }
+  html[data-device="tv"] .tv-side > details.how[open] .faqh { margin:8px 0 2px; font-size:17px; }
+  html[data-device="tv"] .tv-side > details.how[open] .faq dt { margin-top:6px; }  /* TV: names are typed on the start screen, so the open settings skip them and Language stays on screen. */
+  html[data-device="tv"] .tv-side > details#settings[open] h2:nth-of-type(2), html[data-device="tv"] .tv-side > details#settings[open] #setNames { display:none; }
+  /* TV start screen: tighter score rows so the last player is above the bottom edge. */
+  html[data-device="tv"] body:not(.in-turn) .scorerow { font-size:22px; } html[data-device="tv"] body:not(.in-turn) .scorerow b { font-size:26px; } html[data-device="tv"] body:not(.in-turn) .scorerow button { min-height:30px; } html[data-device="tv"] body:not(.in-turn) #phoneCard #qr { width:100px; }
+  html[data-device="tv"] .tv-side > details.how[open] { font-size:14px; line-height:1.3; } html[data-device="tv"] .tv-side > details.how[open] .faqh, html[data-device="tv"] .tv-side > details.how[open] .faq { display:none; }
+  html[data-device="tv"] .tv-side > details.how[open] li, html[data-device="tv"] .tv-side > details.how[open] p { font-size:14px; line-height:1.3; margin-top:0; margin-bottom:2px; } html[data-device="tv"] .tv-side > details.how[open] ol { margin:4px 0; padding-left:22px; }
+  html[data-device="tv"] .tv-side > details.how[open] { font-size:16px !important; line-height:1.3; } html[data-device="tv"] .tv-side > details.how[open] li, html[data-device="tv"] .tv-side > details.how[open] p { font-size:16px; } html[data-device="tv"] .tv-side > details.how[open] .inspired { display:none; }
 </style>
 <link rel="stylesheet" href="../shared/style.css">
 <script src="../shared/tv.js"></script>
+<script src="../shared/kit.js"></script>
 </head>
 <body data-game="undercover" data-best="phone">
 <main>
   <p><a href="../">← All games</a></p>
-  <h1>Undercover</h1>
+  <h1 class="turn-only">Undercover</h1>
 
-  <details class="how"><summary>How to play</summary>
+  <details class="how turn-only" data-tv="side"><summary>How to play</summary><p class="inspired" style="margin:4px 0 6px;font-style:italic;color:var(--muted)">Inspired by the game The Chameleon.</p>
     <ol>
       <li>Everyone sees the topic and its 16 words.</li>
       <li>Pass the phone. Each person taps to see the <b>secret word</b>. One person is told they are <b>undercover</b> instead.</li>
@@ -66,9 +128,16 @@
       <li>If they are caught, they get one guess at the secret word. Guess right and they still win.</li>
     </ol>
     Points: if the undercover player is not caught, they get 2. If they are caught but guess the word, they get 1. If they are caught and guess wrong, everyone else gets 1.
+      <h3 class="faqh">Common questions</h3>
+    <dl class="faq">
+      <dt>Can I repeat someone else&#39;s clue?</dt>
+      <dd>No. Say a new word.</dd>
+      <dt>Does the undercover player see the 16 words?</dt>
+      <dd>Yes. They just don&#39;t know which one is secret.</dd>
+    </dl>
   </details>
 
-  <details id="settings">
+  <details id="settings" class="turn-only" data-tv="side">
     <summary>Game settings</summary>
     <h2>Number of players</h2>
     <div class="row" id="counts"></div>
@@ -97,7 +166,7 @@
     <div class="grid" id="grid"></div>
   </div>
 
-  <div class="box"><h2>Scores</h2><div id="scores"></div><div class="hint">Use − and + to fix a score. Change names in Game settings.</div></div>
+  <div class="box turn-only" data-tv="side"><h2>Scores</h2><div id="scores"></div><div class="hint">Use − and + to fix a score. Change names in Game settings.</div></div>
 
   
 </main>
@@ -141,7 +210,7 @@ const PINYIN = {
  "床":"chuáng","沙发":"shāfā","电视":"diànshì","台灯":"táidēng","镜子":"jìngzi","门":"mén","窗户":"chuānghu","钟":"zhōng","枕头":"zhěntou","毯子":"tǎnzi","淋浴":"línyù","马桶":"mǎtǒng","地毯":"dìtǎn","书架":"shūjià","洗衣机":"xǐyījī","风扇":"fēngshàn"
 };
 
-const $ = id => document.getElementById(id);
+const $ = FGN.$;
 let st = Object.assign({ n:5, names:[], scores:[], topicPick:"random", lang:"zh", phase:"start", topic:null, secret:0, spy:0, i:0, starter:0, caught:null, guess:null, recent:[], tie:false, prev:null },
   JSON.parse(localStorage.getItem("undercover") || "{}"));
 for (let i = 0; i < 10; i++) { if (!st.names[i]) st.names[i] = "Player " + (i + 1); if (typeof st.scores[i] !== "number") st.scores[i] = 0; }
@@ -159,14 +228,9 @@ function ask(text, yes, no, onYes) {
   $("askNo").onclick = () => { $("ask").style.display = "none"; };
   $("ask").style.display = "block"; $("ask").scrollIntoView({ block: "center" }); $("askYes").focus();
 }
+// Setting buttons: the shared row, then this game's save and redraw.
 function group(id, items, value, onPick) {
-  const box = $(id); box.innerHTML = "";
-  items.forEach(([v, label]) => {
-    const b = document.createElement("button");
-    b.textContent = label; b.className = String(v) === String(value) ? "on" : "";
-    b.onclick = () => { if (onPick(v) === false) return; save(); render(); };
-    box.appendChild(b);
-  });
+  FGN.choices(id, items, value, v => { if (onPick(v) === false) return; save(); render(); });
 }
 // Name boxes, one per player. Used on the start screen and in Game settings.
 function nameInputs(box) {
@@ -183,10 +247,16 @@ function nameInputs(box) {
 function newRound() {
   const names = Object.keys(TOPICS);
   let t = st.topicPick;
-  if (t === "random") { const fresh = names.filter(x => !st.recent.includes(x)); t = (fresh.length ? fresh : names)[Math.floor(Math.random() * (fresh.length || names.length))]; }
+  // Secret words already used tonight (kept through New game) are skipped. A random topic must still
+  // have an unused word. If every word is used up, any word may come again so play never stalls.
+  const tonight = FGN.used("undercover");
+  const unused = k => TOPICS[k].map((w, i) => i).filter(i => !tonight.has(TOPICS[k][i][0]));
+  if (t === "random") { const open = names.filter(x => unused(x).length), pool = open.length ? open : names; const fresh = pool.filter(x => !st.recent.includes(x)); t = (fresh.length ? fresh : pool)[Math.floor(Math.random() * (fresh.length || pool.length))]; }
   st.recent = [t, ...st.recent.filter(x => x !== t)].slice(0, 6);
   st.topic = t;
-  st.secret = Math.floor(Math.random() * 16);
+  const free = unused(t), choices = free.length ? free : TOPICS[t].map((w, i) => i);
+  st.secret = FGN.leastUsedFirst ? FGN.leastUsedFirst("undercover", choices, i => TOPICS[t][i][0])[0] : choices[Math.floor(Math.random() * choices.length)];   // least-used first: all-time count in shared/tv.js
+  tonight.add(TOPICS[t][st.secret][0]);
   st.spy = Math.floor(Math.random() * st.n);
   seenFor = -1; st.i = 0; st.caught = null; st.guess = null; st.tie = false; st.prev = null;
   st.phase = "pass";
@@ -225,6 +295,8 @@ function renderScores() {
 let peekT = null, seenFor = -1;   // laptop and TV: auto-hide timer, and which player already looked once
 function render() {
   clearTimeout(peekT);
+  document.body.dataset.ph = st.phase;   // lets the TV layout hide the word grid while voting
+  document.body.classList.toggle("in-turn", st.phase !== "start");   // during play, hide the extras so the word and buttons fit one screen
   group("counts", [3,4,5,6,7,8,9,10].map(n => [n, String(n)]), st.n, v => {
     if (v === st.n) return false;
     if (midRound()) { ask("Changing the number of players ends this round. Go ahead?", "Yes, end the round", "No, keep playing", () => { st.n = v; st.phase = "start"; }); return false; }
@@ -232,7 +304,7 @@ function render() {
   });
   group("topics", [["random","Random"], ...Object.keys(TOPICS).map(t => [t, t])], st.topicPick, v => { st.topicPick = v; });
   $("topicNote").textContent = midRound() && st.topicPick !== "random" && st.topicPick !== st.topic ? "The new topic starts next round." : "";
-  group("langs", [["en","English only"],["zh","English + 中文 + pīnyīn"]], st.lang, v => { st.lang = v; });
+  FGN.langChoices("langs", st.lang, v => { st.lang = v; save(); render(); });
   if (document.activeElement && document.activeElement.parentNode !== $("setNames")) nameInputs($("setNames"));
   renderScores();
   const acts = $("actions"); acts.innerHTML = ""; $("secret").innerHTML = ""; $("warn").textContent = "";

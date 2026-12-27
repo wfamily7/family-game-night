@@ -4,17 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Family Game Night: Herd Mentality</title>
+<link rel="stylesheet" href="../shared/base.css">
 <style>
-  * { box-sizing:border-box; }
-  body { margin:0; font-size:20px; }
   main { max-width:760px; margin:0 auto; padding:14px; }
   h1 { margin:6px 0 10px; }
-  h2 { font-size:18px; margin:12px 0 6px; }
   .box { padding:14px 16px; margin:12px 0; }
-  .row { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
-  .row button { flex:1 1 22%; }
   button { font-size:20px; padding:12px 14px; min-height:56px; }
-  button.big { width:100%; font-size:26px; min-height:72px; }
   input { font-size:24px; width:100%; padding:12px; margin-bottom:10px; }
   #code { text-transform:uppercase; letter-spacing:6px; text-align:center; font-weight:900; }
   .roomcode { font-size:20px; text-align:center; color:var(--muted); }
@@ -38,8 +33,23 @@
   .cows { color:var(--accent); font-weight:900; }
   .pink { display:inline-block; background:#ff7ab8; color:#10131a; font-size:18px; font-weight:900; padding:2px 8px; border-radius:999px; margin-left:6px; }
   .how { padding:12px 16px; font-size:18px; color:#cfd8ea; line-height:1.45; margin-top:12px; }
-  .how ol { margin:6px 0 0; padding-left:22px; }
   .hide { display:none; }
+  /* During a turn the page shows only the question and the buttons (Task: one screen, no scrolling). */
+  body.in-turn #deviceLine { display:none; }
+  /* Phone: answer groups in two columns while joining them, and the main button stays at the bottom of the screen. */
+  html[data-device="phone"] body.in-turn #hGroups { display:grid; grid-template-columns:1fr 1fr; gap:0 8px; }
+  html[data-device="phone"] body.in-turn .grp { margin:4px 0; padding:6px 10px; }
+  html[data-device="phone"] body.in-turn .grp .t { font-size:20px; }
+  html[data-device="phone"] body.in-turn .grp .who { font-size:15px; }
+  html[data-device="phone"] #hostView.playing #nextRow { position:sticky; bottom:6px; z-index:5; margin:6px 0; }
+  html[data-device="phone"] #hostView.playing #mergeRow { position:sticky; bottom:96px; z-index:5; margin:0; }
+  html[data-device="desktop"] #hostView.playing #mergeRow { position:sticky; bottom:84px; z-index:5; margin:0; }
+  html[data-device="desktop"] #hostView.playing #mergeRow button { min-height:44px; padding:6px 14px; font-size:18px; }
+  /* 1 phone and paper: tighter player rows while marking, and the main button stays at the bottom. */
+  body.in-turn .pprow { margin:3px 0; }
+  body.in-turn .pprow button { min-height:44px; }
+  body.in-turn #ppNextRow { position:sticky; bottom:6px; z-index:5; margin:6px 0; }
+  html[data-device="phone"] #hostView.playing #mergeRow button { min-height:44px; padding:6px 14px; font-size:18px; }
   small { display:block; text-align:center; margin-top:14px; font-size:18px; }
   /* Laptop and TV, once the game has started: slim room code strip, and the main button stays at the bottom of the screen. */
   html:not([data-device="phone"]) #hostView.playing .roomcode { display:flex; align-items:center; justify-content:center; gap:14px; flex-wrap:nowrap; white-space:nowrap; padding:6px 14px; margin:6px 0; font-size:20px; }
@@ -60,28 +70,111 @@
   html:not([data-device="phone"]) #hostView.late #hGroups { display:grid; grid-template-columns:1fr 1fr; gap:0 10px; }
   html:not([data-device="phone"]) #hostView.playing #nextRow { position:sticky; bottom:6px; z-index:5; margin:6px 0; }
   html:not([data-device="phone"]) #hostView.playing #nextRow button { min-height:60px; font-size:24px; box-shadow:0 0 0 6px var(--bg), 0 5px 0 color-mix(in srgb, var(--game) 55%, #000); }
+  #ppNames input { margin-bottom:8px; }
+  .pprow { display:flex; align-items:center; gap:8px; margin:6px 0; }
+  .pprow span { flex:1 1 34%; font-size:22px; font-weight:800; }
+  .pprow button { flex:1 1 22%; min-height:52px; font-size:18px; padding:6px; }
+  #ppAsk { display:none; text-align:center; }
+  /* TV host screen: question and answer groups big on the left; room code, QR and cows on the right. Nothing scrolls. */
+  html[data-device="tv"] body:has(#hostView:not(.hide)) main { max-width:1340px; }
+  html[data-device="tv"] body:has(#hostView:not(.hide)) main > details.how, html[data-device="tv"] body:has(#hostView:not(.hide)) main > small { display:none; }
+  html[data-device="tv"] body:has(#hostView:not(.hide)) #deviceLine { margin:8px 0 4px; }
+  html[data-device="tv"] #hostView { --tv-side:380px; }
+  html[data-device="tv"] #hostView .tv-play > .box { margin:0 0 8px; padding:10px 22px; }
+  html[data-device="tv"] #hostView .qnum { font-size:22px; }
+  html[data-device="tv"] #hostView .q, html[data-device="tv"] #hostView.playing .q { font-size:38px; line-height:1.2; }
+  html[data-device="tv"] #hostView .zh, html[data-device="tv"] #hostView.playing .zh { font-size:28px; }
+  html[data-device="tv"] #hostView .prompt, html[data-device="tv"] #hostView.playing .prompt { font-size:26px; margin:6px 0; }
+  html[data-device="tv"] #hostView .msg, html[data-device="tv"] #hostView.playing .msg { font-size:30px; margin:4px 0; }
+  html[data-device="tv"] #hostView .chips span { font-size:24px; padding:6px 16px; }
+  html[data-device="tv"] #hostView.late #hGroups { grid-template-columns:1fr 1fr; gap:0 14px; }
+  html[data-device="tv"] #hostView .grp, html[data-device="tv"] #hostView.playing .grp { padding:6px 14px; margin:5px 0; }
+  html[data-device="tv"] #hostView .grp .t, html[data-device="tv"] #hostView.playing .grp .t { font-size:28px; }
+  html[data-device="tv"] #hostView .grp .who { font-size:20px; margin-top:0; }
+  html[data-device="tv"] #hostView #nextRow, html[data-device="tv"] #hostView.playing #nextRow { position:static; margin:6px 0 0; }
+  html[data-device="tv"] #hostView #nextRow button, html[data-device="tv"] #hostView.playing #nextRow button { min-height:76px; font-size:34px; }
+  html[data-device="tv"] #hostView .tv-side > .roomcode, html[data-device="tv"] #hostView.playing .tv-side > .roomcode { display:flex; flex-direction:column; align-items:center; gap:6px; white-space:normal; padding:10px 14px; margin:0; font-size:24px; }
+  html[data-device="tv"] #hostView .tv-side > .roomcode b, html[data-device="tv"] #hostView.playing .tv-side > .roomcode b { display:block; font-size:64px; letter-spacing:12px; line-height:1.1; }
+  html[data-device="tv"] #hostView .tv-side > .roomcode .joinqr { flex-direction:column; gap:6px; }
+  html[data-device="tv"] #hostView .tv-side > .roomcode .joinqr .qrbox { width:210px !important; }
+  html[data-device="tv"] #hostView .tv-side > .roomcode .joinqr .qrtext { max-width:none; text-align:center; font-size:20px; }
+  html[data-device="tv"] #hostView .tv-side > .roomcode .joinqr .qrToggle, html[data-device="tv"] #hostView.playing .tv-side > .roomcode .joinqr .qrToggle { font-size:20px; padding:8px 16px; }
+  html[data-device="tv"] #hostView .tv-side > .roomcode .stats, html[data-device="tv"] #hostView.playing .tv-side > .roomcode .stats { font-size:18px; }
+  html[data-device="tv"] #hostView .tv-side .box { padding:10px 16px; }
+  html[data-device="tv"] #hostView .tv-side .pl { font-size:28px; padding:6px 8px; }
+  html[data-device="tv"] #hostView .tv-side > .row button { width:100%; }
+  html[data-device="tv"] #hostView .tv-side .pl { padding:3px 8px; }
+  /* TV lobby: How to play open on the left while people join; hidden once the game starts. The Cows box is hidden in the lobby (the player chips show who joined). */
+  html[data-device="tv"] #hostView .tv-play > details.how { margin:10px 0 0; padding:4px 22px; font-size:21px; line-height:1.3; }
+  html[data-device="tv"] #hostView .tv-play > details.how .faqh, html[data-device="tv"] #hostView .tv-play > details.how .faq, html[data-device="tv"] #hostView .tv-play > details.how .inspired, html[data-device="tv"] #hostView .tv-play > details.how li:last-child { display:none; }
+  html[data-device="tv"] #hostView.playing .tv-play > details.how { display:none; }
+  html[data-device="tv"] #hostView:not(.playing) :is(#hQnum, #hZh, #hTimer, #hMsg):empty { display:none; }
+  html[data-device="tv"] #hostView:not(.playing) .tv-play > details.how { font-size:20px; line-height:1.25; }
+  html[data-device="tv"] #hostView:not(.playing) .tv-side > .box:has(#hScores) { display:none; }
+  html[data-device="tv"] #hostView.playing .tv-side > .roomcode .joinqr .qrbox { width:150px !important; }
 </style>
 <link rel="stylesheet" href="../shared/style.css">
 <script src="../shared/tv.js"></script>
+<script src="../shared/kit.js"></script>
 </head>
 <body data-game="herd-mentality">
 <main>
   <p><a href="../" style="font-size:22px;font-weight:800">← All games</a></p>
-  <h1>Herd Mentality</h1>
+  <h1 class="turn-only">Herd Mentality</h1>
 
-  <details class="how"><summary>How to play</summary><ol>
+  <details class="how turn-only"><summary>How to play</summary><ol>
       <li>One screen shows the game for everyone: a phone, laptop or TV. On it, tap <b>Start a game here</b>. Everyone else taps <b>Join with my phone</b>, then scans the square code or types the room code.</li>
       <li>A question appears. Write the answer you think <b>most people</b> will give. Don't try to be clever!</li>
       <li>The board groups the same answers together. The host can tap two groups to join them, like "car" and "automobile".</li>
       <li>Everyone in the <b>biggest group</b> gets a cow. If two groups tie for biggest, nobody does.</li>
       <li>If exactly one person is alone with their answer, they get the <b>pink cow</b>. You can't win while you hold it.</li>
       <li>The first player to reach the goal without the pink cow wins.</li>
+      <li>Only one phone? Tap <b>Play with 1 phone and paper</b>. Everyone writes on paper, then shows it. Tap each player's result on the phone: <b>Herd</b> (in the biggest group), <b>Alone</b> (nobody else wrote it) or <b>Other</b>.</li>
     </ol>
+      <h3 class="faqh">Common questions</h3>
+    <dl class="faq">
+      <dt>Does &quot;Dog&quot; match &quot;Dogs&quot; or &quot;Puppy&quot;?</dt>
+      <dd>Only if the group agrees. The host taps the two groups to join them.</dd>
+      <dt>Two groups tie for biggest.</dt>
+      <dd>Nobody gets a cow this round.</dd>
+      <dt>Two people are each alone with their answer.</dt>
+      <dd>Nobody gets the pink cow. Only one lonely answer gets it.</dd>
+      <dt>How do I get rid of the pink cow?</dt>
+      <dd>Someone else becomes the only odd one out.</dd>
+    </dl>
   </details>
 
   <div id="start">
     <div class="row"><button class="big" id="asHost">Start a game here</button></div>
     <div class="row"><button id="asPlayer" style="width:100%;font-size:26px;min-height:72px">Join with my phone</button></div>
+    <div class="row"><button id="asPaper" style="width:100%;font-size:24px;min-height:64px">Play with 1 phone and paper</button></div>
+    <div class="stats">No other phones? Everyone writes on paper, and this one phone keeps score.</div>
+  </div>
+
+  <!-- 1 phone + paper -->
+  <div id="paperView" class="hide">
+    <div class="box hide" id="ppSetup">
+      <h2>Player names</h2>
+      <div id="ppNames"></div>
+      <div class="row"><button id="ppAdd">+ Add a player</button><button id="ppDel">− Remove last</button></div>
+      <h2>Cows to win</h2>
+      <div class="row" id="ppGoals"></div>
+      <h2>Show questions in</h2>
+      <div class="row" id="ppLangs"></div>
+      <button class="big" id="ppStart">Start game</button>
+    </div>
+    <div class="box hide" id="ppPlay">
+      <div class="qnum" id="ppQnum"></div>
+      <div class="q" id="ppQ"></div>
+      <div class="zh" id="ppZh"></div>
+      <div class="prompt" id="ppPrompt"></div>
+      <div class="msg" id="ppMsg"></div>
+      <div id="ppRows"></div>
+      <div class="row" id="ppNextRow"><button class="big" id="ppNext"></button></div>
+      <div class="row"><button id="ppUndo">Undo last round</button><button id="ppSkip">New question</button></div>
+    </div>
+    <div class="box hide turn-only" id="ppScoreBox"><h2>Cows</h2><div id="ppScores"></div></div>
+    <div class="row hide turn-only" id="ppNewRow"><button id="ppNew">New game</button></div>
   </div>
 
   <div id="hostSetup" class="box hide">
@@ -96,23 +189,23 @@
     <button class="big" id="create">Create room</button>
   </div>
 
-  <div id="hostView" class="hide">
-    <div class="box roomcode">Room code <b id="roomCode">----</b><span id="netStatus" class="stats"></span></div>
+  <div id="hostView" class="hide tv-grid">
+    <div class="box roomcode turn-only" data-tv="side">Room code <b id="roomCode">----</b><span id="netStatus" class="stats"></span></div>
     <div class="box">
       <div class="qnum" id="hQnum"></div>
       <div class="q" id="hQ"></div>
       <div class="zh" id="hZh"></div>
       <div class="prompt" id="hPrompt"></div>
       <div class="msg" id="hTimer"></div>
-      <div class="chips" id="hChips"></div>
+      <div class="chips turn-only" id="hChips"></div>
       <div class="msg" id="hMsg"></div>
       <div id="hGroups"></div>
     </div>
     <div class="box hide" id="hostPlay"></div>
     <div class="row" id="nextRow"><button class="big" id="hNext">Start game</button></div>
-    <div class="row hide" id="mergeRow"><button id="hUnmerge">Undo joins</button></div>
-    <div class="box"><h2>Cows</h2><div id="hScores"></div></div>
-    <div class="row"><button id="hNew">New game</button></div>
+    <div class="row hide" id="mergeRow" data-tv="side"><button id="hUnmerge">Undo joins</button></div>
+    <div class="box turn-only" data-tv="side"><h2>Cows</h2><div id="hScores"></div></div>
+    <div class="row" data-tv="side"><button id="hNew">New game</button></div>
   </div>
 
   <div id="joinForm" class="box hide">
@@ -132,11 +225,11 @@
       <div class="zh" id="pZh"></div>
     </div>
     <div class="box" id="pPlay"></div>
-    <div class="box"><h2>Cows</h2><div id="pScores"></div><div class="stats" id="pStatus"></div></div>
+    <div class="box turn-only"><h2>Cows</h2><div id="pScores"></div><div class="stats" id="pStatus"></div></div>
   </div>
 
   
-  <small>Phones connect over the internet through PeerJS. Only game data is sent.</small>
+  <small class="turn-only">Phones connect over the internet through PeerJS. Only game data is sent.</small>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
@@ -145,18 +238,13 @@
 <script>
 const PREFIX = "familygamenight-herd-";
 const HOSTNAME = "Host";
-const $ = id => document.getElementById(id);
+const $ = FGN.$;
 const show = (id, on) => $(id).classList.toggle("hide", !on);
-function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
-function group(id, items, value, onPick) {
-  const box = $(id); box.innerHTML = "";
-  items.forEach(([v, label]) => {
-    const b = document.createElement("button");
-    b.textContent = label; b.className = String(v) === String(value) ? "on" : "";
-    b.onclick = () => onPick(v);
-    box.appendChild(b);
-  });
-}
+// In a round, hide the parts marked turn-only so the question and buttons fit on one screen. Not on TV (it never scrolls).
+const turn = on => document.body.classList.toggle("in-turn", !!on && window.FGN_DEVICE !== "tv");
+const shuffle = FGN.shuffle, group = FGN.choices;
+// English / English + 中文 buttons from the shared kit. The game keeps saving "en" and "both".
+const langs = (id, value, fn) => FGN.langChoices(id, value === "both" ? "zh" : "en", v => fn(v === "zh" ? "both" : "en"));
 // Same answer? Ignore case, spaces, punctuation, "the/a/an", plurals, and one typo in longer words.
 function norm(s) {
   let t = String(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").replace(/\b(the|a|an)\b/g, " ").trim().replace(/\s+/g, " ");
@@ -205,7 +293,7 @@ function drawGroups(box, groups, result, onTap, selected) {
 /* =========================== HOST =========================== */
 let hs = null, peer = null, mergeSel = null, hTick = null;
 const conns = {}, cidOf = {};
-const fmt = s => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+const fmt = FGN.fmtTime;
 const remaining = () => hs && hs.deadline ? Math.max(0, Math.ceil((hs.deadline - Date.now()) / 1000)) : 0;
 function hostTick() {
   if (!hs || !hs.deadline || hs.phase !== "write") { $("hTimer").textContent = ""; return; }
@@ -217,22 +305,35 @@ function hostTick() {
 }
 function hSave() { localStorage.setItem("herd-host", JSON.stringify(hs)); }
 function hLoad() { try { return JSON.parse(localStorage.getItem("herd-host")); } catch (e) { return null; } }
-function newCode() { let s = ""; const L = "ABCDEFGHJKLMNPQRSTUVWXYZ"; for (let i = 0; i < 4; i++) s += L[Math.floor(Math.random() * L.length)]; return s; }
+const newCode = FGN.room.newCode;
 const curQ = () => QUESTIONS[hs.order[hs.qi % hs.order.length]];
 
+// Question order for a new room: questions not asked yet tonight come first, then the rest, so a
+// long night only repeats after every question has been used. "Tonight" survives New game and reloads.
+function orderFresh() {
+  const tonight = FGN.used("herd-mentality"), all = [...QUESTIONS.keys()];
+  return FGN.leastUsedFirst ? FGN.leastUsedFirst("herd-mentality", all, i => QUESTIONS[i][0]) : shuffle(all.filter(i => !tonight.has(QUESTIONS[i][0]))).concat(shuffle(all.filter(i => tonight.has(QUESTIONS[i][0]))));   // least-used first: all-time count in shared/tv.js
+}
+// Called when a question is about to be shown: step past any already used tonight (if every question
+// is used, stay put and allow the repeat), then mark this one used.
+function markShown() {
+  const tonight = FGN.used("herd-mentality");
+  for (let k = 0; k < hs.order.length && tonight.has(curQ()[0]); k++) hs.qi++;
+  tonight.add(curQ()[0]);
+}
 function hostSetup() {
   const old = hLoad() || {};
   const set = { goal: old.goal || 8, lang: old.lang || "both", wt: old.wt || 0, hostPlays: old.hostPlays != null ? old.hostPlays : window.FGN_DEVICE === "phone" };
   const draw = () => {
     group("goals", [[5,"5"],[8,"8"],[10,"10"]], set.goal, v => { set.goal = v; draw(); });
     group("wtimes", [[0,"No limit"],[30,"30 sec"],[60,"60 sec"]], set.wt, v => { set.wt = v; draw(); });
-    group("langs", [["en","English"],["both","English + 中文"]], set.lang, v => { set.lang = v; draw(); });
+    langs("langs", set.lang, v => { set.lang = v; draw(); });
     group("hostPlays", [[true,"Yes"],[false,"No, board only"]], set.hostPlays, v => { set.hostPlays = v; draw(); });
   };
   draw();
   $("create").onclick = () => {
     hs = { code: newCode(), goal: set.goal, lang: set.lang, hostPlays: set.hostPlays, wt: set.wt, deadline: 0, players: [], cows: {}, pink: null,
-           order: shuffle([...QUESTIONS.keys()]), qi: 0, phase: "lobby", answers: {}, groups: [], base: [], result: null, winner: "" };
+           order: orderFresh(), qi: 0, phase: "lobby", answers: {}, groups: [], base: [], result: null, winner: "" };
     if (set.hostPlays) { hs.players.push(HOSTNAME); hs.cows[HOSTNAME] = 0; }
     hSave(); openRoom();
   };
@@ -325,10 +426,10 @@ function score() {
   if (navigator.vibrate) navigator.vibrate(80);
 }
 $("hNext").onclick = () => {
-  if (hs.phase === "lobby") { if (!hs.players.length) return; toWrite(); hs.msg = ""; document.querySelector(".joinqr")?.setOff?.(true); }   // hide the join QR once play starts; its button shows it again
+  if (hs.phase === "lobby") { if (!hs.players.length) return; toWrite(); markShown(); hs.msg = ""; document.querySelector(".joinqr")?.setOff?.(true); }   // hide the join QR once play starts; its button shows it again
   else if (hs.phase === "write") { if (!Object.keys(hs.answers).length) return; toReview(); }
   else if (hs.phase === "review") score();
-  else if (hs.phase === "reveal") { hs.qi++; toWrite(); hs.msg = ""; }
+  else if (hs.phase === "reveal") { hs.qi++; toWrite(); markShown(); hs.msg = ""; }
   else if (hs.phase === "over") { newGame(); return; }
   else return;
   hSave(); hRender(); sendAll();
@@ -341,6 +442,12 @@ $("hNew").onclick = () => {
 function newGame() {
   hs.players.forEach(p => hs.cows[p] = 0); hs.pink = null; hs.winner = ""; hs.winners = 0; hs.qi++; hs.phase = "lobby"; hs.msg = ""; hs.deadline = 0;
   hSave(); hRender(); sendAll();
+}
+function tvHow() {   // TV only: How to play sits open on the left in the lobby
+  if (document.documentElement.dataset.device !== "tv") return;
+  const h = document.querySelector("details.how"), pl = document.querySelector("#hostView .tv-play");
+  if (!h || !pl) return;
+  if (h.parentElement !== pl) { pl.insertBefore(h, $("nextRow").nextSibling); h.open = true; }
 }
 function hRender() {
   const q = hs.phase === "lobby" ? null : curQ();
@@ -375,7 +482,9 @@ function hRender() {
   $("hostView").classList.toggle("late", hs.phase === "review" || hs.phase === "reveal" || hs.phase === "over");
   $("hNext").textContent = label; $("hNext").disabled = false;
   scoreList($("hScores"), hs);
+  tvHow();
   hostPlayRender();
+  turn(hs.phase === "write" || hs.phase === "review");
 }
 function hostPlayRender() {
   const on = hs.hostPlays && hs.phase === "write";
@@ -430,7 +539,7 @@ function connectHost(code, name) {
       if (d.t === "tick") { $("pTimer").textContent = fmt(d.rem); }
       if (d.t === "taken") {
         stopped = true; pst = null; sessionStorage.removeItem("herd-active");
-        show("playerView", false); show("joinForm", true);
+        show("playerView", false); show("joinForm", true); turn(false);
         $("joinStatus").textContent = "That name is in use. Pick another name.";
       }
     });
@@ -440,11 +549,12 @@ function connectHost(code, name) {
     if (joinedOnce) { retry("Waiting for the host…"); return; }
     stopped = true;
     $("joinStatus").textContent = err.type === "peer-unavailable" ? "No room with that code. Check the code on the board." : "Connection problem (" + err.type + "). Try again.";
-    show("joinForm", true); show("playerView", false);
+    show("joinForm", true); show("playerView", false); turn(false);
   });
 }
 function pRender() {
   const st = pst;
+  turn(st.phase === "write");
   show("joinForm", false); show("playerView", true);
   $("pTimer").textContent = st.rem && st.phase === "write" ? fmt(st.rem) : "";
   $("pQnum").textContent = st.phase === "lobby" ? "" : "Question " + st.qnum;
@@ -482,9 +592,12 @@ function pRender() {
 $("join").onclick = joinGame;
 
 /* =========================== START =========================== */
+// Two clear buttons on the page instead of a pop-up where "Cancel" secretly means "new room".
+const backOrNew = FGN.backOrNew;   // shared/kit.js
+
 $("asHost").onclick = () => {
   const old = hLoad();
-  if (old && old.code && old.phase && old.phase !== "over" && !(window.FGN && FGN.stale) && confirm("Go back to your last room (" + old.code + ")? Tap Cancel to make a new room.")) { hs = old; openRoom(); }
+  if (old && old.code && old.phase && old.phase !== "over" && !(window.FGN && FGN.stale)) backOrNew("You have a game in progress (room " + old.code + ").", "Go back to room " + old.code, "Make a new room", () => { hs = old; openRoom(); }, hostSetup);
   else hostSetup();
 };
 $("asPlayer").onclick = playerJoin;
@@ -496,6 +609,121 @@ else if (sessionStorage.getItem("herd-active")) {   // reloaded in the middle of
   if (sv.code && sv.name) { playerJoin(); joinGame(); }
 }
 if (typeof Peer === "undefined") $("start").insertAdjacentHTML("beforeend", "<p class='stats'>Could not load the connection tool. Check the internet and reload.</p>");
+</script>
+<script>
+/* =========================== 1 PHONE + PAPER =========================== */
+// Everyone writes on paper. This phone shows the question and keeps the cows.
+// Each round the players say where they landed: Herd (biggest group), Alone (nobody else wrote it) or Other.
+let pp = null, ppPrev = null;
+const PPKEY = "herd-paper";
+function ppSave() { localStorage.setItem(PPKEY, JSON.stringify(pp)); }
+function ppLoad() { try { return JSON.parse(localStorage.getItem(PPKEY)); } catch (e) { return null; } }
+const ppQ = () => QUESTIONS[pp.order[pp.qi % pp.order.length]];
+function ppOrder() {
+  const tonight = window.FGN && FGN.used ? FGN.used("herd-mentality") : new Set(), all = [...QUESTIONS.keys()];
+  return window.FGN && FGN.leastUsedFirst ? FGN.leastUsedFirst("herd-mentality", all, i => QUESTIONS[i][0]) : shuffle(all.filter(i => !tonight.has(QUESTIONS[i][0]))).concat(shuffle(all.filter(i => tonight.has(QUESTIONS[i][0]))));   // least-used first: all-time count in shared/tv.js
+}
+function ppMark() {
+  if (!(window.FGN && FGN.used)) return;
+  const tonight = FGN.used("herd-mentality");
+  for (let k = 0; k < pp.order.length && tonight.has(ppQ()[0]); k++) pp.qi++;
+  tonight.add(ppQ()[0]);
+}
+function ppOpen() {
+  show("start", false); show("paperView", true);
+  const old = ppLoad();
+  pp = Object.assign({ names: ["", "", ""], goal: 8, lang: "both", cows: [], pink: -1, order: [], qi: 0, phase: "setup", marks: [], msg: "", winner: "" }, old || {});
+  if (window.FGN && FGN.stale && pp.phase !== "setup") { pp.phase = "setup"; }   // back after a long break: new game, same names
+  ppRender();
+}
+function ppSetupRender() {
+  const box = $("ppNames");
+  if (!(document.activeElement && document.activeElement.parentNode === box)) {
+    box.innerHTML = "";
+    pp.names.forEach((n, i) => {
+      const inp = document.createElement("input"); inp.value = n; inp.maxLength = 20; inp.placeholder = "Player " + (i + 1);
+      inp.setAttribute("aria-label", "Name of player " + (i + 1));
+      inp.oninput = () => { pp.names[i] = inp.value; ppSave(); };
+      inp.onkeydown = e => { if (e.key === "Enter") inp.blur(); };
+      box.appendChild(inp);
+    });
+  }
+  group("ppGoals", [[5,"5"],[8,"8"],[10,"10"]], pp.goal, v => { pp.goal = v; ppSave(); ppRender(); });
+  langs("ppLangs", pp.lang, v => { pp.lang = v; ppSave(); ppRender(); });
+}
+const ppName = i => (pp.names[i] || "").trim() || "Player " + (i + 1);
+function ppRender() {
+  const setup = pp.phase === "setup";
+  show("ppSetup", setup); show("ppPlay", !setup); show("ppScoreBox", !setup); show("ppNewRow", !setup);
+  turn(pp.phase === "write" || pp.phase === "mark");
+  if (setup) { ppSetupRender(); return; }
+  const q = ppQ();
+  $("ppQnum").textContent = "Question " + (pp.qi + 1);
+  $("ppQ").textContent = q[0];
+  $("ppZh").textContent = pp.lang === "both" ? q[1] : "";
+  $("ppMsg").textContent = pp.phase === "over" ? "🏆 " + pp.winner + " " + pp.msg : pp.phase === "write" ? pp.msg : "";
+  const rows = $("ppRows"); rows.innerHTML = "";
+  if (pp.phase === "write") {
+    $("ppPrompt").textContent = "Everyone: write the answer you think most people will give. Don't show it yet.";
+    $("ppNext").textContent = "Everyone is done. Show the papers!";
+  } else if (pp.phase === "mark") {
+    const alone = pp.marks.filter(m => m === "alone").length;
+    $("ppPrompt").textContent = "Show your papers. Tap where each player landed." +
+      (alone > 1 ? " More than one person is alone, so nobody gets the pink cow." : "");
+    pp.names.forEach((_, i) => {
+      const r = document.createElement("div"); r.className = "pprow";
+      const n = document.createElement("span"); n.textContent = ppName(i); r.appendChild(n);
+      [["herd","Herd"],["alone","Alone"],["other","Other"]].forEach(([v, label]) => {
+        const b = document.createElement("button"); b.textContent = label; b.className = (pp.marks[i] || "other") === v ? "on" : "";
+        b.onclick = () => { pp.marks[i] = v; ppSave(); ppRender(); }; r.appendChild(b);
+      });
+      rows.appendChild(r);
+    });
+    const tip = document.createElement("div"); tip.className = "stats turn-only";
+    tip.textContent = "Herd: in the biggest group. If two groups tie for biggest, nobody is Herd. Alone: nobody else wrote it.";
+    rows.appendChild(tip);
+    $("ppNext").textContent = "Score this round";
+  } else if (pp.phase === "over") {
+    $("ppPrompt").textContent = "";
+    $("ppNext").textContent = "Play again";
+  }
+  $("ppUndo").style.display = ppPrev ? "" : "none";
+  $("ppSkip").style.display = pp.phase === "write" ? "" : "none";
+  scoreList($("ppScores"), { cows: Object.fromEntries(pp.names.map((_, i) => [ppName(i), pp.cows[i] || 0])), pink: pp.pink >= 0 ? ppName(pp.pink) : null, goal: pp.goal });
+}
+function ppStartGame() {
+  pp.names = pp.names.map(n => (n || "").trim().slice(0, 20));
+  if (pp.names.length < 3) { $("ppStart").textContent = "Herd Mentality needs at least 3 players"; return; }
+  pp.cows = pp.names.map(() => 0); pp.pink = -1; pp.winner = ""; pp.msg = "";
+  if (!pp.order.length) pp.order = ppOrder(); else pp.qi++;
+  pp.phase = "write"; pp.marks = []; ppPrev = null; ppMark(); ppSave(); ppRender();
+}
+$("asPaper").onclick = ppOpen;
+$("ppAdd").onclick = () => { if (pp.names.length < 20) pp.names.push(""); ppSave(); ppRender(); };
+$("ppDel").onclick = () => { if (pp.names.length > 3) pp.names.pop(); ppSave(); ppRender(); };
+$("ppStart").onclick = ppStartGame;
+$("ppSkip").onclick = () => { pp.qi++; ppMark(); ppSave(); ppRender(); };
+$("ppNext").onclick = () => {
+  if (pp.phase === "write") { pp.phase = "mark"; pp.marks = pp.names.map(() => "other"); }
+  else if (pp.phase === "mark") {
+    ppPrev = JSON.stringify(pp);                                   // for Undo last round
+    const herd = pp.marks.map((m, i) => m === "herd" ? i : -1).filter(i => i >= 0);
+    const alone = pp.marks.map((m, i) => m === "alone" ? i : -1).filter(i => i >= 0);
+    herd.forEach(i => pp.cows[i] = (pp.cows[i] || 0) + 1);
+    if (alone.length === 1) pp.pink = alone[0];
+    let msg = herd.length ? "+1 cow for " + herd.map(ppName).join(", ") + "." : "No herd this round.";
+    if (alone.length === 1) msg += " " + ppName(alone[0]) + " takes the pink cow.";
+    const winners = pp.names.map((_, i) => i).filter(i => pp.cows[i] >= pp.goal && pp.pink !== i);
+    if (winners.length) { pp.winner = winners.map(ppName).join(" and ") + (winners.length > 1 ? " win!" : " wins!"); pp.msg = msg; pp.phase = "over"; }
+    else { pp.msg = msg; pp.qi++; pp.phase = "write"; pp.marks = []; ppMark(); }
+  } else if (pp.phase === "over") { ppStartGame(); return; }
+  ppSave(); ppRender();
+};
+$("ppUndo").onclick = () => { if (!ppPrev) return; pp = JSON.parse(ppPrev); ppPrev = null; ppSave(); ppRender(); };
+$("ppNew").onclick = () => { pp.phase = "setup"; ppPrev = null; ppSave(); ppRender(); };
+// Reloaded in the middle of a paper game: go straight back to it.
+if (!joinCode && !sessionStorage.getItem("herd-active") && (ppLoad() || {}).phase && ppLoad().phase !== "setup" && sessionStorage.getItem("herd-paper-on")) ppOpen();
+$("asPaper").addEventListener("click", () => sessionStorage.setItem("herd-paper-on", "1"));
 </script>
 </body>
 </html>

@@ -4,25 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Family Game Night: Wavelength</title>
+<link rel="stylesheet" href="../shared/base.css">
 <style>
-  :root { --bg:#10131a; --card:#1c2230; --text:#fff; --accent:#ffd84d; --btn:#2b3550; --muted:#b6c2dc; --ok:#1f7a3d; }
-  * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans SC",sans-serif; font-size:20px; }
   main { max-width:680px; margin:0 auto; padding:12px; }
-  h1 { font-size:26px; margin:6px 0 10px; }
-  h2 { font-size:18px; color:var(--muted); margin:12px 0 6px; font-weight:600; }
-  details { background:#161b26; border-radius:16px; padding:8px 10px; margin-bottom:12px; }
-  summary { font-size:22px; font-weight:700; padding:8px 4px; cursor:pointer; }
-  .row { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
-  .row button { flex:1 1 22%; }
-  button { font:inherit; font-weight:700; color:var(--text); background:var(--btn); border:3px solid transparent; border-radius:14px; padding:12px 14px; min-height:56px; }
-  button.on { background:var(--accent); color:#000; }
-  button.big { width:100%; font-size:26px; min-height:72px; background:var(--ok); }
-  button:focus-visible { outline:4px solid #fff; }
-  .box { background:var(--card); border-radius:16px; padding:12px 14px; margin:10px 0; }
+  .box { padding:12px 14px; margin:10px 0; }
   .team { display:flex; justify-content:space-between; align-items:center; width:100%; text-align:left; font-size:26px; font-weight:600;
           padding:6px 10px; border-radius:10px; border:0; border-left:10px solid; margin:4px 0; background:transparent; min-height:52px; }
-  .team.now { background:#2b3550; font-weight:800; }
   .team b { font-size:32px; }
   .hint { font-size:18px; color:var(--muted); }
   #msg { font-size:24px; font-weight:800; text-align:center; line-height:1.3; min-height:1.3em; }
@@ -42,8 +29,7 @@
   .badge { display:inline-block; font-size:40px; font-weight:900; background:var(--accent); color:#000; border-radius:16px; padding:2px 18px; margin:4px 0; }
   input[type=range] { width:100%; height:48px; accent-color:var(--accent); }
   #result { font-size:22px; text-align:center; font-weight:700; }
-  .how { background:var(--card); border-radius:16px; padding:10px 14px; font-size:18px; color:#cfd8ea; line-height:1.45; margin-top:10px; }
-  .how ol { margin:6px 0 0; padding-left:22px; }
+  .how { padding:10px 14px; font-size:18px; color:#cfd8ea; line-height:1.45; margin-top:10px; }
   .hide { display:none; }
   /* Laptop and TV: slim score row, dial sized by screen height so everything fits on one screen */
   html { --z:1; }
@@ -66,7 +52,7 @@
   html:not([data-device="phone"]) body[data-game] main > p:first-child { float:left; margin:0 10px 0 0; }
   html:not([data-device="phone"]) body[data-game] main > h1 { overflow:hidden; }
   html:not([data-device="phone"]) body[data-game="wavelength"] main .steps span { font-size:16px !important; }
-  html:not([data-device="phone"]) svg#dial { height:clamp(140px, calc(100vh / var(--z) - 470px), 520px); }
+  html:not([data-device="phone"]) svg#dial { height:clamp(140px, calc(var(--vh100, 100vh) / var(--z) - 470px), 520px); }
   html:not([data-device="phone"]) input[type=range] { height:36px; }
   html:not([data-device="phone"]) #result { font-size:20px; }
   html:not([data-device="phone"]) button.big { min-height:56px; font-size:24px; }
@@ -82,36 +68,94 @@
   #undo { width:100%; margin-top:8px; font-size:20px; min-height:52px; }
   #undo.hide { display:none; }
   .team span, .team b { white-space:nowrap; }
-  body.inturn .team .fix button { display:none; }     /* − and + only between turns, so the turn fits on one screen */
-  html:not([data-device="phone"]) body.inturn svg#dial { height:clamp(140px, calc(100vh / var(--z) - 540px), 520px); }   /* room for the slider */
-  /* Phone, during a turn: hide everything above the game so the dial, slider and buttons fit on one screen. */
-  html[data-device="phone"] body.inturn main > p:first-child, html[data-device="phone"] body.inturn main > h1,
-  html[data-device="phone"] body.inturn details, html[data-device="phone"] body.inturn #score { display:none !important; }
-  html[data-device="phone"] body.inturn svg#dial { max-height:36vh; width:auto; max-width:100%; margin:0 auto; }
-</style>
+  body.in-turn .team .fix button { display:none; }     /* − and + only between turns, so the turn fits on one screen */
+  html:not([data-device="phone"]) body.in-turn svg#dial { height:clamp(140px, calc(var(--vh100, 100vh) / var(--z) - 540px), 520px); }   /* room for the slider */
+  /* Phone, during a turn: hide the score and the title (the turn-only class hides the title and notes) so the dial, slider and buttons fit on one screen. */
+  html[data-device="phone"] body.in-turn main > p:first-child, html[data-device="phone"] body.in-turn #score { display:none !important; }
+  html[data-device="phone"] body.in-turn svg#dial { max-height:36vh; width:auto; max-width:100%; margin:0 auto; }
+  /* Laptop: the score also hides during a turn (the message names the team). The All games bar stays. */
+  html[data-device="desktop"] body.in-turn #score { display:none !important; }
+  /* TV: the dial and buttons on the left (big), team scores on the right. */
+  html[data-device="tv"] body[data-game] main > p:first-child { float:none; margin:0 0 8px; }
+  html[data-device="tv"] body[data-game] main > h1 { overflow:visible; clear:both; }
+  html[data-device="tv"] h1 { font-size:30px; }
+  html[data-device="tv"] body.in-turn .turn-only:not(h1) { display:block !important; }   /* keep How to play and Game settings on screen during a turn */
+  html[data-device="tv"] .steps span, html[data-device="tv"] body[data-game="wavelength"] main .steps span { font-size:20px !important; padding:4px 2px; }
+  html[data-device="tv"] #msg { font-size:30px; line-height:1.2; }
+  html[data-device="tv"] .labels div { font-size:30px; }
+  html[data-device="tv"] .labels small { font-size:24px; }
+  html[data-device="tv"] .labels .py { font-size:20px; }
+  html[data-device="tv"] svg#dial, html[data-device="tv"] body.in-turn svg#dial { height:calc(var(--vh100, 100vh) / 1.4 - 520px); }
+  html[data-device="tv"] body.zh svg#dial, html[data-device="tv"] body.zh.in-turn svg#dial { height:calc(var(--vh100, 100vh) / 1.4 - 600px); }
+  html[data-device="tv"] body.reveal svg#dial { height:calc(var(--vh100, 100vh) / 1.4 - 550px); }
+  html[data-device="tv"] body.reveal.zh svg#dial { height:calc(var(--vh100, 100vh) / 1.4 - 585px); }
+  html[data-device="tv"] body.reveal .badge { font-size:34px; }
+  html[data-device="tv"] input[type=range] { height:44px; }
+  html[data-device="tv"] #result { font-size:26px; }
+  html[data-device="tv"] .badge { font-size:44px; }
+  html[data-device="tv"] button.big { min-height:84px; font-size:32px; }
+  html[data-device="tv"] #actions button:not(.big) { font-size:28px; min-height:72px; }
+  html[data-device="tv"] #undo { font-size:22px; }
+  html[data-device="tv"] #score { display:block; padding:12px 14px; margin:0; }
+  html[data-device="tv"] #score .team { font-size:28px; min-height:64px; margin:6px 0; padding:6px 10px; }
+  html[data-device="tv"] #score .team b { font-size:34px; }
+  html[data-device="tv"] #score .hint { display:block; font-size:20px; }
+  html[data-device="tv"] body.in-turn .team .fix button { display:inline-block; }
+  html[data-device="tv"] .how { font-size:20px; }    
+  /* TV: an open How to play or Game settings goes to the top of the right column and fits the screen. */
+  html[data-device="tv"] .tv-side > details[open] { order:-1; max-height:calc(var(--vh100, 100vh) / 1.4 - 190px); }
+  html[data-device="tv"] .tv-side > details[open] .row button { min-height:44px; padding:6px 10px; font-size:18px; }
+  html[data-device="tv"] .tv-side > details[open] #newgame { display:none; }   /* the top bar has New game */
+  html[data-device="tv"] .tv-side > details[open] h2 { margin:8px 0 4px; font-size:16px; }
+  html[data-device="tv"] .tv-side > details.how[open] { font-size:17px; line-height:1.35; }
+  html[data-device="tv"] .tv-side > details.how[open] .faqh { margin:8px 0 2px; font-size:17px; }
+  html[data-device="tv"] .tv-side > details.how[open] .faq dt { margin-top:6px; }
+  /* TV, Game settings open: scores stay on screen above the settings, the wider column puts team names side by side. */
+  html[data-device="tv"] .tv-cols:has(#settings[open]) { --tv-side:560px; }
+  html[data-device="tv"] .tv-side:has(#settings[open]) > #score { order:-2; padding:6px 10px; }
+  html[data-device="tv"] .tv-side:has(#settings[open]) > #score .hint { display:none; }
+  html[data-device="tv"] .tv-side:has(#settings[open]) > #score .team { min-height:52px; margin:3px 0; }
+  html[data-device="tv"] .tv-side:has(#settings[open]) > details.how { display:none !important; }
+  html[data-device="tv"] .tv-side > #settings[open] { max-height:none; overflow:visible; }
+  html[data-device="tv"] #settings[open] #names input { min-height:44px; padding:6px 10px; flex:1 1 45%; }
+  html[data-device="tv"] #settings[open] .row button { min-height:40px; }</style>
 <link rel="stylesheet" href="../shared/style.css">
 <script src="../shared/tv.js"></script>
+<script src="../shared/kit.js"></script>
 </head>
 <body data-game="wavelength">
 <main>
   <p><a href="../" style="color:#ffd84d;font-size:22px;font-weight:700">← All games</a></p>
-  <h1>Wavelength</h1>
+  <h1 class="turn-only">Wavelength</h1>
 
-  <details class="how"><summary>How to play</summary><ol>
+  <details class="how turn-only" data-tv="side"><summary>How to play</summary><ol>
       <li>Two teams take turns. One player on the team is the <b>psychic</b>. Only they look at the screen and tap <b>Show the target</b>.</li>
       <li>The card has two ends, like Hot and Cold. The psychic sees where the target is, hides it, then says <b>one clue</b> that sits at that spot. Example: "soup" might be near Hot.</li>
       <li>Their team talks it over and moves the needle to where they think the target is.</li>
       <li>The other team guesses whether the target is to the <b>left or right</b> of the needle.</li>
       <li>Points: the middle of the target is 4, then 3, then 2. A right left/right guess gets the other team 1 point. The first team to the goal wins.</li>
     </ol>
+      <h3 class="faqh">Common questions</h3>
+    <dl class="faq">
+      <dt>What clues are allowed?</dt>
+      <dd>One idea that fits between the two ends. No numbers like &quot;70%&quot;, and no pointing.</dd>
+      <dt>Can the team talk it over?</dt>
+      <dd>Yes. The psychic stays quiet and keeps a straight face.</dd>
+      <dt>When does the other team get 1 point?</dt>
+      <dd>When their left or right guess is right, unless the needle hit the 4-point middle.</dd>
+    </dl>
   </details>
 
-  <details id="settings">
+  <details id="settings" class="turn-only" data-tv="side">
     <summary>Game settings</summary>
+    <h2>How to play</h2>
+    <div class="row" id="modes"></div>
+    <div id="teamOnly">
     <h2>Team names</h2>
     <div class="row" id="names"></div>
     <h2>Points to win</h2>
     <div class="row" id="goals"></div>
+    </div>
     <h2>Language</h2>
     <div class="row" id="langs"></div>
     <div class="row"><button id="newgame">New game (clear scores)</button></div>
@@ -123,7 +167,7 @@
     <button id="askNo"></button>
   </div>
 
-  <div class="box" id="score"></div>
+  <div class="box" id="score" data-tv="side"></div>
 
   <div class="box">
     <div class="steps" id="steps"></div>
@@ -199,21 +243,20 @@ const CARDS = [
  [["Normal pizza topping","正常的披萨配料","zhèngcháng de pīsà pèiliào"],["Weird pizza topping","奇怪的披萨配料","qíguài de pīsà pèiliào"]],
  [["Worst vacation spot","最糟的度假地","zuì zāo de dùjiàdì"],["Best vacation spot","最好的度假地","zuì hǎo de dùjiàdì"]],
  [["Uncomfortable","不舒服","bù shūfu"],["Comfortable","舒服","shūfu"]],
- [["Bad first date","糟糕的第一次约会","zāogāo de dì-yī cì yuēhuì"],["Perfect first date","完美的第一次约会","wánměi de dì-yī cì yuēhuì"]],
+ [["Bad party game","糟糕的聚会游戏","zāogāo de jùhuì yóuxì"],["Great party game","很棒的聚会游戏","hěn bàng de jùhuì yóuxì"]],
  [["Short","矮","ǎi"],["Tall","高","gāo"]],
  [["Weak","弱","ruò"],["Powerful","强","qiáng"]],
  [["Villain","坏人","huàirén"],["Hero","英雄","yīngxióng"]],
  [["Easy to cook","容易做","róngyì zuò"],["Hard to cook","难做","nán zuò"]],
- [["Happens often","经常发生","jīngcháng fāshēng"],["Almost never happens","几乎不会发生","jīhū bú huì fāshēng"]],
  [["Sounds fake","听起来是假的","tīng qǐlái shì jiǎ de"],["Sounds true","听起来是真的","tīng qǐlái shì zhēn de"]]
 ];
 
 const COLORS = ["#4da3ff", "#ff7a59"];
-const $ = id => document.getElementById(id);
-let st = Object.assign({ names:["Team 1","Team 2"], scores:[0,0], turn:0, goal:10, lang:"en", used:[], over:false,
-  phase:"ready", card:null, target:50, needle:50, side:null }, JSON.parse(localStorage.getItem("wavelength") || "{}"));
+const $ = FGN.$;
+let st = Object.assign({ mode:"teams", names:["Team 1","Team 2"], scores:[0,0], turn:0, goal:10, lang:"en", used:[], over:false,
+  phase:"ready", card:null, target:50, needle:50, side:null }, FGN.store.get("wavelength", {}));
 if (st.phase === "psychic") st.phase = "eyes";      // a reload never shows the target to the room
-const save = () => localStorage.setItem("wavelength", JSON.stringify(st));
+const save = () => FGN.store.set("wavelength", st);
 const other = t => 1 - t;
 const IN_TURN = ["eyes", "psychic", "guess", "side"];
 
@@ -224,26 +267,18 @@ function ask(text, yes, no, onYes) {
   $("askNo").onclick = () => { $("ask").style.display = "none"; };
   $("ask").style.display = "block"; $("ask").scrollIntoView({ block: "center" }); $("askYes").focus();
 }
-// Keeps the screen on during a turn, where the browser allows it.
-let wake = null;
-function wakeOn() { try { if (navigator.wakeLock && !wake) navigator.wakeLock.request("screen").then(l => { wake = l; l.addEventListener("release", () => { wake = null; }); }).catch(() => {}); } catch (e) {} }
-function wakeOff() { try { if (wake) wake.release(); } catch (e) {} wake = null; }
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && IN_TURN.includes(st.phase)) wakeOn(); });
-
-function group(id, items, value, onPick) {
-  const box = $(id); box.innerHTML = "";
-  items.forEach(([v, label]) => {
-    const b = document.createElement("button");
-    b.textContent = label; b.className = String(v) === String(value) ? "on" : "";
-    b.onclick = () => { onPick(v); save(); render(); };
-    box.appendChild(b);
-  });
-}
+// Setting buttons (shared FGN.choices); a tap saves and redraws.
+const group = (id, items, value, onPick) => FGN.choices(id, items, value, v => { onPick(v); save(); render(); });
 function newCard() {
-  let left = [...CARDS.keys()].filter(i => !st.used.includes(i));
-  if (!left.length) { st.used = []; left = [...CARDS.keys()]; }
-  st.card = left[Math.floor(Math.random() * left.length)];
+  // Cards already shown tonight (shared list, kept through New game) are skipped, as well as this game's
+  // own used list. If none are left, fall back step by step so play never stalls.
+  const tonight = FGN.used("wavelength"), name = i => CARDS[i][0][0] + " / " + CARDS[i][1][0];
+  const all = [...CARDS.keys()], fresh = all.filter(i => !tonight.has(name(i)));
+  let left = fresh.filter(i => !st.used.includes(i));
+  if (!left.length) { st.used = []; left = fresh.length ? fresh : all; }
+  st.card = FGN.leastUsedFirst ? FGN.leastUsedFirst("wavelength", left, name)[0] : left[Math.floor(Math.random() * left.length)];   // least-used first: all-time count in shared/tv.js
   st.used.push(st.card);
+  tonight.add(name(st.card));
   st.target = 10 + Math.floor(Math.random() * 81);   // keeps the whole target on the dial
   st.needle = 50; st.side = null;
 }
@@ -300,10 +335,18 @@ function points() {
 // ---------- screens ----------
 function render() {
   group("goals", [[10,"10"],[15,"15"],[20,"20"]], st.goal, v => { st.goal = v; });
+  // Simple: everyone plays together, with no teams and no score.
+  const simple = st.mode === "simple";
+  group("modes", [["teams","Two teams"],["simple","Simple: everyone together, no score"]], st.mode, v => { if (v !== st.mode) { st.mode = v; newGame(); } });
+  $("teamOnly").style.display = simple ? "none" : "";
+  $("score").style.display = simple ? "none" : "";
   group("langs", [["en","English only"],["zh","English + 中文 + pīnyīn"]], st.lang, v => { st.lang = v; });
   // scores
-  document.body.classList.toggle("inturn", IN_TURN.includes(st.phase) && !st.over);
-  if (IN_TURN.includes(st.phase) && !st.over) wakeOn(); else wakeOff();
+  // in-turn: the turn-only parts hide so the dial and buttons fit on one screen. The reveal screen counts too (it keeps Next turn and Undo in view).
+  document.body.classList.toggle("in-turn", (IN_TURN.includes(st.phase) || st.phase === "reveal") && !st.over);
+  document.body.classList.toggle("reveal", st.phase === "reveal" && !st.over);
+  document.body.classList.toggle("zh", st.lang === "zh");
+  if (IN_TURN.includes(st.phase) && !st.over) FGN.wake.on(); else FGN.wake.off();
   // team names, typed on the page
   if (!document.activeElement || document.activeElement.parentNode !== $("names")) {
     const nb = $("names"); nb.innerHTML = "";
@@ -343,7 +386,7 @@ function render() {
     if (zh) { const z = document.createElement("small"); z.textContent = w[1]; const p = document.createElement("span"); p.className = "py"; p.textContent = w[2]; z.appendChild(document.createElement("br")); z.appendChild(p); el.appendChild(z); }
   });
   // phase
-  const me = st.names[st.turn], them = st.names[other(st.turn)];
+  const me = simple ? "Everyone" : st.names[st.turn], them = st.names[other(st.turn)];
   const acts = $("actions"); acts.innerHTML = "";
   const btn = (text, fn, big) => { const b = document.createElement("button"); b.textContent = text; if (big) b.className = "big"; b.onclick = () => { fn(); save(); render(); }; acts.appendChild(b); return b; };
   $("slider").classList.toggle("hide", st.phase !== "guess");
@@ -372,7 +415,7 @@ function render() {
   } else if (st.phase === "guess") {
     $("msg").textContent = me + ": hear the clue, then move the needle.";
     drawDial(false, true);
-    btn("Lock it in", () => { st.phase = "side"; }, true);
+    btn("Lock it in", () => { if (simple) reveal(null); else st.phase = "side"; }, true);   // Simple: no left / right guess
   } else if (st.phase === "side") {
     $("msg").textContent = them + ": is the target to the LEFT or RIGHT of the needle?";
     drawDial(false, true);
@@ -385,14 +428,14 @@ function render() {
     $("msg").innerHTML = "";
     const b = document.createElement("div"); b.className = "badge"; b.textContent = "+" + p; $("msg").appendChild(b);
     $("msg").appendChild(document.createElement("br"));
-    $("msg").appendChild(document.createTextNode(p ? me + " scores " + p + "!" : me + " missed the target."));
+    $("msg").appendChild(document.createTextNode(simple ? (p === 4 ? "Bullseye!" : p ? "Close! Worth " + p + "." : "Missed the target.") : p ? me + " scores " + p + "!" : me + " missed the target."));
     $("result").textContent = st.side ? (sideRight ? them + " guessed " + st.side + " correctly: +1" : them + " guessed " + st.side + ": wrong.") : "";
     drawDial(true, true);
     btn("Next turn", () => nextTurn(), true);
   }
   // Undo: on the reveal screen, takes back the Left / Right / No guess tap and its points.
   const u = $("undo");
-  u.classList.toggle("hide", !(st.phase === "reveal" && st.prev));
+  u.classList.toggle("hide", !(st.phase === "reveal" && st.prev) || simple);
   u.textContent = "↶ Undo the left / right guess";
 }
 $("undo").onclick = () => {
@@ -404,12 +447,13 @@ function reveal(side) {
   st.prev = { scores: st.scores.slice() };
   st.side = side;
   const p = points();
-  st.scores[st.turn] += p;
-  if (side && p < 4 && ((side === "left" && st.target < st.needle) || (side === "right" && st.target > st.needle))) st.scores[other(st.turn)] += 1;
+  if (st.mode !== "simple") st.scores[st.turn] += p;
+  if (st.mode !== "simple" && side && p < 4 && ((side === "left" && st.target < st.needle) || (side === "right" && st.target > st.needle))) st.scores[other(st.turn)] += 1;
   st.phase = "reveal";
   if (navigator.vibrate) navigator.vibrate(p >= 3 ? [80, 60, 80] : 60);
 }
 function nextTurn() {
+  if (st.mode === "simple") { st.card = null; st.phase = "ready"; st.prev = null; return; }   // no score, so no end
   if (st.scores.some(s => s >= st.goal) && st.scores[0] !== st.scores[1]) { st.over = true; return; }
   st.turn = other(st.turn); st.card = null; st.phase = "ready"; st.prev = null;
 }

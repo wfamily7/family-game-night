@@ -4,32 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Family Game Night: Name Snap</title>
+<link rel="stylesheet" href="../shared/base.css">
 <style>
-  :root { --bg:#10131a; --card:#1c2230; --text:#fff; --accent:#ffd84d; --btn:#2b3550; --muted:#9fb0d0; }
-  * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans SC",sans-serif; font-size:20px; }
-  main { max-width:640px; margin:0 auto; padding:12px; }
-  h1 { font-size:26px; margin:6px 0 10px; }
-  h2 { font-size:18px; color:var(--muted); margin:12px 0 6px; font-weight:600; }
-  details { background:#161b26; border-radius:16px; padding:8px 10px; margin-bottom:12px; }
-  summary { font-size:22px; font-weight:700; padding:8px 4px; cursor:pointer; }
-  .row { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
-  .row button { flex:1 1 22%; }
-  button { font:inherit; font-weight:700; color:var(--text); background:var(--btn); border:3px solid transparent; border-radius:14px; padding:12px 14px; min-height:56px; }
-  button.on { background:var(--accent); color:#000; }
   #names button { flex:1 1 30%; font-size:18px; }
-  .how { padding:10px 14px; font-size:18px; color:#cfd8ea; line-height:1.45; margin-bottom:12px; }
-  .how ol { margin:6px 0 0; padding-left:22px; }
-
+  .how { padding:10px 14px; font-size:18px; color:#cfd8ea; line-height:1.45; }
+  .faqh { font-size:20px; color:var(--text, #fff); margin:14px 0 4px; }
+  .faq dt { font-weight:800; color:var(--text, #fff); margin-top:10px; }
+  #tieBtn { width:100%; margin-top:8px; font-size:20px; min-height:52px; }
+  #tieCat { display:none; margin-top:8px; font-size:26px; font-weight:900; color:var(--accent, #ffd84d); }
   #status { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px; }
   #deck { font-size:18px; color:var(--muted); }
   #wild { display:none; align-items:center; gap:8px; background:var(--card); border-radius:14px; padding:6px 12px; font-size:18px; font-weight:800; }
   #wild svg { width:28px; height:28px; }
-
   #banner { display:none; background:var(--accent); color:#000; border-radius:18px; padding:12px 14px; margin-bottom:10px; text-align:center; }
   #banner b { display:block; font-size:24px; }
   #banner span { font-size:18px; }
-
   #grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
   .tile { position:relative; background:var(--card); border:3px solid transparent; border-radius:20px; padding:10px 10px 12px; min-height:170px;
           display:flex; flex-direction:column; align-items:center; text-align:center; gap:4px; color:var(--text); box-shadow:none; }
@@ -46,7 +35,6 @@
   .tile.fight .say { display:inline-block; }
   @keyframes pulse { 50% { box-shadow:0 0 0 6px #ffd84d33; } }
   @media (prefers-reduced-motion: reduce) { .tile.fight { animation:none; } }
-
   .big { width:100%; font-size:26px; min-height:72px; margin-top:12px; }
   #main { position:sticky; bottom:8px; z-index:5; box-shadow:0 -6px 16px #10131a; }
   #grid.many { grid-template-columns:1fr 1fr 1fr; gap:8px; }
@@ -55,6 +43,18 @@
   #grid.many .tile .en { font-size:17px; }
   #grid.many .tile .who { font-size:16px; flex-direction:column; align-items:center; }
   #undo { width:100%; margin-top:8px; font-size:18px; min-height:48px; }
+  /* Phone, game on: Flip and Undo stay pinned at the bottom, tiles are smaller so all fit */
+  html[data-device="phone"] #main { bottom:64px; margin-top:8px; }
+  html[data-device="phone"] #undo { position:sticky; bottom:8px; z-index:5; margin-top:0; min-height:48px; }
+  html[data-device="phone"] body.in-turn #banner { padding:8px 10px; margin-bottom:8px; }
+  html[data-device="phone"] body.in-turn #banner b { font-size:20px; }
+  html[data-device="phone"] body.in-turn #banner span { font-size:15px; }
+  html[data-device="phone"] body.in-turn #tieBtn { min-height:44px; font-size:17px; margin-top:6px; }
+  html[data-device="phone"] body.in-turn #grid.many .tile { min-height:0; padding:6px 4px 8px; }
+  html[data-device="phone"] body.in-turn #grid.many .tile svg { width:32px; height:32px; }
+  html[data-device="phone"] body.in-turn #grid.many .tile .en { font-size:15px; }
+  html[data-device="phone"] body.in-turn #grid.many .tile .empty { margin-top:8px; }
+  html[data-device="phone"] body.in-turn #grid.many .tile .say { font-size:13px; padding:1px 6px; }
   /* Laptop and TV: Flip sits above the tiles, 4 tiles per row, so everything fits on one screen */
   html:not([data-device="phone"]) main { max-width:900px; }
   html:not([data-device="phone"]) #status { margin-bottom:6px; }
@@ -75,16 +75,99 @@
   /* During a snap the Flip button is off anyway, so hide it and the card count to leave room for all tiles */
   html:not([data-device="phone"]) body.fighting :is(#main, #status) { display:none; }
   html:not([data-device="phone"]) body.fighting #grid .tile svg { width:34px; height:34px; }
-</style>
+  /* ---------- TV: game on the left (Flip, banner, tiles), deck count, Undo, How to play and settings on the right ---------- */
+  html[data-device="tv"] { --tv-side: 380px; }
+  html[data-device="tv"] main > p, html[data-device="tv"] .tv-play > p { margin:0 0 2px; }
+  html[data-device="tv"] h1 { font-size:34px; margin:2px 0 8px; }
+  html[data-device="tv"] #main { min-height:76px; font-size:34px; margin:0 0 10px; }
+  html[data-device="tv"] body.fighting #status { display:flex; }
+  html[data-device="tv"] #status { flex-direction:column; align-items:stretch; gap:10px; background:var(--card); border-radius:16px; padding:12px 14px; }
+  html[data-device="tv"] #deck { font-size:30px; font-weight:800; color:var(--text); }
+  html[data-device="tv"] #wild { font-size:24px; padding:8px 12px; }
+  html[data-device="tv"] #wild svg { width:40px; height:40px; }
+  html[data-device="tv"] #undo { font-size:26px; min-height:64px; }
+  html[data-device="tv"] summary { font-size:26px; }
+  html[data-device="tv"] .how, html[data-device="tv"] .how li, html[data-device="tv"] .faq dd { font-size:20px; }
+  html[data-device="tv"] #banner { padding:12px 18px; margin-bottom:10px; border-radius:20px; }
+  html[data-device="tv"] #banner b { font-size:38px; }
+  html[data-device="tv"] #banner span { font-size:26px; line-height:1.3; display:block; margin-top:4px; }
+  html[data-device="tv"] #tieCat { font-size:30px; }
+  html[data-device="tv"] #tieBtn { font-size:24px; min-height:60px; }
+  html[data-device="tv"] #grid, html[data-device="tv"] #grid.many { grid-template-columns:repeat(4, 1fr); gap:12px; }
+  html[data-device="tv"] #grid[data-n="3"], html[data-device="tv"] #grid[data-n="4"] { grid-template-columns:repeat(2, 1fr); }
+  html[data-device="tv"] #grid[data-n="5"], html[data-device="tv"] #grid[data-n="6"] { grid-template-columns:repeat(3, 1fr); }
+  html[data-device="tv"] #grid .tile { padding:10px 10px 12px; gap:6px; border-radius:20px; }
+  html[data-device="tv"] #grid .tile .who { font-size:26px; }
+  html[data-device="tv"] #grid .tile svg { width:80px; height:80px; }
+  html[data-device="tv"] #grid .tile .en { font-size:30px; }
+  html[data-device="tv"] #grid .tile .zh { font-size:28px; }
+  html[data-device="tv"] #grid .tile .py { font-size:22px; }
+  html[data-device="tv"] #grid .tile .empty { font-size:24px; margin-top:24px; }
+  html[data-device="tv"] #grid .tile .say { font-size:22px; padding:2px 12px; }
+  html[data-device="tv"] #grid[data-n="3"] .tile, html[data-device="tv"] #grid[data-n="4"] .tile { padding:12px; }
+  html[data-device="tv"] #grid[data-n="3"] .tile svg, html[data-device="tv"] #grid[data-n="4"] .tile svg { width:84px; height:84px; }
+  html[data-device="tv"] #grid[data-n="7"] .tile svg, html[data-device="tv"] #grid[data-n="8"] .tile svg { width:64px; height:64px; }
+  html[data-device="tv"] #grid[data-n="7"] .tile .en, html[data-device="tv"] #grid[data-n="8"] .tile .en { font-size:24px; }
+  html[data-device="tv"] #grid[data-n="7"] .tile .who, html[data-device="tv"] #grid[data-n="8"] .tile .who { font-size:22px; }  
+  .names-row .nameInput, #names .nameInput { flex:1 1 40%; }
+  /* TV, crowded screens (many players, Chinese on, long categories): fitTV() adds tvs1, then tvs2, then tvs3 only while the page is taller than the screen. */
+  html[data-device="tv"] body.tvs1 #grid .tile svg { width:56px; height:56px; }
+  html[data-device="tv"] body.tvs1 #grid .tile .en { font-size:24px; }
+  html[data-device="tv"] body.tvs1 #grid .tile .zh { font-size:22px; }
+  html[data-device="tv"] body.tvs1 #grid .tile .py { font-size:17px; }
+  html[data-device="tv"] body.tvs1 #grid .tile .who { font-size:22px; }
+  html[data-device="tv"] body.tvs1 #grid .tile .say { font-size:18px; padding:1px 10px; }
+  html[data-device="tv"] body.tvs1 #grid .tile { padding:8px 8px 10px; gap:4px; }
+  html[data-device="tv"] body.tvs1 #banner { padding:8px 14px; margin-bottom:8px; }
+  html[data-device="tv"] body.tvs1 #banner b { font-size:30px; }
+  html[data-device="tv"] body.tvs1 #banner span { font-size:20px; margin-top:2px; }
+  html[data-device="tv"] body.tvs1 #tieBtn { font-size:20px; min-height:48px; }
+  html[data-device="tv"] body.tvs1 #tieCat { font-size:24px; }
+  html[data-device="tv"] body.tvs1 #main { min-height:64px; font-size:30px; margin-bottom:8px; }
+  html[data-device="tv"] body.tvs2 #grid .tile svg { width:40px; height:40px; }
+  html[data-device="tv"] body.tvs2 #grid .tile .en { font-size:20px; }
+  html[data-device="tv"] body.tvs2 #grid .tile .zh { font-size:18px; }
+  html[data-device="tv"] body.tvs2 #grid .tile .py { font-size:14px; }
+  html[data-device="tv"] body.tvs2 #grid .tile .who { font-size:18px; }
+  html[data-device="tv"] body.tvs2 #grid .tile .say { font-size:15px; }
+  html[data-device="tv"] body.tvs2 #grid .tile { padding:6px 6px 8px; gap:2px; }
+  html[data-device="tv"] body.tvs2 #banner b { font-size:26px; }
+  html[data-device="tv"] body.tvs2 #banner span { font-size:17px; }
+  html[data-device="tv"] body.tvs2 #tieBtn { font-size:18px; min-height:40px; }
+  html[data-device="tv"] body.tvs2 #main { min-height:56px; font-size:26px; }
+  html[data-device="tv"] body.tvs3 #grid .tile svg { width:28px; height:28px; }
+  html[data-device="tv"] body.tvs3 #grid .tile .en { font-size:17px; }
+  html[data-device="tv"] body.tvs3 #grid .tile .zh { font-size:15px; }
+  html[data-device="tv"] body.tvs3 #grid .tile .py { font-size:12px; }
+  html[data-device="tv"] body.tvs3 #grid .tile .who { font-size:16px; }
+  html[data-device="tv"] body.tvs3 #grid .tile .say { font-size:13px; }
+  html[data-device="tv"] body.tvs3 #grid .tile { padding:4px 4px 6px; gap:1px; }
+  html[data-device="tv"] body.tvs3 #banner { padding:4px 10px; margin-bottom:6px; }
+  html[data-device="tv"] body.tvs3 #banner b { font-size:22px; }
+  html[data-device="tv"] body.tvs3 #banner span { font-size:15px; }
+  html[data-device="tv"] body.tvs3 #tieBtn { font-size:16px; min-height:34px; margin-top:4px; }
+  html[data-device="tv"] body.tvs3 #main { min-height:48px; font-size:22px; margin-bottom:6px; }  /* Game settings or How to play open: it takes the whole screen in two columns, so nothing needs scrolling. */
+  html[data-device="tv"] body.tvopen .tv-play > :not(p):not(h1), html[data-device="tv"] body.tvopen #grid, html[data-device="tv"] body.tvopen #main, html[data-device="tv"] body.tvopen #banner { display:none !important; }
+  html[data-device="tv"] body.tvopen .tv-side { flex:1 1 100%; }
+  html[data-device="tv"] body.tvopen .tv-side > :not(details[open]) { display:none !important; }
+  html[data-device="tv"] body.tvopen .tv-side > details[open] { max-height:none; overflow:visible; column-count:2; column-gap:30px; padding:10px 20px; }
+  html[data-device="tv"] body.tvopen details[open] > summary { column-span:all; }
+  html[data-device="tv"] body.tvopen details[open] .row, html[data-device="tv"] body.tvopen details[open] dt { break-inside:avoid; }
+  html[data-device="tv"] body.tvopen details[open] dt { margin-top:6px; break-after:avoid; }
+  html[data-device="tv"] body.tvopen details[open] h2 { margin:6px 0 4px; break-after:avoid; }
+  html[data-device="tv"] body.tvopen details[open] button, html[data-device="tv"] body.tvopen details[open] .nameInput { min-height:44px; font-size:21px; padding:4px 12px; }
+  html[data-device="tv"] body.tvopen .how, html[data-device="tv"] body.tvopen .how li, html[data-device="tv"] body.tvopen .faq dd, html[data-device="tv"] body.tvopen .faq dt { font-size:17px; line-height:1.3; }
+  html[data-device="tv"] body.tvopen .how ol { margin:2px 0 0; }</style>
 <link rel="stylesheet" href="../shared/style.css">
 <script src="../shared/tv.js"></script>
+<script src="../shared/kit.js"></script>
 </head>
 <body data-game="name-snap">
 <main>
   <p><a href="../" style="color:#ffd84d;font-size:22px;font-weight:700">← All games</a></p>
-  <h1>Name Snap</h1>
+  <h1 class="turn-only">Name Snap</h1>
 
-  <details class="how"><summary>How to play</summary>
+  <details class="how turn-only" data-tv="side"><summary>How to play</summary><p class="inspired" style="margin:4px 0 6px;font-style:italic;color:var(--muted)">Inspired by the game Anomia.</p>
     <ol>
       <li>Put the phone in the middle. Take turns tapping <b>Flip</b>. Each flip gives you a new card with a shape and a category.</li>
       <li>When two players show the <b>same shape</b>, it's a snap! Those two race.</li>
@@ -93,13 +176,36 @@
       <li>A <b>two-shape card</b> goes in the middle. Until the next one, those two shapes also count as a snap.</li>
       <li>When the deck runs out, the player with the most points wins.</li>
     </ol>
+    <h3 class="faqh">Common questions</h3>
+    <dl class="faq">
+      <dt>Three or more players show the same shape. Who faces off?</dt>
+      <dd>Only two players face off at a time. The game picks the player who just flipped and one match, and shows them in the banner. When that snap is done, the next match shows by itself.</dd>
+      <dt>A same-shape match and a two-shape match happen at once.</dt>
+      <dd>Same answer: one snap at a time. Play the pair the banner shows, then the next.</dd>
+      <dt>Whose category do I answer?</dt>
+      <dd>The <b>other</b> player's card, never your own. The banner spells it out: "Ann names a: Fruit".</dd>
+      <dt>Both players answer at the same time.</dt>
+      <dd>Tap <b>Tie</b>. The game shows one new category for both of you. First to name an example wins the snap.</dd>
+      <dt>Is my answer right?</dt>
+      <dd>It must be a real example most of the group knows. Famous, local or made-up people all count, like Aunt Sally for "singer". If you disagree, the group votes.</dd>
+      <dt>Can we repeat an answer someone already used?</dt>
+      <dd>Yes, unless your group agrees on "no repeats" before you start.</dd>
+      <dt>The loser's old card now matches someone else.</dt>
+      <dd>That starts a new snap right away. Finish every snap before anyone flips.</dd>
+      <dt>Who flips after a snap?</dt>
+      <dd>The next player in turn order. The ▶ shows who.</dd>
+      <dt>We tapped the wrong winner.</dt>
+      <dd>Tap <b>Undo last tap</b>.</dd>
+      <dt>How long does the two-shape card count?</dt>
+      <dd>Until the next two-shape card replaces it. The top bar shows which two shapes match.</dd>
+    </dl>
   </details>
 
-  <details id="settings">
+  <details id="settings" class="turn-only" data-tv="side">
     <summary>Game settings</summary>
     <h2>Number of players</h2>
     <div class="row" id="players"></div>
-    <h2>Player names (tap to change)</h2>
+    <h2>Player names (type to change)</h2>
     <div class="row" id="names"></div>
     <h2>Cards in the deck</h2>
     <div class="row" id="sizes"></div>
@@ -108,11 +214,13 @@
     <div class="row"><button id="newgame">New game</button></div>
   </details>
 
-  <div id="status"><span id="deck"></span><span id="wild"></span></div>
-  <div id="banner" role="status" aria-live="assertive"><b id="bannerT"></b><span id="bannerS"></span></div>
+  <div id="status" data-tv="side"><span id="deck"></span><span id="wild"></span></div>
+  <div id="banner" role="status" aria-live="assertive"><b id="bannerT"></b><span id="bannerS"></span>
+    <div id="tieCat"></div>
+    <button id="tieBtn" type="button">Tie? Show one category for both</button></div>
   <div id="grid"></div>
   <button class="big" id="main"></button>
-  <button id="undo">Undo last tap</button>
+  <button id="undo" data-tv="side">Undo last tap</button>
 </main>
 
 <script src="categories.js"></script>
@@ -129,26 +237,31 @@ const SHAPES = [
   { n:"Cross",    c:"#4dd0e1", d:'<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>' },
   { n:"Moon",     c:"#ffb74d", d:'<path d="M15.5 3.2a9 9 0 1 0 5.3 13.6A7.5 7.5 0 0 1 15.5 3.2z"/>' }
 ];
-const $ = id => document.getElementById(id);
+const $ = FGN.$;
 const icon = (s, size) => '<svg viewBox="0 0 24 24" width="' + (size || 54) + '" height="' + (size || 54) + '" aria-hidden="true"><g fill="' + SHAPES[s].c + '">' + SHAPES[s].d + '</g></svg>';
 
 let st = Object.assign({ n:4, names:[], size:60, lang:"en", deck:[], piles:[], scores:[], turn:0, wild:null,
-  fight:null, flipper:0, over:false, usedCats:[] }, JSON.parse(localStorage.getItem(KEY) || "{}"));
+  fight:null, flipper:0, over:false, usedCats:[] }, FGN.store.get(KEY, {}));
 for (let i = 0; i < 8; i++) { if (!st.names[i]) st.names[i] = "Player " + (i + 1); }
-const save = () => localStorage.setItem(KEY, JSON.stringify(st));
+const save = () => FGN.store.set(KEY, st);
 const nm = i => st.names[i];
 let history = [];
 const remember = () => { history.push(JSON.stringify(st)); if (history.length > 30) history.shift(); };
 
 // ---------- deck ----------
-function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const tonight = FGN.used("name-snap");
+const shuffle = FGN.shuffle;
 function buildDeck() {
-  // Categories don't repeat within a game until all have been used.
-  let pool = shuffle([...CATEGORIES.keys()].filter(i => !st.usedCats.includes(i)));
+  // Categories shown tonight (through New game, for 2 hours) go last. pool.pop() takes from the end, so the new
+  // ones are dealt first. Categories don't repeat within a game until all have been used.
+  const all = [...CATEGORIES.keys()];
+  // Least-used first (all-time count in shared/tv.js), reversed because pool.pop() takes from the end.
+  let pool = FGN.leastUsedFirst ? FGN.leastUsedFirst("name-snap", all, i => CATEGORIES[i][0]).reverse()
+    : shuffle(all.filter(i => tonight.has(CATEGORIES[i][0]))).concat(shuffle(all.filter(i => !tonight.has(CATEGORIES[i][0]))));
   const deck = [];
   for (let k = 0; k < st.size; k++) {
-    if (!pool.length) { st.usedCats = []; pool = shuffle([...CATEGORIES.keys()]); }
-    const c = pool.pop(); st.usedCats.push(c);
+    if (!pool.length) pool = shuffle(all.slice());
+    const c = pool.pop();
     deck.push({ c, s: k % SHAPES.length });
   }
   shuffle(deck);
@@ -197,6 +310,7 @@ $("main").onclick = () => {
   remember();
   let card = st.deck.shift();
   while (card && card.wild) { st.wild = card.wild; card = st.deck.shift(); }   // two-shape card goes in the middle; flip again
+  if (card) tonight.add(CATEGORIES[card.c][0]);   // shown now, so no later game repeats it tonight
   st.flipper = st.turn;
   if (card) st.piles[st.turn].push(card);
   st.turn = (st.turn + 1) % st.n;
@@ -208,8 +322,16 @@ function award(win) {
   const lose = win === a ? b : a;
   st.piles[lose].pop();
   st.scores[win]++;
+  st.tie = null;
   after(); save(); render();
 }
+$("tieBtn").onclick = () => {
+  if (!st.fight) return;
+  const onTable = st.piles.map(p => p.length ? p[p.length - 1].c : -1);
+  const free = CATEGORIES.map((_, i) => i).filter(i => !onTable.includes(i) && i !== st.tie);
+  st.tie = free[Math.floor(Math.random() * free.length)];
+  save(); render();
+};
 $("undo").onclick = () => { if (!history.length) return; st = JSON.parse(history.pop()); save(); render(); };
 $("newgame").onclick = () => { if (confirm("Start a new game?")) newGame(); };
 
@@ -223,7 +345,7 @@ function render() {
   else w.style.display = "none";
 
   const grid = $("grid"); grid.innerHTML = "";
-  grid.classList.toggle("many", st.n > 4);
+  grid.classList.toggle("many", st.n > 4); grid.dataset.n = st.n;
   for (let i = 0; i < st.n; i++) {
     const t = document.createElement("button");
     const inFight = st.fight && st.fight.includes(i);
@@ -246,6 +368,14 @@ function render() {
   }
 
   const ban = $("banner");
+  // Tie-breaker (rulebook): both players answer the same new category. It is a stand-in card, not from the deck.
+  $("tieBtn").style.display = st.fight ? "" : "none";
+  $("tieCat").style.display = st.fight && st.tie != null ? "block" : "none";
+  if (st.fight && st.tie != null) {
+    const t = catText(st.tie);
+    $("tieCat").textContent = "Tie-breaker, both name a: " + t[0] + (zh ? "(" + t[1] + ")" : "");
+    $("tieBtn").textContent = "Still a tie? Show another category";
+  } else $("tieBtn").textContent = "Tie? Show one category for both";
   if (st.fight) {
     const [a, b] = st.fight, ca = catText(topCard(a).c), cb = catText(topCard(b).c);
     ban.style.display = "block";
@@ -262,9 +392,11 @@ function render() {
 
   const m = $("main");
   document.body.classList.toggle("fighting", !!st.fight);
+  document.body.classList.toggle("in-turn", inProgress());   // while a game is on: only tiles, banner, Flip and Undo
   m.disabled = !!st.fight;
   m.textContent = st.over ? "Play again" : st.fight ? "Finish the snap first" : "Flip: " + nm(st.turn);
   $("undo").disabled = !history.length;
+  fitTV();
   if ((window.FGN_DEVICE || "phone") !== "phone") {   // remote and keyboard: put focus where the next press belongs
     const a = document.activeElement;
     if (st.fight) { if (!a || !a.classList.contains("fight")) { const f = grid.querySelector(".tile.fight"); if (f) f.focus(); } }
@@ -272,22 +404,26 @@ function render() {
   }
 }
 
-// ---------- settings ----------
+// TV: shrink the tiles and banner step by step until everything is on the screen.
+function fitTV() {
+  const bd = document.body, steps = ["tvs1", "tvs2", "tvs3"];
+  steps.forEach(c => bd.classList.remove(c));
+  if (window.FGN_DEVICE !== "tv") return;
+  const lim = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--vh100")) || innerHeight;
+  const z = parseFloat(document.documentElement.style.zoom) || 1;   // on a small page the whole page is zoomed out; rects come back zoomed, --vh100 does not
+  for (const c of steps) { if ($("grid").getBoundingClientRect().bottom / z <= lim - 4) break; bd.classList.add(c); }
+}// ---------- settings ----------
+// Setting buttons from the shared kit; after a pick, save and redraw.
 function group(id, items, value, onPick) {
-  const box = $(id); box.innerHTML = "";
-  items.forEach(([v, label]) => {
-    const b = document.createElement("button");
-    b.textContent = label; b.className = String(v) === String(value) ? "on" : "";
-    b.onclick = () => { onPick(v); save(); renderSettings(); render(); };
-    box.appendChild(b);
-  });
+  FGN.choices(id, items, value, v => { onPick(v); save(); renderSettings(); render(); });
 }
 function renderSettings() {
   group("players", [3,4,5,6,7,8].map(n => [n, String(n)]), st.n, v => { if (v !== st.n && (!inProgress() || confirm("Change players? This starts a new game."))) { st.n = v; newGame(); } });
   const box = $("names"); box.innerHTML = "";
   for (let i = 0; i < st.n; i++) {
-    const b = document.createElement("button"); b.textContent = nm(i);
-    b.onclick = () => { const v = prompt("New name", nm(i)); if (v && v.trim()) { st.names[i] = v.trim().slice(0, 16); save(); renderSettings(); render(); } };
+    const b = document.createElement("input"); b.className = "nameInput"; b.value = nm(i); b.maxLength = 16; b.placeholder = "Type a name"; b.setAttribute("aria-label", "Name of player " + (i + 1));
+      b.onchange = () => { const v = b.value.trim(); if (v) { st.names[i] = v.slice(0, 16); save(); render(); } else b.value = nm(i); };   // typed in place, no pop-up
+      b.onkeydown = e => { if (e.key === "Enter") b.blur(); };
     box.appendChild(b);
   }
   group("sizes", [[40,"40"],[60,"60"],[80,"80"]], st.size, v => { if (v !== st.size && (!inProgress() || confirm("Change the deck size? This starts a new game."))) { st.size = v; newGame(); } });
@@ -296,6 +432,7 @@ function renderSettings() {
 if (!st.deck.length && !st.piles.length) newGame();
 if (!st.piles.length) st.piles = Array.from({ length: 8 }, () => []);
 if ((window.FGN_DEVICE || "phone") !== "phone") $("banner").before($("main"));   // laptop and TV: Flip above the tiles
+document.addEventListener("toggle", () => { document.body.classList.toggle("tvopen", !!document.querySelector(".tv-side > details[open]")); fitTV(); }, true);   // TV: an open panel gets the whole screen
 renderSettings(); render();
 </script>
 </body>

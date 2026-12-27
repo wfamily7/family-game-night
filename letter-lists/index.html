@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Family Game Night: Letter Lists</title>
+<link rel="stylesheet" href="../shared/base.css">
+<style>
+  main { max-width:900px; margin:0 auto; padding:14px; }
+  h1 { margin:6px 0 10px; }
+  h2 { font-size:20px; margin:12px 0 6px; }
+  .box { padding:14px 16px; margin:12px 0; }
+  button { font-size:20px; padding:12px 14px; min-height:56px; }
+  button.plain { width:100%; font-size:20px; min-height:52px; }
+  input { font-size:22px; width:100%; padding:10px 12px; }
+  #code { text-transform:uppercase; letter-spacing:6px; text-align:center; font-weight:900; margin-bottom:10px; }
+  #pname { margin-bottom:10px; }
+  .roomcode { font-size:20px; text-align:center; color:var(--muted); }
+  .roomcode b { display:block; font-size:58px; letter-spacing:10px; color:var(--accent); }
+  .stats { color:var(--muted); text-align:center; }
+  .say { font-size:26px; font-weight:900; text-align:center; line-height:1.3; margin:6px 0; }
+  /* Letter and timer stay at the top of the screen (shared .timer-bar keeps them there while you scroll). */
+  .top { display:flex; justify-content:center; align-items:center; gap:28px; }
+  .letter { font-size:96px; font-weight:900; line-height:1; text-align:center; color:var(--accent); font-family:Fredoka, Nunito, sans-serif; }
+  .timer { font-size:52px; font-weight:900; text-align:center; font-variant-numeric:tabular-nums; }
+  .timer.low { color:#ff6b6b; }
+  .cats { list-style:none; margin:10px 0; padding:0; display:grid; grid-template-columns:1fr; gap:6px; }
+  html:not([data-device="phone"]) .cats.board { grid-template-columns:1fr 1fr; }
+  .cats li { background:#0d1122; border-radius:12px; padding:8px 12px; font-size:22px; font-weight:800; display:flex; gap:10px; align-items:baseline; }
+  .cats li .n { color:var(--accent); min-width:1.6em; }
+  .cats li small { display:block; font-size:18px; font-weight:600; color:var(--muted); margin:0; text-align:left; }
+  .cats li input { margin-top:6px; }
+  .cat { font-size:34px; font-weight:900; text-align:center; line-height:1.2; }
+  .catzh { font-size:24px; text-align:center; color:var(--muted); }
+  .arow { display:flex; gap:8px; align-items:stretch; margin:6px 0; }
+  .ans { display:flex; justify-content:space-between; align-items:center; gap:10px; width:100%; text-align:left; margin:6px 0; padding:10px 14px;
+         border-radius:14px; background:#0d1122; border:2px solid var(--line); font-size:24px; min-height:60px; }
+  .arow .ans { margin:0; flex:1; }
+  .arow .vote { flex:0 0 auto; min-width:118px; font-size:18px; padding:6px 10px; }
+  .ans .who { font-size:18px; color:var(--muted); display:block; }
+  .ans .why { font-size:18px; color:#ffb3a7; display:block; }
+  .ans b { font-size:28px; color:var(--accent); white-space:nowrap; }
+  .ans.zero { border-color:#5a2a2a; }
+  .ans.zero .txt { text-decoration:line-through; text-decoration-color:#ff6b6b; }
+  .ans.mine { border-color:var(--accent); }
+  .ans.sel { border-color:#7c5cff; box-shadow:0 0 0 3px rgba(124,92,255,.4); }
+  .prow { display:flex; align-items:center; gap:8px; margin-bottom:8px; }
+  .prow span { flex:1 1 40%; font-size:22px; font-weight:800; }
+  .prow button { flex:1 1 16%; min-height:56px; font-size:22px; padding:6px; }
+  .chips { text-align:center; }
+  .chips span { display:inline-block; background:var(--btn); border-radius:999px; padding:6px 14px; margin:4px; font-size:20px; font-weight:700; }
+  .chips span.done { background:var(--ok); color:#10131a; }
+  .pl { display:flex; justify-content:space-between; align-items:center; font-size:24px; padding:8px 4px; border-bottom:1px solid var(--line); }
+  .pl:last-child { border-bottom:0; }
+  .pl b { color:var(--accent); }
+  .namebox input { margin:4px 0; }
+  .how { padding:12px 16px; font-size:20px; margin-top:12px; }
+  .how ol { margin:6px 0 0; padding-left:22px; line-height:1.45; }
+  .hide { display:none !important; }
+  /* While writing, the page shows only the game, on one screen: letter, timer, the categories and the buttons.
+     On a phone the turn needs the whole screen. On a laptop or TV, keep the All games link and title. */
+  html[data-device="phone"] body.writing main > p:first-child, html[data-device="phone"] body.writing main > h1, body.writing details.how, body.writing #phoneCard { display:none !important; }
+  body.writing #deviceLine { display:none; }
+  .actions .row { margin-bottom:8px; }
+  /* Pause and Stop early stay at the bottom of the screen, even if the list is longer than the screen. */
+  body.writing .actions { position:sticky; bottom:0; z-index:6; display:flex; gap:8px; background:var(--bg); padding:6px 0; }
+  body.writing .actions .row { flex:1 1 0; margin:0; }
+  body.writing .actions .row:first-child { flex:2 1 0; }
+  body.writing .actions button { min-height:52px; font-size:20px; }
+  body.writing #gBack { font-size:16px; }
+  body.writing .box { margin:6px 0; padding:8px 12px; }
+  body.writing .letter { font-size:64px; }
+  body.writing .timer { font-size:40px; }
+  body.writing .cats { gap:4px; margin:6px 0; }
+  body.writing .cats li { padding:4px 10px; font-size:18px; }
+  body.writing .cats li small { display:inline; margin-left:8px; font-size:16px; }
+  body.writing .cats li input { margin-top:2px; font-size:18px; padding:4px 8px; }
+  body.writing .chips span { margin:2px; padding:2px 10px; font-size:16px; }
+  /* On a player's phone, "I'm done" stays at the bottom while the answers scroll. */
+  #pDoneBtn { position:sticky; bottom:6px; z-index:6; }
+</style>
+<link rel="stylesheet" href="../shared/style.css">
+<script src="../shared/tv.js"></script>
+<script src="../shared/kit.js"></script>
+</head>
+<body data-game="letter-lists">
+<main>
+  <p><a href="../" style="font-size:22px;font-weight:800">← All games</a></p>
+  <h1>Letter Lists</h1>
+
+  <details class="how"><summary>How to play</summary><p class="inspired" style="margin:4px 0 6px;font-style:italic;color:var(--muted)">Inspired by the game Scattergories.</p><ol>
+      <li>Each round has one letter and 12 categories, like "Fruits" or "Things in a kitchen".</li>
+      <li>Before time runs out, write one answer for each category. Every answer must start with the letter. "A", "an" and "the" don't count as the first word.</li>
+      <li>Then go through the categories one by one. An answer scores 1 point if nobody else wrote the same thing. Same answers score 0.</li>
+      <li>Score 2 points if two or more words in your answer start with the letter, like "Peter Pan" for P.</li>
+      <li>If someone thinks an answer doesn't fit, everyone votes. Most votes wins.</li>
+      <li>Most points after the last round wins. If there's a tie, play one more round.</li>
+      <li>Play on paper with one screen, or each player types on their own phone. If a phone gets closed, the timer pauses.</li>
+    </ol>
+  </details>
+
+  <div id="start">
+    <div class="row"><button class="big" id="asPaper">Play on paper</button></div>
+    <div class="row"><button class="big" id="asHost" style="background:var(--btn);color:var(--text);box-shadow:var(--press)">Start a game with phones</button></div>
+    <div class="row"><button class="big" id="asPlayer" style="background:var(--btn);color:var(--text);box-shadow:var(--press)">Join with my phone</button></div>
+    <p class="stats">Paper: one screen shows the letter, categories and timer. Everyone writes on paper.<br>Phones: one screen shows the game, and each player types on their own phone.</p>
+  </div>
+
+  <!-- shared settings, for paper and for the phone game's board -->
+  <div id="setup" class="box hide">
+    <div id="namesBox">
+      <h2>Players (names for the score list)</h2>
+      <div class="row" id="pCount"></div>
+      <div id="pNames" class="namebox"></div>
+    </div>
+    <h2>Rounds</h2>
+    <div class="row" id="roundsSel"></div>
+    <h2>Time to write</h2>
+    <div class="row" id="lenSel"></div>
+    <h2>Language</h2>
+    <div class="row" id="langSel"></div>
+    <div id="hpBox">
+      <h2>Does this screen also play?</h2>
+      <div class="row" id="hostPlaysSel"></div>
+    </div>
+    <button class="big" id="setupGo">Start</button>
+  </div>
+
+  <!-- the game screen (paper and phone board) -->
+  <div id="game" class="hide">
+    <div class="box roomcode hide" id="roomBox">Room code <b id="roomCode">----</b><span id="netStatus" class="stats"></span></div>
+    <div class="box">
+      <div class="stats turn-only" id="gInfo"></div>
+      <div class="say" id="gSay"></div>
+      <div class="top timer-bar"><div class="letter" id="gLetter"></div><div class="timer" id="gTime"></div></div>
+      <div class="chips" id="gChips"></div>
+      <div id="gBody"></div>
+    </div>
+    <div class="actions">
+      <div class="row"><button class="big" id="gMain"></button></div>
+      <div class="row"><button class="plain hide" id="gBack"></button></div>
+    </div>
+    <div class="box turn-only"><h2>Points</h2><div id="gScores"></div></div>
+    <div class="row turn-only"><button class="plain" id="newgame">New game</button></div>
+    <p class="stats turn-only" id="gCode"></p>
+  </div>
+
+  <!-- phone: join -->
+  <div id="joinForm" class="box hide">
+    <h2>Room code</h2>
+    <input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="ABCD">
+    <h2>Your name</h2>
+    <input id="pname" maxlength="20" autocomplete="off" placeholder="Name">
+    <button class="big" id="join">Join</button>
+    <div id="joinStatus" class="stats"></div>
+  </div>
+
+  <!-- phone: player -->
+  <div id="playerView" class="hide">
+    <div class="box">
+      <div class="say" id="pSay"></div>
+      <div class="top timer-bar"><div class="letter" id="pLetter"></div><div class="timer" id="pTime"></div></div>
+      <div id="pBody"></div>
+    </div>
+    <div class="box turn-only"><h2>Points</h2><div id="pScores"></div><div class="stats" id="pStatus"></div></div>
+  </div>
+
+  <small id="netNote" class="turn-only">Phones connect over the internet through PeerJS. Only game data is sent.</small>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
+<script>if (typeof Peer === "undefined") document.write('<script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"><\/script>');</script>
+<script src="categories.js"></script>
+<script>
+const PREFIX = "familygamenight-letters-";
+const HOSTNAME = "Host";
+// The classic 20-sided letter die leaves out hard letters (Q, U, V, X, Y, Z).
+const LETTERS = "ABCDEFGHIJKLMNOPRSTW".split("");
+const PER_ROUND = 12;
+const $ = id => document.getElementById(id);
+const show = (id, on) => $(id).classList.toggle("hide", !on);
+// Shared helpers (shared/kit.js).
+const { shuffle, store } = FGN;
+const group = (id, items, value, onPick) => FGN.choices(id, items, value, onPick);
+// ---------- letters and categories ----------
+function rollLetter(used) {
+  let free = LETTERS.filter(l => !used.includes(l));
+  if (!free.length) { used.length = 0; free = LETTERS.slice(); }
+  const l = free[Math.floor(Math.random() * free.length)];
+  used.push(l); return l;
+}
+// 12 categories this round. Categories not used in earlier rounds or games come first.
+function pickCats() {
+  let used = store.get("letterlists-used", []);
+  let free = CATEGORIES.map((c, i) => i).filter(i => !used.includes(i));
+  if (free.length < PER_ROUND) { used = []; free = CATEGORIES.map((c, i) => i); }
+  const pick = shuffle(free).slice(0, PER_ROUND);
+  store.set("letterlists-used", used.concat(pick));
+  return pick;
+}
+function catLi(i, n, lang, extra) {
+  const li = document.createElement("li");
+  const num = document.createElement("span"); num.className = "n"; num.textContent = n + ".";
+  const txt = document.createElement("div"); txt.style.flex = "1";
+  txt.append(CATEGORIES[i][0]);
+  if (lang === "zh") { const z = document.createElement("small"); z.textContent = CATEGORIES[i][1]; txt.appendChild(z); }
+  if (extra) txt.appendChild(extra);
+  li.append(num, txt); return li;
+}
+
+// ---------- scoring ----------
+// Ignore "a", "an", "the" at the start, case, spaces, punctuation and a plural "s".
+function strip(s) { return String(s || "").trim().replace(/^(a|an|the)\s+/i, ""); }
+function norm(s) {
+  let t = strip(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+  if (t.length > 3 && t.endsWith("s") && !t.endsWith("ss")) t = t.slice(0, -1);
+  return t;
+}
+const startsRight = (s, L) => strip(s).charAt(0).toUpperCase() === L;
+const wordsOnLetter = (s, L) => strip(s).split(/\s+/).filter(w => w.charAt(0).toUpperCase() === L).length;
+// Points for one category. answers: [{who, text}].
+// marks: who -> "no" (voted out) or "yes" (voted in). same: who -> group, for answers joined as "the same".
+function scoreCat(answers, L, marks, same) {
+  marks = marks || {}; same = same || {};
+  const res = answers.map(a => {
+    const text = String(a.text || "").trim(), m = marks[a.who];
+    let ok = !!text && (startsRight(text, L) || m === "yes") && m !== "no", why = "";
+    if (!text) why = "no answer";
+    else if (m === "no") why = "voted out";
+    else if (!ok) why = "doesn't start with " + L;
+    return { who: a.who, text, ok, why, pts: 0, mark: m || "" };
+  });
+  const key = r => same[r.who] ? "g:" + same[r.who] : "n:" + norm(r.text);
+  res.forEach(r => {
+    if (!r.ok) return;
+    const twins = res.filter(o => o !== r && o.ok && (key(o) === key(r) || norm(o.text) === norm(r.text)));
+    if (twins.length) { r.why = "same as " + twins.map(o => o.who).join(", "); return; }
+    r.pts = wordsOnLetter(r.text, L) >= 2 ? 2 : 1;
+  });
+  return res;
+}
+const fmtTime = FGN.fmtTime;
+function scoreList(box, scores, players, last) {
+  box.innerHTML = "";
+  players.slice().sort((a, b) => (scores[b] || 0) - (scores[a] || 0)).forEach(p => {
+    const d = document.createElement("div"); d.className = "pl";
+    const a = document.createElement("span"); a.textContent = p;
+    const b = document.createElement("b"); b.textContent = (scores[p] || 0) + (last && last[p] != null ? "  (+" + last[p] + ")" : "");
+    d.append(a, b); box.appendChild(d);
+  });
+  if (!players.length) box.textContent = "No players yet.";
+}
+// One answer on the review screen. opts.onPick: tap to join "same" answers. opts.onVote: vote it out or in.
+function answerRow(r, opts) {
+  opts = opts || {};
+  const row = document.createElement("div"); row.className = "arow";
+  const b = document.createElement(opts.onPick ? "button" : "div");
+  b.className = "ans" + (r.pts ? "" : " zero") + (opts.mine ? " mine" : "") + (opts.sel ? " sel" : "");
+  const left = document.createElement("span");
+  const tx = document.createElement("span"); tx.className = "txt"; tx.textContent = r.text || "—"; left.appendChild(tx);
+  const who = document.createElement("span"); who.className = "who"; who.textContent = r.who; left.appendChild(who);
+  if (r.why) { const w = document.createElement("span"); w.className = "why"; w.textContent = r.why; left.appendChild(w); }
+  const pts = document.createElement("b"); pts.textContent = "+" + r.pts;
+  b.append(left, pts);
+  if (opts.onPick) b.onclick = opts.onPick;
+  row.appendChild(b);
+  if (opts.onVote && r.text) {
+    const v = document.createElement("button"); v.className = "vote";
+    v.textContent = r.mark ? "Undo vote" : r.ok ? "Vote out" : "Let it in";
+    v.onclick = opts.onVote; row.appendChild(v);
+  }
+  return row;
+}
+
+// ---------- sound and timer ----------
+// Two shared timers: one for the screen that runs the game (board or paper), one for a player's phone.
+// autoPause is off because this game pauses itself (see FGN.onClose below) and keeps its own saved state.
+const soundOn = FGN.soundOn, buzzer = FGN.buzzer;
+function showTime(el, left) { el.textContent = fmtTime(left); el.className = "timer" + (left <= 10 ? " low" : ""); }
+function showPaused(el, left) { el.textContent = "⏸ " + fmtTime(left); el.className = "timer paused"; }
+const hostT = FGN.timer({ autoPause: false, onTick: left => showTime($("gTime"), left), onEnd: () => timeUp() });
+const playT = FGN.timer({ autoPause: false, onTick: left => showTime($("pTime"), left), onEnd: () => sendDraft(true) });
+function stopClock() { hostT.stop(); playT.stop(); }
+/* =========================== GAME (paper, or the board of the phone game) =========================== */
+// g.mode is "paper" or "phones". In paper mode, players are names typed in settings and points are tapped in.
+// Round steps: letter (see the letter, can change it) -> write (timer runs, can pause) -> review -> roundEnd.
+let g = null, room = null, sel = null;
+let conns = {};
+const KEYS = { paper: "letterlists-paper", phones: "letterlists-host" };
+function gSave() { store.set(KEYS[g.mode], g); }
+
+function setup(mode) {
+  const old = store.get(KEYS[mode], {});
+  const set = { n: old.n || 4, names: old.names || [], rounds: old.roundsSet || old.rounds || 3, len: old.len || 180, lang: old.lang || "en",
+                hostPlays: old.hostPlays != null ? old.hostPlays : window.FGN_DEVICE === "phone" };
+  for (let i = 0; i < 8; i++) if (!set.names[i]) set.names[i] = "Player " + (i + 1);
+  show("namesBox", mode === "paper"); show("hpBox", mode === "phones");
+  const draw = () => {
+    group("pCount", [2,3,4,5,6,7,8].map(n => [n, String(n)]), set.n, v => { set.n = Number(v); draw(); });
+    const box = $("pNames"); box.innerHTML = "";
+    for (let i = 0; i < set.n; i++) {
+      const inp = document.createElement("input"); inp.value = set.names[i]; inp.maxLength = 20; inp.setAttribute("aria-label", "Player " + (i + 1));
+      inp.onchange = () => { set.names[i] = inp.value.trim().slice(0, 20) || ("Player " + (i + 1)); };
+      box.appendChild(inp);
+    }
+    group("roundsSel", [[2,"2"],[3,"3"],[4,"4"],[5,"5"]], set.rounds, v => { set.rounds = Number(v); draw(); });
+    group("lenSel", [[120,"2 min"],[150,"2½ min"],[180,"3 min"],[240,"4 min"]], set.len, v => { set.len = Number(v); draw(); });
+    FGN.langChoices("langSel", set.lang, v => { set.lang = v; draw(); });
+    group("hostPlaysSel", [[true,"Yes"],[false,"No, board only"]], set.hostPlays, v => { set.hostPlays = v === true || v === "true"; draw(); });
+  };
+  draw();
+  $("setupGo").textContent = mode === "paper" ? "Start" : "Create room";
+  $("setupGo").onclick = () => {
+    [...$("pNames").querySelectorAll("input")].forEach((inp, i) => { set.names[i] = inp.value.trim().slice(0, 20) || ("Player " + (i + 1)); });
+    g = { mode, n: set.n, names: set.names, rounds: set.rounds, roundsSet: set.rounds, len: set.len, lang: set.lang, hostPlays: set.hostPlays,
+          players: mode === "paper" ? set.names.slice(0, set.n) : (set.hostPlays ? [HOSTNAME] : []),
+          scores: {}, last: null, round: 0, phase: mode === "paper" ? "ready" : "lobby", letter: "", cats: [], endAt: 0, left: 0, paused: false, pauseWhy: "",
+          answers: {}, done: {}, marks: {}, same: {}, tap: {}, ci: 0, usedLetters: [], winner: "", msg: "", undo: null };
+    g.players.forEach(p => g.scores[p] = 0);
+    if (mode === "phones") g.code = FGN.room.newCode();
+    gSave(); openGame();
+  };
+  show("start", false); show("setup", true);
+}
+
+function openGame() {
+  show("start", false); show("setup", false); show("game", true); show("netNote", g.mode === "phones");
+  if (g.mode === "phones") openRoom();
+  // Coming back to an open round (the page was closed or reloaded): the timer waits, paused.
+  if (g.phase === "write" && !g.paused) {
+    const left = Math.ceil((g.endAt - Date.now()) / 1000);
+    if (left > 0) { g.left = left; g.paused = true; g.pauseWhy = "The page was closed."; gSave(); }
+    else { timeUp(); return; }
+  }
+  gRender();
+}
+function openRoom() {
+  $("roomCode").textContent = g.code;
+  if (room && room.peer) room.peer.destroy();
+  room = FGN.room.host({
+    prefix: PREFIX, code: g.code, status: $("netStatus"), qrBox: $("roomBox"),
+    rename: name => name === HOSTNAME && g.hostPlays ? "Host 2" : name,
+    onJoin: name => {
+      if (!g.players.includes(name)) { g.players.push(name); g.scores[name] = 0; }   // late joiners start at 0
+      gSave(); gRender(); sendAll();
+    },
+    onData: (name, d) => {
+      if (d.t === "ans" && g.phase === "write") {
+        g.answers[name] = (d.list || []).slice(0, PER_ROUND).map(x => String(x || "").slice(0, 40));
+        if (d.done) g.done[name] = true;
+        if (g.players.every(p => g.done[p])) { timeUp(); return; }
+      } else if (d.t === "away" && g.phase === "write" && !g.paused) {
+        pause(name + "'s phone was closed."); return;
+      }
+      gSave(); gRender(); sendAll();
+    },
+    onLeave: () => gRender()
+  });
+  conns = room.conns;
+}
+function leftNow() { return g.paused ? g.left : Math.max(0, Math.round((g.endAt - Date.now()) / 1000)); }
+function stateFor(name) {
+  const st = { t: "state", phase: g.phase, you: name, round: g.round, rounds: g.rounds, letter: g.letter, lang: g.lang,
+               cats: g.cats, left: g.phase === "write" ? leftNow() : 0, paused: !!g.paused, pauseWhy: g.pauseWhy || "",
+               scores: g.scores, players: g.players, last: g.last, winner: g.winner, msg: g.msg, mine: g.answers[name] || [], done: !!g.done[name], ci: g.ci };
+  if (g.phase === "review") st.review = catResults(g.ci);
+  return st;
+}
+function sendAll() { if (g.mode === "phones" && room) room.sendAll(stateFor); }
+
+function catResults(ci) {
+  const list = g.players.map(p => ({ who: p, text: (g.answers[p] || [])[ci] || "" }));
+  return scoreCat(list, g.letter, g.marks[ci], g.same[ci]);
+}
+function startRound() {
+  g.round++; g.letter = rollLetter(g.usedLetters); g.cats = pickCats();
+  Object.assign(g, { answers: {}, done: {}, marks: {}, same: {}, tap: {}, ci: 0, last: null, msg: "", undo: null, left: g.len, paused: false, pauseWhy: "", phase: "letter" });
+}
+function startTimer() { g.phase = "write"; g.paused = false; g.pauseWhy = ""; g.endAt = Date.now() + g.left * 1000; soundOn(); hostT.start(g.left); }
+function pause(why) {
+  if (g.phase !== "write" || g.paused) return;
+  g.left = Math.max(1, Math.ceil((g.endAt - Date.now()) / 1000)); g.paused = true; g.pauseWhy = why || "";
+  stopClock(); gSave(); gRender(); sendAll();
+}
+function resume() { if (!g.paused) return; startTimer(); gSave(); gRender(); sendAll(); }
+function timeUp() {
+  if (g.phase !== "write") return;
+  stopClock(); buzzer();
+  g.phase = "review"; g.ci = 0; g.paused = false; sel = null;
+  gSave(); gRender(); sendAll();
+}
+// Adds this round's points. Paper: the points tapped in (everyone starts at 1). Phones: the points from the answers.
+function endRound() {
+  g.undo = { scores: Object.assign({}, g.scores), rounds: g.rounds };
+  const pts = {}; g.players.forEach(p => pts[p] = 0);
+  for (let ci = 0; ci < PER_ROUND; ci++) {
+    if (g.mode === "paper") g.players.forEach(p => { const v = (g.tap[ci] || {})[p]; pts[p] += v == null ? 1 : v; });
+    else catResults(ci).forEach(r => pts[r.who] += r.pts);
+  }
+  g.players.forEach(p => g.scores[p] = (g.scores[p] || 0) + pts[p]);
+  g.last = pts;
+  const top = Math.max(...g.players.map(p => g.scores[p]));
+  const lead = g.players.filter(p => g.scores[p] === top);
+  if (g.round >= g.rounds) {
+    if (lead.length > 1) { g.rounds++; g.msg = "Tie between " + lead.join(" and ") + "! One more round."; g.phase = "roundEnd"; }
+    else { g.winner = lead[0]; g.phase = "over"; }
+  } else g.phase = "roundEnd";
+}
+$("gMain").onclick = () => {
+  soundOn();
+  if (g.phase === "lobby") { if (!g.players.length) return; startRound(); }
+  else if (g.phase === "ready" || g.phase === "roundEnd") startRound();
+  else if (g.phase === "letter") startTimer();
+  else if (g.phase === "write") { g.paused ? resume() : pause("Paused."); return; }
+  else if (g.phase === "review") { sel = null; if (g.ci < PER_ROUND - 1) g.ci++; else endRound(); }
+  else if (g.phase === "over") { newGameKeepPlayers(); }
+  gSave(); gRender(); sendAll();
+};
+$("gBack").onclick = () => {
+  if (g.phase === "letter") g.letter = rollLetter(g.usedLetters);                     // a different letter, before the timer starts
+  else if (g.phase === "write") { if (!confirm("End this round now for everyone?")) return; timeUp(); return; }
+  else if (g.phase === "review") { if (g.ci > 0) { g.ci--; sel = null; } }
+  else if ((g.phase === "roundEnd" || g.phase === "over") && g.undo) {                 // go back and fix the points
+    g.scores = g.undo.scores; g.rounds = g.undo.rounds; g.undo = null; g.winner = ""; g.msg = ""; g.last = null; g.phase = "review"; g.ci = PER_ROUND - 1;
+  } else return;
+  gSave(); gRender(); sendAll();
+};
+function newGameKeepPlayers() {
+  stopClock(); sel = null;
+  g.players.forEach(p => g.scores[p] = 0);
+  Object.assign(g, { round: 0, rounds: g.roundsSet || g.rounds, phase: g.mode === "paper" ? "ready" : "lobby", letter: "", cats: [], answers: {}, done: {},
+                     marks: {}, same: {}, tap: {}, ci: 0, last: null, winner: "", msg: "", usedLetters: [], undo: null, paused: false, pauseWhy: "" });
+}
+$("newgame").onclick = () => {
+  if (!confirm("Start a new game? Points go back to 0.")) return;
+  newGameKeepPlayers(); gSave(); gRender(); sendAll();
+};
+// Back after a long break (shared tv.js): a paper game starts fresh with the same names and settings.
+window.fgnFresh = () => {
+  const p = store.get(KEYS.paper, null);
+  if (p) { p.players.forEach(x => p.scores[x] = 0); Object.assign(p, { round: 0, phase: "ready", letter: "", cats: [], tap: {}, ci: 0, last: null, winner: "", msg: "", usedLetters: [], undo: null, paused: false }); store.set(KEYS.paper, p); }
+};
+// The screen that runs the timer was closed or hidden: pause (FGN.onClose, from shared/tv.js). A player's phone sends "away".
+FGN.onClose(() => {
+  if (g && g.phase === "write" && !g.paused) pause("This screen was closed.");
+  if (pst && pst.phase === "write" && !pst.paused) { sendDraft(false); if (me) me.send({ t: "away" }); }
+});
+function gRender() {
+  const ph = g.phase, zh = g.lang === "zh";
+  document.body.classList.toggle("writing", ph === "write");
+  document.body.classList.toggle("in-turn", ph === "write");   // hides everything marked turn-only
+  show("roomBox", g.mode === "phones" && ph === "lobby");
+  $("gCode").textContent = g.mode === "phones" && ph !== "lobby" ? "Room code " + g.code + " (to join again)" : "";
+  $("gInfo").textContent = g.round ? "Round " + g.round + " of " + g.rounds : "";
+  $("gLetter").textContent = ["letter", "write", "review"].includes(ph) ? g.letter : "";
+  if (ph === "letter") { $("gTime").textContent = fmtTime(g.left); $("gTime").className = "timer"; }
+  else if (ph === "write" && g.paused) showPaused($("gTime"), g.left);
+  else if (ph !== "write") $("gTime").textContent = "";
+  const body = $("gBody");
+  // While writing, the list is built once, so the board player's typing is not lost.
+  const key = ph === "write" ? "w" + g.round : "";
+  const keep = key && body.dataset.k === key;
+  if (!keep) { body.innerHTML = ""; body.dataset.k = key; }
+  const chips = $("gChips"); chips.innerHTML = "";
+  if (g.mode === "phones" && ["lobby", "write"].includes(ph)) g.players.forEach(p => {
+    const s = document.createElement("span");
+    const online = p === HOSTNAME && g.hostPlays ? true : !!(conns[p] && conns[p].open);
+    const filled = (g.answers[p] || []).filter(x => String(x || "").trim()).length;
+    s.textContent = (online ? "" : "⚠ ") + p + (ph === "write" ? " " + filled + "/12" + (g.done[p] ? " ✓" : "") : "");
+    if (g.done[p]) s.className = "done";
+    chips.appendChild(s);
+  });
+  let say = "", main = "", back = "";
+  if (ph === "lobby") { say = g.players.length ? "When everyone has joined, tap Start round." : "Players join with the room code or the square code."; main = "Start round 1"; }
+  else if (ph === "ready") { say = "Everyone: get paper and write the numbers 1 to 12."; main = "Show the letter"; }
+  else if (ph === "letter") {
+    say = "This round's letter. Ready?"; main = "Start the timer"; back = "New letter";
+  } else if (ph === "write") {
+    say = g.paused ? (g.pauseWhy && g.pauseWhy !== "Paused." ? g.pauseWhy + " " : "") + "Paused. Tap Resume when everyone is ready."
+                   : g.mode === "paper" ? "Write one answer for each category." : "Type one answer for each category on your phone.";
+    main = g.paused ? "Resume" : "Pause"; back = "Stop early (end the round)";
+    if (!keep) {
+      const ul = document.createElement("ul"); ul.className = "cats board";
+      g.cats.forEach((ci, k) => {
+        let extra = null;
+        if (g.mode === "phones" && g.hostPlays) {   // the board player types here
+          extra = document.createElement("input"); extra.maxLength = 40; extra.value = (g.answers[HOSTNAME] || [])[k] || "";
+          extra.setAttribute("aria-label", "Your answer for " + CATEGORIES[ci][0]); extra.placeholder = g.letter + "…";
+          extra.oninput = () => { const a = g.answers[HOSTNAME] = g.answers[HOSTNAME] || []; a[k] = extra.value.slice(0, 40); gSave(); };
+        }
+        ul.appendChild(catLi(ci, k + 1, g.lang, extra));
+      });
+      body.appendChild(ul);
+    }
+  } else if (ph === "review") {
+    const ci = g.cats[g.ci];
+    say = "Category " + (g.ci + 1) + " of 12";
+    const c = document.createElement("div"); c.className = "cat"; c.textContent = CATEGORIES[ci][0]; body.appendChild(c);
+    if (zh) { const z = document.createElement("div"); z.className = "catzh"; z.textContent = CATEGORIES[ci][1]; body.appendChild(z); }
+    if (g.mode === "paper") {
+      const p = document.createElement("p"); p.className = "stats";
+      p.textContent = "Read your answers out loud. Everyone starts at 1. Tap 0 for the same answer as someone else or no answer. Tap 2 if two words start with " + g.letter + ".";
+      body.appendChild(p);
+      const t = g.tap[g.ci] = g.tap[g.ci] || {};
+      g.players.forEach(pl => {
+        const r = document.createElement("div"); r.className = "prow";
+        const n = document.createElement("span"); n.textContent = pl; r.appendChild(n);
+        [0, 1, 2].forEach(v => {
+          const b = document.createElement("button"); b.textContent = String(v); b.className = (t[pl] == null ? 1 : t[pl]) === v ? "on" : "";
+          b.setAttribute("aria-label", pl + ": " + v + " points");
+          b.onclick = () => { t[pl] = v; gSave(); gRender(); };
+          r.appendChild(b);
+        });
+        body.appendChild(r);
+      });
+    } else {
+      const p = document.createElement("p"); p.className = "stats";
+      p.textContent = sel ? "Now tap the answer that means the same as \u201c" + ((g.answers[sel] || [])[g.ci] || "") + "\u201d. Tap it again to cancel."
+                          : "Same answer, different words? Tap both answers. If an answer doesn't fit, everyone votes.";
+      body.appendChild(p);
+      catResults(g.ci).forEach(r => {
+        body.appendChild(answerRow(r, {
+          sel: sel === r.who,
+          onPick: () => {
+            if (!r.text) return;
+            const same = g.same[g.ci] = g.same[g.ci] || {};
+            if (sel == null) sel = r.who;
+            else if (sel === r.who) { if (same[r.who]) { const gid = same[r.who]; Object.keys(same).forEach(w => { if (same[w] === gid) delete same[w]; }); } sel = null; }
+            else {
+              const gid = same[sel] || same[r.who] || sel, old = same[r.who];
+              Object.keys(same).forEach(w => { if (old && same[w] === old) same[w] = gid; });
+              same[sel] = gid; same[r.who] = gid; sel = null;
+            }
+            gSave(); gRender(); sendAll();
+          },
+          onVote: () => {
+            const m = g.marks[g.ci] = g.marks[g.ci] || {};
+            if (m[r.who]) delete m[r.who]; else m[r.who] = r.ok ? "no" : "yes";
+            gSave(); gRender(); sendAll();
+          }
+        }));
+      });
+    }
+    main = g.ci < PER_ROUND - 1 ? "Next category" : "Add up the points";
+    back = g.ci > 0 ? "Back to category " + g.ci : "";
+  } else if (ph === "roundEnd") {
+    say = g.msg || "Round " + g.round + " done!";
+    main = "Start round " + (g.round + 1); back = g.undo ? "Undo (fix the points)" : "";
+  } else if (ph === "over") {
+    say = "🏆 " + g.winner + " wins with " + g.scores[g.winner] + " points!";
+    main = "Play again"; back = g.undo ? "Undo (fix the points)" : "";
+  }
+  $("gSay").textContent = say; $("gSay").classList.toggle("turn-only", ph === "write" && !g.paused);
+  $("gMain").textContent = main; $("gMain").disabled = ph === "lobby" && !g.players.length;
+  $("gBack").textContent = back; show("gBack", !!back);
+  scoreList($("gScores"), g.scores, g.players, ["roundEnd", "over"].includes(ph) ? g.last : null);
+}
+
+/* =========================== PHONE (player in the phone game) =========================== */
+let me = null, pst = null, draft = [], sendT = null, pDone = false, pRound = 0;
+function playerJoin() {
+  show("start", false); show("joinForm", true);
+  const s = store.get("letterlists-player", {});
+  $("code").value = window.FGN && FGN.stale ? "" : s.code || ""; $("pname").value = s.name || "";
+}
+function joinGame() {
+  const code = $("code").value.trim().toUpperCase(), name = $("pname").value.trim();
+  if (code.length !== 4 || !name) { $("joinStatus").textContent = "Type the 4-letter code and your name."; return; }
+  store.set("letterlists-player", { code, name });
+  if (me && me.peer) me.peer.destroy();
+  me = FGN.room.join({
+    prefix: PREFIX, code, name,
+    onStatus: t => {
+      if ($("playerView").classList.contains("hide")) $("joinStatus").textContent = t;
+      else $("pStatus").textContent = /^Disconnected/.test(t) ? t + " Your answers are kept." : t;
+    },
+    onFail: t => { $("joinStatus").textContent = t; show("joinForm", true); show("playerView", false); },
+    onState: d => {
+      const was = pst;
+      if (d.round !== pRound) { pRound = d.round; draft = (d.mine || []).slice(); pDone = !!d.done; }   // new round, or rejoined: answers come back from the board
+      pst = d;
+      const running = d.phase === "write" && !d.paused;
+      if (running && !(was && was.phase === "write" && !was.paused)) playT.start(d.left);
+      if (!running) playT.stop();
+      pRender(!was || was.phase !== d.phase || d.phase !== "write");
+    }
+  });
+}
+// Answers are sent as you type, so nothing is lost when time runs out or the phone closes.
+function sendDraft(done) {
+  clearTimeout(sendT);
+  if (done) pDone = true;
+  if (me) me.send({ t: "ans", list: draft, done: !!done });
+}
+function pRender(full) {
+  const st = pst, zh = st.lang === "zh";
+  show("start", false); show("joinForm", false); show("playerView", true);
+  document.body.classList.toggle("writing", st.phase === "write");
+  document.body.classList.toggle("in-turn", st.phase === "write");   // hides everything marked turn-only
+  $("pLetter").textContent = ["letter", "write", "review"].includes(st.phase) ? st.letter : "";
+  if (st.phase === "write" && st.paused) showPaused($("pTime"), st.left);
+  else if (st.phase !== "write") $("pTime").textContent = "";
+  const body = $("pBody");
+  let say = "";
+  if (st.phase === "lobby") { say = "You're in! Waiting for the game to start…"; body.innerHTML = ""; }
+  else if (st.phase === "letter") { say = "Round " + st.round + ". Get ready! The timer starts soon."; body.innerHTML = ""; }
+  else if (st.phase === "write") {
+    say = st.paused ? (st.pauseWhy && st.pauseWhy !== "Paused." ? st.pauseWhy + " " : "") + "Paused." :
+          pDone ? "Your answers are in. Waiting for the others…" : "Round " + st.round + ": one answer for each category.";
+    if (full || !body.querySelector("input")) {
+      body.innerHTML = "";
+      const ul = document.createElement("ul"); ul.className = "cats";
+      st.cats.forEach((ci, k) => {
+        const inp = document.createElement("input"); inp.maxLength = 40; inp.value = draft[k] || ""; inp.autocomplete = "off";
+        inp.setAttribute("aria-label", CATEGORIES[ci][0]); inp.placeholder = st.letter + "…";
+        inp.oninput = () => { draft[k] = inp.value; clearTimeout(sendT); sendT = setTimeout(() => sendDraft(false), 600); };
+        inp.onkeydown = e => { if (e.key === "Enter") { const n = ul.querySelectorAll("input")[k + 1]; if (n) n.focus(); else inp.blur(); } };
+        ul.appendChild(catLi(ci, k + 1, st.lang, inp));
+      });
+      body.appendChild(ul);
+      const b = document.createElement("button"); b.className = "big"; b.id = "pDoneBtn"; b.textContent = "I'm done";
+      b.onclick = () => { sendDraft(true); pRender(false); };
+      body.appendChild(b);
+    }
+    const db = $("pDoneBtn"); if (db) { db.disabled = pDone; db.textContent = pDone ? "Done ✓ (you can still change answers)" : "I'm done"; }
+  } else if (st.phase === "review") {
+    say = "Category " + (st.ci + 1) + " of 12"; body.innerHTML = "";
+    const c = document.createElement("div"); c.className = "cat"; c.textContent = CATEGORIES[st.cats[st.ci]][0]; body.appendChild(c);
+    if (zh) { const z = document.createElement("div"); z.className = "catzh"; z.textContent = CATEGORIES[st.cats[st.ci]][1]; body.appendChild(z); }
+    st.review.forEach(r => body.appendChild(answerRow(r, { mine: r.who === st.you })));
+  } else if (st.phase === "roundEnd") {
+    say = st.msg || "Round " + st.round + " done! You got " + ((st.last || {})[st.you] || 0) + " points."; body.innerHTML = "";
+  } else if (st.phase === "over") { say = "🏆 " + st.winner + " wins!"; body.innerHTML = ""; }
+  $("pSay").textContent = say; $("pSay").classList.toggle("turn-only", st.phase === "write" && !st.paused && !pDone);
+  scoreList($("pScores"), st.scores, st.players, ["roundEnd", "over"].includes(st.phase) ? st.last : null);
+  $("pStatus").textContent = "You are " + st.you + ".";
+}
+$("join").onclick = joinGame;
+
+/* =========================== START =========================== */
+// Two clear buttons on the page instead of a pop-up where "Cancel" secretly means "new room".
+const backOrNew = FGN.backOrNew;   // shared/kit.js
+
+function resumeGame(mode) {
+  const old = store.get(KEYS[mode], null);
+  const live = old && old.phase && old.phase !== "over" && !(window.FGN && FGN.stale) && (mode === "paper" ? old.round > 0 : !!old.code);
+  if (live) { backOrNew(mode === "paper" ? "You have a game in progress (round " + old.round + ")." : "You have a game in progress (room " + old.code + ").", mode === "paper" ? "Go back to my game" : "Go back to room " + old.code, mode === "paper" ? "Start a new game" : "Make a new room", () => { g = old; openGame(); }, () => setup(mode)); return; }
+  else setup(mode);
+}
+$("asPaper").onclick = () => resumeGame("paper");
+$("asHost").onclick = () => resumeGame("phones");
+$("asPlayer").onclick = playerJoin;
+// Opened from the board's square code: go straight to Join with the room code filled in.
+const joinCode = new URLSearchParams(location.search).get("join");
+if (joinCode) { $("asPlayer").click(); $("code").value = joinCode.toUpperCase().slice(0, 4); $("pname").focus(); }
+</script>
+</body>
+</html>

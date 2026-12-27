@@ -4,17 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Family Game Night: Picture Tales</title>
+<link rel="stylesheet" href="../shared/base.css">
 <style>
-  * { box-sizing:border-box; }
-  body { margin:0; font-size:20px; }
   main { max-width:1200px; margin:0 auto; padding:14px; }
-  h1 { margin:6px 0 10px; }
   h2 { font-size:20px; margin:12px 0 6px; }
   .box { padding:14px 16px; margin:12px 0; }
-  .row { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
-  .row button { flex:1 1 22%; }
   button { font-size:20px; padding:12px 14px; min-height:56px; }
-  button.big { width:100%; font-size:26px; min-height:72px; }
   input { font-size:24px; width:100%; padding:12px; margin-bottom:10px; }
   #code { text-transform:uppercase; letter-spacing:6px; text-align:center; font-weight:900; }
   .roomcode { font-size:20px; text-align:center; color:var(--muted); }
@@ -27,14 +22,9 @@
   .chips span.done { background:var(--ok, #22b35a); color:#10131a; }
   .chips span.teller { background:var(--accent); color:#10131a; }
   .msg { font-size:24px; font-weight:900; text-align:center; margin:8px 0; }
-  .pl { display:flex; justify-content:space-between; align-items:center; font-size:24px; padding:8px 4px; border-bottom:1px solid var(--line); }
-  .pl:last-child { border-bottom:0; }
-  .pl b { color:var(--accent); }
   .how { padding:12px 16px; font-size:20px; margin-top:12px; }
   .how ol { margin:6px 0 0; padding-left:22px; line-height:1.45; }
   .hide { display:none !important; }
-  small { display:block; text-align:center; margin-top:14px; }
-
   /* Cards: tall, like real picture cards (2 wide by 3 tall). */
   .cards { display:grid; gap:14px; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); }
   .card { position:relative; display:block; width:100%; padding:0; border-radius:16px; overflow:hidden; background:#0d1122;
@@ -69,19 +59,63 @@
   html:not([data-device="phone"]) #hostView.playing #nextRow button { min-height:60px; font-size:24px; box-shadow:0 0 0 6px var(--bg), 0 5px 0 color-mix(in srgb, var(--game) 55%, #000); }
   #zoom { position:fixed; inset:0; z-index:40; background:rgba(6,8,16,.96); display:flex; flex-direction:column; align-items:center;
           justify-content:center; padding:14px; gap:12px; }
-  #zoom img { max-width:100%; max-height:62vh; border-radius:16px; }
+  #zoom img { max-width:100%; max-height:calc(var(--vh100, 100vh) * .62); border-radius:16px; }
   #zoom .row { width:100%; max-width:520px; }
   #zoom input { max-width:520px; }
+  /* TV host screen: the story cards are big on the left; room code, QR and points on the right. Nothing scrolls. */
+  html[data-device="tv"] body:has(#hostView:not(.hide)) main { max-width:1340px; }
+  html[data-device="tv"] body:has(#hostView:not(.hide)) main > details.how, html[data-device="tv"] body:has(#hostView:not(.hide)) main > small, html[data-device="tv"] body:has(#hostView:not(.hide)) main > h1 { display:none; }
+  html[data-device="tv"] body:has(#hostView:not(.hide)) #deviceLine { margin:8px 0 4px; }
+  html[data-device="tv"] #hostView { --tv-side:340px; }
+  html[data-device="tv"] #hostView .tv-play > .box { margin:0 0 8px; padding:10px 20px; }
+  html[data-device="tv"] #hostView .say, html[data-device="tv"] #hostView.playing .say { font-size:30px; line-height:1.2; }
+  html[data-device="tv"] #hostView .clue, html[data-device="tv"] #hostView.playing .clue { font-size:46px; margin:4px 0; }
+  html[data-device="tv"] #hostView .msg, html[data-device="tv"] #hostView.playing .msg { font-size:28px; margin:4px 0; }
+  html[data-device="tv"] #hostView .chips span { font-size:24px; padding:6px 16px; }
+  html[data-device="tv"] #hostView .stats { font-size:20px; }
+  html[data-device="tv"] #hostView.playing #hCards { display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; justify-items:center; margin-top:6px; }
+  html[data-device="tv"] #hostView.playing #hCards .card { width:min(100%, 205px); max-width:none; flex:none; }
+  html[data-device="tv"] #hostView.playing #hCards:has(.card:nth-child(5)) .card { width:min(100%, 150px); }
+  html[data-device="tv"] #hostView.playing #hCards .card .num { font-size:26px; min-width:42px; height:42px; line-height:42px; }
+  html[data-device="tv"] #hostView.playing #hCards .card .tag { font-size:17px; padding:5px 7px; }
+  html[data-device="tv"] #hostView #nextRow, html[data-device="tv"] #hostView.playing #nextRow { position:static; margin:6px 0 0; }
+  html[data-device="tv"] #hostView #nextRow button, html[data-device="tv"] #hostView.playing #nextRow button { min-height:76px; font-size:34px; }
+  html[data-device="tv"] #hostView .tv-side > .roomcode { display:flex; flex-direction:column; align-items:center; gap:6px; white-space:normal; padding:10px 14px; margin:0; font-size:24px; }
+  html[data-device="tv"] #hostView .tv-side > .roomcode b { display:block; font-size:60px; letter-spacing:10px; line-height:1.1; }
+  html[data-device="tv"] #hostView .tv-side > .roomcode .joinqr { flex-direction:column; gap:6px; }
+  html[data-device="tv"] #hostView .tv-side > .roomcode .joinqr .qrbox { width:200px !important; }
+  html[data-device="tv"] #hostView .tv-side > .roomcode .joinqr .qrtext { max-width:none; text-align:center; font-size:20px; }
+  html[data-device="tv"] #hostView .tv-side > .roomcode .joinqr .qrToggle { font-size:20px; padding:8px 16px; }
+  html[data-device="tv"] #hostView .tv-side .box { padding:10px 16px; }
+  html[data-device="tv"] #hostView .tv-side .fgn-score { font-size:26px; padding:3px 6px; }
+  html[data-device="tv"] #hostView .tv-side > .row button { width:100%; }
+  html[data-device="tv"] #hostView:not(.playing) .tv-side > .box:not(.roomcode) { display:none; }
+  html[data-device="tv"] #hostView.playing #hCards:has(.card:nth-child(5)) .card { width:min(100%, 115px); }
+  html[data-device="tv"] #hostView.playing #hCards:has(.card:nth-child(5)) .card .tag { font-size:15px; padding:3px 5px; }
+  html[data-device="tv"] #hostView.playing #hCards:has(.card:nth-child(5)) .card .num { font-size:20px; min-width:32px; height:32px; line-height:32px; }
+  /* TV lobby: How to play open on the left while people join; hidden once the game starts. */
+  html[data-device="tv"] #hostView .tv-play > details.how { margin:10px 0 0; padding:4px 22px; font-size:21px; line-height:1.3; }
+  html[data-device="tv"] #hostView .tv-play > details.how .faqh, html[data-device="tv"] #hostView .tv-play > details.how .faq, html[data-device="tv"] #hostView .tv-play > details.how .inspired { display:none; }
+  html[data-device="tv"] #hostView.playing .tv-play > details.how { display:none; }
+  html[data-device="tv"] #hostView #starterBox { display:none !important; }   /* TV lobby: the first storyteller is random, so the rules fit on screen */
+  html[data-device="tv"] #hostView .tv-side .pl { font-size:22px; }
+  html[data-device="tv"] #hostView #codeLine { font-size:28px; }
+  html[data-device="tv"] #hostView .tv-play > details.how ol { columns:2; column-gap:28px; }
+  html[data-device="tv"] #hostView .tv-play > details.how li { break-inside:avoid; }
+  html[data-device="tv"] #hostView:not(.playing) :is(#hClue, #hMsg, #codeLine):empty { display:none; }
+  /* During a turn the TV keeps its side panel (points); it fits without scrolling. */
+  html[data-device="tv"] body.in-turn #hostView .turn-only.tv-keep { display:block !important; }
 </style>
 <link rel="stylesheet" href="../shared/style.css">
 <script src="../shared/tv.js"></script>
+<script src="../shared/kit.js"></script>
 </head>
 <body data-game="picture-tales">
 <main>
   <p><a href="../" style="font-size:22px;font-weight:800">← All games</a></p>
-  <h1>Picture Tales</h1>
+  <h1 class="turn-only">Picture Tales</h1>
 
-  <details class="how"><summary>How to play</summary><ol>
+  <details class="how turn-only"><summary>How to play</summary><p class="inspired" style="margin:4px 0 6px;font-style:italic;color:var(--muted)">Inspired by the game Dixit.</p><ol>
       <li>The laptop or TV shows the game for everyone. On it, tap <b>Start a game here</b>. Everyone else taps <b>Join with my phone</b>, then scans the square code. Each phone holds a secret hand of picture cards. 3 to 8 players.</li>
       <li>One player is the <b>storyteller</b>. They pick one card from their hand and say a clue out loud: a word, a sentence, a song or even a sound.</li>
       <li>Everyone else picks the card from their own hand that best fits the clue. With 3 players, each picks two.</li>
@@ -89,6 +123,15 @@
       <li>Points: if everyone or nobody finds the storyteller's card, the storyteller gets 0 and everyone else gets 2. Otherwise the storyteller and each player who found it get 3. Everyone except the storyteller also gets 1 point for each vote on their own card.</li>
       <li>Then the next player is the storyteller. The first to reach the goal (30 points in the real game) wins.</li>
     </ol>
+      <h3 class="faqh">Common questions</h3>
+    <dl class="faq">
+      <dt>What can a clue be?</dt>
+      <dd>A word, a sentence, a song, a sound or a movie line.</dd>
+      <dt>Why did the storyteller get 0?</dt>
+      <dd>Everyone found the card, or nobody did. The clue was too easy or too hard.</dd>
+      <dt>Can I vote for my own card?</dt>
+      <dd>No. The game won&#39;t let you.</dd>
+    </dl>
   </details>
 
   <div id="start">
@@ -106,8 +149,8 @@
   </div>
 
   <!-- board -->
-  <div id="hostView" class="hide">
-    <div class="box roomcode" id="roomBox">Room code <b id="roomCode">----</b><span id="netStatus" class="stats"></span></div>
+  <div id="hostView" class="hide tv-grid">
+    <div class="box roomcode" id="roomBox" data-tv="side">Room code <b id="roomCode">----</b><span id="netStatus" class="stats"></span></div>
     <div class="box hide" id="starterBox"><h2>Who is the first storyteller?</h2><div class="row" id="starter"></div></div>
     <div class="box">
       <div class="stats" id="codeLine"></div>
@@ -118,10 +161,10 @@
       <div class="cards" id="hCards"></div>
     </div>
     <div class="row" id="nextRow"><button class="big" id="hNext">Start game</button></div>
-    <div class="row hide" id="skipRow"><button id="hSkip">Go on without the missing players</button></div>
-    <div class="box"><h2>Points</h2><div id="hScores"></div></div>
-    <div class="row"><button id="hNew">New game</button></div>
-    <p class="stats" id="hSample"></p>
+    <div class="row hide" id="skipRow" data-tv="side"><button id="hSkip">Go on without the missing players</button></div>
+    <div class="box turn-only tv-keep" data-tv="side"><h2>Points</h2><div id="hScores"></div></div>
+    <div class="row turn-only" data-tv="side"><button id="hNew">New game</button></div>
+    <p class="stats turn-only tv-keep" id="hSample" data-tv="side"></p>
   </div>
 
   <!-- phone: join -->
@@ -142,10 +185,10 @@
       <div class="stats" id="pHint"></div>
     </div>
     <div class="cards" id="pCards"></div>
-    <div class="box"><h2>Points</h2><div id="pScores"></div><div class="stats" id="pStatus"></div></div>
+    <div class="box turn-only"><h2>Points</h2><div id="pScores"></div><div class="stats" id="pStatus"></div></div>
   </div>
 
-  <small>Phones connect over the internet through PeerJS. Only game data is sent. The pictures load from this website.</small>
+  <small class="turn-only">Phones connect over the internet through PeerJS. Only game data is sent. The pictures load from this website.</small>
 </main>
 
 <div id="zoom" class="hide" role="dialog" aria-label="Card">
@@ -160,18 +203,8 @@
 <script src="cards.js"></script>
 <script>
 const PREFIX = "familygamenight-tales-";
-const $ = id => document.getElementById(id);
+const $ = FGN.$, shuffle = FGN.shuffle, group = FGN.choices;   // shared helpers from shared/kit.js
 const show = (id, on) => $(id).classList.toggle("hide", !on);
-function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
-function group(id, items, value, onPick) {
-  const box = $(id); box.innerHTML = "";
-  items.forEach(([v, label]) => {
-    const b = document.createElement("button");
-    b.textContent = label; b.className = String(v) === String(value) ? "on" : "";
-    b.onclick = () => onPick(v);
-    box.appendChild(b);
-  });
-}
 
 // ---------- picture cards ----------
 // A card id is a file path like "images/012.jpg", or "sample:12" when the images folder is empty.
@@ -220,9 +253,9 @@ async function findCards() {
 /* =========================== BOARD (laptop or TV) =========================== */
 let hs = null, peer = null, found = null;
 const conns = {}, cidOf = {};
-function hSave() { localStorage.setItem("tales-host", JSON.stringify(hs)); }
-function hLoad() { try { return JSON.parse(localStorage.getItem("tales-host")); } catch (e) { return null; } }
-function newCode() { let s = ""; const L = "ABCDEFGHJKLMNPQRSTUVWXYZ"; for (let i = 0; i < 4; i++) s += L[Math.floor(Math.random() * L.length)]; return s; }
+function hSave() { FGN.store.set("tales-host", hs); }
+function hLoad() { return FGN.store.get("tales-host", null); }
+const newCode = FGN.room.newCode;
 // Rulebook: 7 cards with 3 players, 6 otherwise. With few pictures, hands get smaller (at least 3 cards).
 const handSize = () => Math.max(3, Math.min(hs.players.length === 3 ? 7 : 6, Math.floor(hs.cards / Math.max(1, hs.players.length))));
 const picksEach = () => hs.players.length === 3 ? 2 : 1;            // rulebook: 2 cards each with 3 players
@@ -237,7 +270,16 @@ function draw() {
     if (older.length) { hs.deck = shuffle(older); hs.discard = hs.discard.filter(id => recent.includes(id)); }
     else { hs.deck = shuffle(hs.discard); hs.discard = []; }
   }
-  return hs.deck.pop();
+  const id = hs.deck.pop();
+  FGN.used("picture-tales").add(id);   // dealt tonight
+  return id;
+}
+// Pile order for a new game: cards dealt earlier tonight go at the bottom, so new pictures come first.
+// The pile is drawn from the end. When the unused pictures run out, the earlier ones follow.
+function dealOrder(ids) {
+  const tonight = FGN.used("picture-tales");
+  // The deck is drawn from the end: least-used cards go last so they come out first (all-time count in shared/tv.js).
+  return FGN.leastUsedFirst ? FGN.leastUsedFirst("picture-tales", ids, id => id).reverse() : shuffle(ids.filter(id => tonight.has(id))).concat(shuffle(ids.filter(id => !tonight.has(id))));
 }
 function fillHands() { hs.players.forEach(p => { hs.hands[p] = hs.hands[p] || []; while (hs.hands[p].length < handSize() && (hs.deck.length || hs.discard.length)) hs.hands[p].push(draw()); }); }
 
@@ -257,7 +299,7 @@ function hostSetup() {
   $("create").onclick = () => {
     const ids = found.length ? found : Array.from({ length: 84 }, (_, i) => "sample:" + (i + 1));
     hs = { code: newCode(), goal: set.goal, cards: ids.length, sample: !found.length, players: [], waiting: [], scores: {}, hands: {},
-           deck: shuffle(ids.slice()), discard: [], teller: 0, phase: "lobby", clue: "", story: null, picks: {}, table: [], votes: {}, last: {}, msg: "", winner: "" };
+           deck: dealOrder(ids), discard: [], teller: 0, phase: "lobby", clue: "", story: null, picks: {}, table: [], votes: {}, last: {}, msg: "", winner: "" };
     hSave(); openRoom();
   };
 }
@@ -393,23 +435,24 @@ function newGame() {
   hs.players.forEach(p => { hs.scores[p] = 0; hs.discard.push(...(hs.hands[p] || [])); hs.hands[p] = []; });
   hs.discard.push(...hs.table.map(c => c.id), ...Object.values(hs.picks || {}).flat(), hs.story);
   // Every card back in the pile once: table cards may already be in the discard pile.
-  hs.deck = shuffle([...new Set(hs.deck.concat(hs.discard).filter(Boolean))]); hs.discard = []; hs.picks = {};
+  hs.deck = dealOrder([...new Set(hs.deck.concat(hs.discard).filter(Boolean))]); hs.discard = []; hs.picks = {};
   hs.winner = ""; hs.winners = 0; hs.phase = "lobby"; hs.table = []; hs.clue = ""; hs.story = null; hs.last = {};
   hSave(); hRender(); sendAll();
 }
+// Points list, highest first, "12 / 30  (+3)" (shared FGN.scoreList).
 function scoreList(box, scores, players, goal, last) {
-  box.innerHTML = "";
-  players.slice().sort((a, b) => (scores[b] || 0) - (scores[a] || 0)).forEach(p => {
-    const d = document.createElement("div"); d.className = "pl";
-    const a = document.createElement("span"); a.textContent = p;
-    const b = document.createElement("b"); b.textContent = (scores[p] || 0) + " / " + goal + (last && last[p] ? "  (+" + last[p] + ")" : "");
-    d.append(a, b); box.appendChild(d);
-  });
-  if (!players.length) box.textContent = "No players yet.";
+  FGN.scoreList(box, players.map(p => ({ name: p, score: scores[p] || 0, add: last && last[p] })), { sort: true, goal });
+}
+function tvHow() {   // TV only: How to play sits open on the left in the lobby
+  if (document.documentElement.dataset.device !== "tv") return;
+  const h = document.querySelector("details.how"), pl = document.querySelector("#hostView .tv-play");
+  if (!h || !pl) return;
+  if (h.parentElement !== pl) { pl.insertBefore(h, $("nextRow").nextSibling); h.open = true; }
 }
 function hRender() {
   const ph = hs.phase, t = ph === "lobby" ? "" : teller();
   $("hostView").classList.toggle("playing", ph !== "lobby");
+  document.body.classList.toggle("in-turn", ["tell", "pick", "vote"].includes(ph));   // hides the turn-only extras so the cards and buttons fit
   $("hostView").classList.toggle("late", ph === "vote" || ph === "reveal" || ph === "over");
   show("roomBox", ph === "lobby");   // after the start, the big code box gives its space to the cards
   $("codeLine").textContent = ph === "lobby" ? "" : "Room code " + hs.code + " (to join again)";
@@ -444,6 +487,7 @@ function hRender() {
   });
   const label = { lobby: "Start game", tell: "Waiting for the storyteller…", pick: "Waiting for cards…", vote: "Waiting for votes…", reveal: "Next round", over: "Play again" }[ph];
   $("hNext").textContent = label; $("hNext").disabled = !["lobby", "reveal", "over"].includes(ph) || (ph === "lobby" && hs.players.length < 3);
+  tvHow();
   show("skipRow", ph === "tell" || ph === "pick" || ph === "vote");
   $("hSkip").textContent = ph === "tell" ? "Skip this storyteller" : "Go on without the missing players";
   scoreList($("hScores"), hs.scores, hs.players, hs.goal, ph === "reveal" || ph === "over" ? hs.last : null);
@@ -513,6 +557,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") show("zoom",
 function pRender() {
   const st = pst, me = st.you, isTeller = st.teller === me;
   show("joinForm", false); show("playerView", true);
+  document.body.classList.toggle("in-turn", !st.waiting && ["tell", "pick", "vote"].includes(st.phase));   // hand and clue fit on one screen
   const box = $("pCards"); box.innerHTML = "";
   let say = "", hint = "";
   $("pClue").textContent = st.clue && !["lobby", "tell"].includes(st.phase) ? "“" + st.clue + "”" : "";
@@ -560,9 +605,12 @@ function pRender() {
 $("join").onclick = joinGame;
 
 /* =========================== START =========================== */
+// Two clear buttons on the page instead of a pop-up where "Cancel" secretly means "new room".
+const backOrNew = FGN.backOrNew;   // shared/kit.js
+
 $("asHost").onclick = () => {
   const old = hLoad();
-  if (old && old.code && old.phase && old.phase !== "over" && !(window.FGN && FGN.stale) && confirm("Go back to your last room (" + old.code + ")? Tap Cancel to make a new room.")) { hs = old; openRoom(); }
+  if (old && old.code && old.phase && old.phase !== "over" && !(window.FGN && FGN.stale)) backOrNew("You have a game in progress (room " + old.code + ").", "Go back to room " + old.code, "Make a new room", () => { hs = old; openRoom(); }, hostSetup);
   else hostSetup();
 };
 $("asPlayer").onclick = playerJoin;

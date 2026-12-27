@@ -106,7 +106,6 @@ const QUESTIONS = [
 ["Name a famous bear.","说一只有名的熊。"],
 ["Name a famous dog.","说一只有名的狗。"],
 ["Name a famous wizard.","说一位有名的巫师。"],
-["Name a kind of pasta.","说一种意大利面。"],
 ["Name something sour.","说一样酸的东西。"],
 ["Name something spicy.","说一样辣的东西。"],
 ["Name something sweet.","说一样甜的东西。"],
@@ -141,5 +140,4 @@ const QUESTIONS = [
 ["Name a famous ship.","说一艘有名的船。"],
 ["Name a famous queen.","说一位有名的女王。"],
 ["Name a famous detective.","说一位有名的侦探。"],
-["Name a sound an animal makes.","说一种动物的叫声。"]
 ];

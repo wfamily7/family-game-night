@@ -15,7 +15,7 @@ const PEOPLE = {
 ["Leonardo da Vinci","达·芬奇","Dá Fēnqí","Francesco_Melzi_-_Portrait_of_Leonardo_(colour_correction).png",2,"all"],
 ["William Shakespeare","莎士比亚","Shāshìbǐyà","William_Shakespeare_by_John_Taylor,_edited.jpg",2,"all"],
 ["Napoleon","拿破仑","Nápòlún","Jacques-Louis_David_-_The_Emperor_Napoleon_in_His_Study_at_the_Tuileries_-_Google_Art_Project.jpg",2,"all"],
-["Cleopatra","埃及艳后","Āijí Yànhòu","Kleopatra-VII.-Altes-Museum-Berlin1.jpg",3,"all"],
+["Cleopatra","埃及艳后","Āijí Yànhòu","Kleopatra-VII.-Altes-Museum-Berlin1.jpg",2,"all"],
 ["Confucius","孔子","Kǒngzǐ","Confucius,_fresco_from_a_Western_Han_tomb_of_Dongping_County,_Shandong_province,_China_(cropped).jpg",2,"all"],
 ["Mahatma Gandhi","甘地","Gāndì","Mahatma-Gandhi,_studio,_1931.jpg",3,"all"],
 ["Queen Elizabeth II","伊丽莎白二世","Yīlìshābái Èrshì","Queen_Elizabeth_II_official_portrait_for_1959_tour_(retouched)_(cropped)_(3-to-4_aspect_ratio).jpg",2,"all"],

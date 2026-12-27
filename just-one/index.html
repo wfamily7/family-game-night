@@ -4,20 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Family Game Night: Just One</title>
+<link rel="stylesheet" href="../shared/base.css">
 <style>
-  :root { --bg:#10131a; --card:#1c2230; --text:#fff; --accent:#ffd84d; --btn:#2b3550; --muted:#9fb0d0; }
-  * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans SC",sans-serif; font-size:20px; }
-  main { max-width:640px; margin:0 auto; padding:12px; }
-  h1 { font-size:26px; margin:6px 0 10px; }
-  h2 { font-size:18px; color:var(--muted); margin:12px 0 6px; font-weight:600; }
-  details { background:#161b26; border-radius:16px; padding:8px 10px; margin-bottom:12px; }
-  summary { font-size:22px; font-weight:700; padding:8px 4px; cursor:pointer; }
-  .row { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
-  .row button { flex:1 1 22%; }
-  button { font:inherit; font-weight:700; color:var(--text); background:var(--btn); border:3px solid transparent; border-radius:14px; padding:12px 14px; min-height:56px; }
-  button.on { background:var(--accent); color:#000; }
-  button:focus-visible { outline:4px solid #fff; }
   #bar { background:var(--card); border-radius:16px; padding:10px 14px; margin-bottom:10px; font-size:22px; display:flex; justify-content:space-between; }
   #bar b { color:var(--accent); }
   #stage { background:var(--card); border-radius:18px; padding:16px; text-align:center; min-height:320px; }
@@ -43,30 +31,102 @@
   .ans button { flex:1; font-size:24px; min-height:72px; }
   #right { background:#1f7a3d; } #wrong { background:#c62828; } #passBtn { background:#6b4a1f; }
   #names button { flex:1 1 30%; font-size:18px; }
-  .how { background:var(--card); border-radius:16px; padding:10px 14px; font-size:18px; color:#cfd8ea; line-height:1.4; margin-top:10px; }
-</style>
+  .how { padding:10px 14px; font-size:18px; color:#cfd8ea; line-height:1.4; margin-top:10px; }
+  /* TV: game on the left (big), cards left and score on the right. */
+  html[data-device="tv"] h1 { font-size:30px; margin:2px 0 6px; }
+  html[data-device="tv"] #bar { flex-direction:column; gap:8px; font-size:30px; }
+  html[data-device="tv"] #bar b { font-size:44px; }
+  html[data-device="tv"] #stage { padding:24px; min-height:560px; display:flex; flex-direction:column; justify-content:center; }
+  html[data-device="tv"] #msg { font-size:42px; }
+  html[data-device="tv"] #sub { font-size:28px; }
+  html[data-device="tv"] #word { padding:24px; }
+  html[data-device="tv"] #cat { font-size:26px; }
+  html[data-device="tv"] #en { font-size:72px; }
+  html[data-device="tv"] #zh { font-size:56px; }
+  html[data-device="tv"] #py { font-size:34px; }
+  html[data-device="tv"] .ans button { font-size:36px; min-height:110px; }
+  html[data-device="tv"] .big { font-size:40px; min-height:110px; margin-top:16px; }
+  html[data-device="tv"] #other { font-size:24px; min-height:60px; }
+  html[data-device="tv"] .how { font-size:20px; }    
+  /* During a card (body.in-turn): tighter spacing so the word, clues and buttons fit one screen with no scrolling. */
+  body.in-turn main > h1 { display:none; }
+  body.in-turn #stage { min-height:0; padding:10px; }
+  body.in-turn #msg { font-size:22px; margin-bottom:6px; }
+  body.in-turn #sub { font-size:16px; margin-bottom:6px; }
+  body.in-turn #word { padding:8px; margin-bottom:8px; }
+  body.in-turn #en { font-size:36px; }
+  body.in-turn #zh { font-size:30px; }
+  body.in-turn #py { font-size:20px; }
+  body.in-turn #cat { font-size:15px; }
+  body.in-turn #clues { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:8px; }
+  body.in-turn .clue { min-height:0; font-size:22px; }
+  body.in-turn .clue.show { font-size:28px; padding:8px; }
+  body.in-turn .clue small { font-size:13px; }
+  body.in-turn #clue, body.in-turn #clue2 { font-size:22px; padding:8px; margin-top:6px; }
+  body.in-turn .big { min-height:56px; font-size:22px; margin-top:0; }
+  body.in-turn .ans button { min-height:56px; font-size:22px; }
+  body.in-turn #other { min-height:44px; margin-top:8px; font-size:18px; }  
+  .names-row .nameInput, #names .nameInput { flex:1 1 40%; }
+  html[data-device="tv"] body.in-turn .turn-only:not(h1) { display:block !important; }   /* keep How to play, settings and scores on screen during a turn */
+  /* TV during a card: big text again (the phone-size rules above would otherwise win). */
+  html[data-device="tv"] body.in-turn #stage { padding:20px 24px; min-height:0; }
+  html[data-device="tv"] body.in-turn #msg { font-size:36px; margin-bottom:10px; }
+  html[data-device="tv"] body.in-turn #sub { font-size:24px; margin-bottom:10px; }
+  html[data-device="tv"] body.in-turn #word { padding:18px; margin-bottom:10px; }
+  html[data-device="tv"] body.in-turn #cat { font-size:24px; }
+  html[data-device="tv"] body.in-turn #en { font-size:64px; }
+  html[data-device="tv"] body.in-turn #zh { font-size:48px; }
+  html[data-device="tv"] body.in-turn #py { font-size:30px; }
+  html[data-device="tv"] body.in-turn .ans button { font-size:34px; min-height:100px; }
+  html[data-device="tv"] body.in-turn .big { font-size:38px; min-height:100px; margin-top:12px; }
+  html[data-device="tv"] body.in-turn #other { font-size:22px; min-height:56px; margin-top:12px; }  html[data-device="tv"] body.in-turn #bar.turn-only { display:flex !important; }
+  html[data-device="tv"] .tv-side > details[open] .nameInput { min-height:36px; font-size:16px; padding:4px 10px; flex:1 1 45%; }
+  /* TV: an open How to play or Game settings goes to the top of the right column and fits the screen. */
+  html[data-device="tv"] .tv-side > details[open] { order:-1; max-height:calc(var(--vh100, 100vh) / 1.4 - 190px); }
+  html[data-device="tv"] .tv-side > details[open] .row button { min-height:44px; padding:6px 10px; font-size:18px; }
+  html[data-device="tv"] .tv-side > details[open] #newgame { display:none; }   /* the top bar has New game */
+  html[data-device="tv"] .tv-side > details[open] h2 { margin:8px 0 4px; font-size:16px; }
+  html[data-device="tv"] .tv-side > details.how[open] { font-size:17px; line-height:1.35; }
+  html[data-device="tv"] .tv-side > details.how[open] .faqh { margin:8px 0 2px; font-size:17px; }
+  html[data-device="tv"] .tv-side > details.how[open] .faq dt { margin-top:6px; }
+  /* TV: while How to play or settings is open, the scores stay at the top of the right column on one line. */
+  html[data-device="tv"] .tv-side:has(> details[open]) > #bar { order:-2; flex-direction:row; justify-content:space-between; gap:12px; padding:6px 14px; margin-bottom:8px; font-size:24px; }
+  html[data-device="tv"] .tv-side:has(> details[open]) > #bar b { font-size:34px; }
+  html[data-device="tv"] .tv-side:has(> details[open]) > details[open] { max-height:calc(var(--vh100, 100vh) / 1.4 - 130px); }</style>
 <link rel="stylesheet" href="../shared/style.css">
 <script src="../shared/tv.js"></script>
+<script src="../shared/kit.js"></script>
 </head>
 <body data-game="just-one">
 <main>
   <p><a href="../" style="color:#ffd84d;font-size:22px;font-weight:700">← All games</a></p>
   <h1>Just One</h1>
 
-  <details class="how"><summary>How to play</summary>
+  <details class="how turn-only" data-tv="side"><summary>How to play</summary>
     <ol>
       <li>One player is the guesser and looks away. Everyone else sees the mystery word.</li>
       <li>Everyone else writes one clue word in secret. With 3 or 4 players, each writes two. Don't use the word itself or a form of it.</li>
       <li>Clues that match are crossed out, so pick a clue no one else will think of.</li>
       <li>The guesser reads the clues that are left and makes one guess, or passes. A wrong guess also throws away the next card. You have 13 cards.</li>
     </ol>
+      <h3 class="faqh">Common questions</h3>
+    <dl class="faq">
+      <dt>Which clues are not allowed?</dt>
+      <dd>The mystery word, any form of it (Princess for Prince), the same word in another language, or a made-up word that sounds like it.</dd>
+      <dt>Do &quot;Car&quot; and &quot;Cars&quot; cancel each other?</dt>
+      <dd>Yes. Versions of the same word count as the same clue.</dd>
+      <dt>Every clue got crossed out.</dt>
+      <dd>The guesser can still guess, or pass. Passing loses only this card.</dd>
+      <dt>What does a wrong guess cost?</dt>
+      <dd>This card and the next one. On the last card, 1 point instead.</dd>
+    </dl>
   </details>
 
-  <details id="settings">
+  <details id="settings" class="turn-only" data-tv="side">
     <summary>Game settings</summary>
     <h2>Number of players</h2>
     <div class="row" id="players"></div>
-    <h2>Player names (tap to change)</h2>
+    <h2>Player names (type to change)</h2>
     <div class="row" id="names"></div>
     <h2>Difficulty</h2>
     <div class="row" id="diffs"></div>
@@ -77,7 +137,7 @@
     <div class="row"><button id="newgame">New game (13 cards)</button></div>
   </details>
 
-  <div id="bar"><span>Cards left: <b id="left">13</b></span><span>Score <b id="score">0</b></span></div>
+  <div id="bar" class="turn-only" data-tv="side"><span>Cards left: <b id="left">13</b></span><span>Score <b id="score">0</b></span></div>
 
   <div id="stage" aria-live="polite">
     <div id="msg"></div>
@@ -95,7 +155,7 @@
   
 </main>
 
-<script src="../charades/words.js"></script>
+<script src="../shared/words.js"></script>
 <script src="words.js"></script>
 <script>
 const KEY = "justone";
@@ -103,13 +163,13 @@ const SKIP_CATS = ["Actions", "Phrases"];   // these do not work as one-word mys
 const DECK = 13;
 const DIFFS = [["mix","Mixed"],["1","Easy"],["2","Medium"],["3","Hard"]];
 const LEVEL = {1:"Easy", 2:"Medium", 3:"Hard"};
-const $ = id => document.getElementById(id);
+const $ = FGN.$;
 
 let st = Object.assign({ n:4, names:[], lang:"en", diff:"mix", used:[],
   card:1, deck:DECK, score:0, guesser:0, phase:"start", word:null, clues:[], giver:0 },
-  JSON.parse(localStorage.getItem(KEY) || "{}"));
+  FGN.store.get(KEY, {}));
 for (let i = 0; i < 7; i++) if (!st.names[i]) st.names[i] = "Player " + (i + 1);
-const save = () => localStorage.setItem(KEY, JSON.stringify(st));
+const save = () => FGN.store.set(KEY, st);
 const nm = i => st.names[i];
 const givers = () => [...Array(st.n).keys()].filter(i => i !== st.guesser);
 // Official rule: with 3 or 4 players, each player gives 2 clues.
@@ -126,10 +186,14 @@ function allWords() {
 function pick() {
   const lv = st.diff === "mix" ? 0 : Number(st.diff);
   const fit = allWords().filter(x => !lv || x.w[4] === lv);
-  let p = fit.filter(x => !st.used.includes(x.w[0]));
-  if (!p.length) { st.used = st.used.filter(e => !fit.some(x => x.w[0] === e)); p = fit; }
-  const x = p[Math.floor(Math.random() * p.length)];
-  st.used.push(x.w[0]);
+  // "tonight" is the shared list of words shown in the last 2 hours (any word game). New game does not clear it.
+  // Skip those first. If every word that fits was shown tonight, repeat words rather than get stuck.
+  const tonight = FGN.used("words");
+  const fresh = fit.filter(x => !tonight.has(x.w[0]));
+  let p = fresh.filter(x => !st.used.includes(x.w[0]));
+  if (!p.length) { st.used = st.used.filter(e => !fit.some(x => x.w[0] === e)); p = fresh.length ? fresh : fit; }
+  const x = FGN.leastUsedFirst ? FGN.leastUsedFirst("words", p, y => y.w[0])[0] : p[Math.floor(Math.random() * p.length)];   // least-used first: all-time count in shared/tv.js
+  st.used.push(x.w[0]); tonight.add(x.w[0]);
   return { en: x.w[0], zh: x.w[1], py: x.w[2], cat: x.k, lv: x.w[4] };
 }
 
@@ -206,6 +270,8 @@ function render() {
   $("left").textContent = Math.max(0, st.deck - st.card + 1);   // includes the card in play
   $("score").textContent = st.score;
   const g = nm(st.guesser);
+  // During a card, hide How to play, settings and the card count so the word and buttons fit one screen.
+  document.body.classList.toggle("in-turn", !["start", "over"].includes(st.phase));
   switch (st.phase) {
     case "start":
       show({ msg: g + " is the guesser.", sub: onScreen() ? g + ", turn your back to the screen. Everyone else, get paper and a pen." : st.paper ? g + ", look away. Everyone else, get paper and a pen. Pass the phone so all of you see the word." : g + ", look away. Give the phone to the other players.", main: "Show the word" });
@@ -315,14 +381,9 @@ function newGame() {
 $("newgame").onclick = () => { if (confirm("Start a new game?")) newGame(); };
 
 // ---------- settings ----------
+// Setting buttons: shared FGN.choices, then save and redraw.
 function group(id, items, value, onPick) {
-  const box = $(id); box.innerHTML = "";
-  items.forEach(([v, label]) => {
-    const b = document.createElement("button");
-    b.textContent = label; b.className = String(v) === String(value) ? "on" : "";
-    b.onclick = () => { onPick(v); save(); renderSettings(); render(); };
-    box.appendChild(b);
-  });
+  FGN.choices(id, items, value, v => { onPick(v); save(); renderSettings(); render(); });
 }
 function renderSettings() {
   group("players", [3,4,5,6,7].map(n => [n, String(n)]), st.n, v => {
@@ -331,8 +392,9 @@ function renderSettings() {
   });
   const box = $("names"); box.innerHTML = "";
   for (let i = 0; i < st.n; i++) {
-    const b = document.createElement("button"); b.textContent = nm(i);
-    b.onclick = () => { const v = prompt("New name", nm(i)); if (v && v.trim()) { st.names[i] = v.trim().slice(0, 20); save(); renderSettings(); render(); } };
+    const b = document.createElement("input"); b.className = "nameInput"; b.value = nm(i); b.maxLength = 20; b.placeholder = "Type a name"; b.setAttribute("aria-label", "Name of player " + (i + 1));
+      b.onchange = () => { const v = b.value.trim(); if (v) { st.names[i] = v.slice(0, 20); save(); render(); } else b.value = nm(i); };   // typed in place, no pop-up
+      b.onkeydown = e => { if (e.key === "Enter") b.blur(); };
     box.appendChild(b);
   }
   group("diffs", DIFFS, st.diff, v => { st.diff = v; });

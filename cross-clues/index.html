@@ -4,21 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Family Game Night: Cross Clues</title>
+<link rel="stylesheet" href="../shared/base.css">
 <style>
-  :root { --bg:#10131a; --card:#1c2230; --text:#fff; --accent:#ffd84d; --btn:#2b3550; --muted:#9fb0d0; --ok:#1f7a3d; --bad:#8a2c2c; }
-  * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans SC",sans-serif; font-size:20px; }
+  /* Colors, body font, buttons, boxes and inputs come from shared/style.css. Only game-specific sizes and the "bad" color are here. */
+  :root { --bad:#8a2c2c; }
   main { max-width:760px; margin:0 auto; padding:12px; }
-  h1 { font-size:26px; margin:6px 0 10px; }
-  h2 { font-size:18px; color:var(--muted); margin:12px 0 6px; font-weight:600; }
-  .box { background:var(--card); border-radius:16px; padding:12px 14px; margin:10px 0; }
-  .row { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
-  .row button { flex:1 1 22%; }
-  button { font:inherit; font-weight:700; color:var(--text); background:var(--btn); border:3px solid transparent; border-radius:14px; padding:12px 14px; min-height:56px; }
-  button.on { background:var(--accent); color:#000; }
-  button.big { width:100%; font-size:26px; min-height:72px; background:var(--ok); }
-  button:focus-visible { outline:4px solid #fff; }
-  input { font:inherit; font-size:24px; width:100%; padding:12px; border-radius:12px; border:2px solid #3a4560; background:#0b0e14; color:#fff; margin-bottom:10px; }
+  .box { padding:12px 14px; margin:10px 0; }
+  button { font-size:inherit; padding:12px 14px; min-height:56px; }
+  input { font:inherit; font-size:24px; width:100%; padding:12px; margin-bottom:10px; }
   #code { text-transform:uppercase; letter-spacing:6px; text-align:center; font-weight:800; }
   .roomcode { font-size:22px; text-align:center; }
   .roomcode b { display:block; font-size:56px; letter-spacing:10px; color:var(--accent); }
@@ -46,8 +39,7 @@
   .flash { animation:flash .4s step-end 4; }
   @keyframes flash { 50% { background:var(--accent); } }
   @media (prefers-reduced-motion: reduce) { .flash { animation:none; } }
-  .how { background:var(--card); border-radius:16px; padding:10px 14px; font-size:18px; color:#cfd8ea; line-height:1.45; }
-  .how ol { margin:6px 0 0; padding-left:22px; }
+  .how { padding:10px 14px; font-size:18px; color:#cfd8ea; line-height:1.45; }
   .hide { display:none; }
   small { color:var(--muted); display:block; text-align:center; margin-top:14px; font-size:18px; }
   .grid th { overflow-wrap:break-word; word-break:normal; hyphens:none; }
@@ -107,16 +99,98 @@
   html:not([data-device="phone"]) #hostView.playing .players { gap:6px; margin-bottom:4px; }
   html:not([data-device="phone"]) #hostView.playing .players button { min-height:40px; padding:4px 6px; font-size:17px; box-shadow:none; }
   html:not([data-device="phone"]) #hostView.playing #removeBtn { min-height:40px; margin-top:2px; padding:4px; font-size:17px; }
+  /* Phone host, while a game is running: the room code, Remove button and spacing shrink so the grid, its words, the prompt and Undo fit on one screen. */
+  html[data-device="phone"] body.in-turn #hostView .roomcode, html[data-device="phone"] body.in-turn #removeBtn { display:none; }
+  html[data-device="phone"] body.in-turn #hostView .box { margin:6px 0; padding:8px 12px; }
+  html[data-device="phone"] body.in-turn #hostView .prompt { font-size:18px; margin:2px 0; }
+  html[data-device="phone"] body.in-turn #hostView #msg { font-size:17px; }
+  html[data-device="phone"] body.in-turn #hostView h2 { margin:4px 0; font-size:16px; }
+  html[data-device="phone"] body.in-turn #hostView .players { gap:6px; margin-bottom:0; }
+  html[data-device="phone"] body.in-turn #hostView .players button { min-height:40px; padding:4px 6px; font-size:17px; }
+  html[data-device="phone"] body.in-turn #hostView .grid { border-spacing:3px; }
+  html[data-device="phone"] body.in-turn #hostView .grid th { padding:2px; }
+  html[data-device="phone"] body.in-turn #hostView .grid td { height:42px; }
+  html[data-device="phone"] body.in-turn #hostView .grid td button { min-height:38px; }
+  html[data-device="phone"] body.in-turn #hostView .legend { columns:2; column-gap:10px; font-size:15px; line-height:1.2; margin-top:4px; }
+  html[data-device="phone"] body.in-turn #hostView .legend h3 { margin:0; font-size:14px; break-after:avoid; }
+  html[data-device="phone"] body.in-turn #hostView .clues { font-size:16px; margin-top:4px; }
+  html[data-device="phone"] body.in-turn #hostView #boardCol > .row button { min-height:44px; padding:4px 8px; font-size:18px; }
+  html[data-device="phone"] body.in-turn #hostView #boardCol > .row { margin-bottom:0; }
+  /* Player phone, while a game is running: tighter spacing so the secret square, the clue box and Send fit on one screen. */
+  body.in-turn #playerView .box { margin:6px 0; padding:8px 12px; }
+  body.in-turn #playerView #pmsg { font-size:20px; }
+  body.in-turn #playerView #peekBtn { min-height:48px; margin-bottom:6px; }
+  body.in-turn #playerView .card { padding:8px; }
+  body.in-turn #playerView .card .cell { font-size:44px; }
+  body.in-turn #playerView .card .w { font-size:26px; margin-top:4px; }
+  body.in-turn #playerView .card .w small { font-size:15px; }
+  body.in-turn #playerView .card .wz { font-size:22px; }
+  body.in-turn #playerView .card .wp { font-size:16px; }
+  body.in-turn #playerView #clueBox h2 { margin:2px 0 6px; font-size:15px; }
+  body.in-turn #playerView #clueBox input { padding:8px; margin-bottom:6px; }
+  body.in-turn #playerView #clueBox button { min-height:48px; }    
+  /* TV host screen: the grid is big on the left; room code, QR, who is next and the players on the right. Nothing scrolls. */
+  html[data-device="tv"] body:has(#hostView:not(.hide)) main { max-width:1340px; }
+  html[data-device="tv"] body:has(#hostView:not(.hide)) main > details.how, html[data-device="tv"] body:has(#hostView:not(.hide)) main > small, html[data-device="tv"] body:has(#hostView:not(.hide)) main > h1 { display:none; }
+  html[data-device="tv"] body:has(#hostView:not(.hide)) #deviceLine { margin:6px 0 2px; }
+  html[data-device="tv"] body #hostView:not(.hide) { display:block; --tv-side:360px; }
+  html[data-device="tv"] #hostView .tv-play > #boardCol, html[data-device="tv"] #hostView #boardCol { grid-column:auto; }
+  html[data-device="tv"] #hostView #boardCol .box { margin:0 0 8px; padding:8px 12px; }
+  html[data-device="tv"] #hostView .grid { border-spacing:4px; }
+  html[data-device="tv"] #hostView .grid th { font-size:22px; padding:3px 2px; }
+  html[data-device="tv"] #hostView .grid th .lab { font-size:22px; }
+  html[data-device="tv"] #hostView .grid th .py { font-size:16px; }
+  html[data-device="tv"] #hostView .grid td { height:60px; font-size:28px; }
+  html[data-device="tv"] #hostView .grid td button { min-height:56px; font-size:22px; }
+  html[data-device="tv"] #hostView #stats { font-size:22px; margin-top:4px; }
+  html[data-device="tv"] #hostView #hclues { font-size:22px; color:var(--muted); text-align:center; margin-top:2px; }
+  html[data-device="tv"] #hostView #boardCol > .row { margin-bottom:6px; }
+  html[data-device="tv"] #hostView #boardCol > .row button { min-height:64px; font-size:24px; }
+  html[data-device="tv"] #hostView #startGame { min-height:84px; font-size:36px; }
+  html[data-device="tv"] #hostView #sideCol .box { margin:0 0 10px; padding:10px 16px; }
+  html[data-device="tv"] #hostView #sideCol .roomcode, html[data-device="tv"] #hostView.playing #sideCol .roomcode { display:flex; flex-direction:column; align-items:center; gap:6px; white-space:normal; font-size:24px; }
+  html[data-device="tv"] #hostView #sideCol .roomcode b, html[data-device="tv"] #hostView.playing #sideCol .roomcode b { display:block; font-size:60px; letter-spacing:10px; line-height:1.1; }
+  html[data-device="tv"] #hostView #sideCol .roomcode .joinqr { flex-direction:column; gap:6px; }
+  html[data-device="tv"] #hostView #sideCol .roomcode .joinqr .qrbox { width:200px !important; }
+  html[data-device="tv"] #hostView #sideCol .roomcode .joinqr .qrtext { max-width:none; text-align:center; font-size:20px; }
+  html[data-device="tv"] #hostView #sideCol .roomcode .joinqr .qrToggle { font-size:20px; padding:8px 16px; }
+  html[data-device="tv"] #hostView #sideCol .roomcode .stats, html[data-device="tv"] #hostView.playing #sideCol .roomcode #netStatus { font-size:18px; }
+  html[data-device="tv"] #hostView .prompt, html[data-device="tv"] #hostView.playing .prompt { font-size:28px; margin:4px 0 8px; }
+  html[data-device="tv"] #hostView #msg, html[data-device="tv"] #hostView.playing #msg { font-size:24px; }
+  html[data-device="tv"] #hostView #sideCol h2, html[data-device="tv"] #hostView.playing #sideCol h2 { font-size:22px; }
+  html[data-device="tv"] #hostView .players button, html[data-device="tv"] #hostView.playing .players button { flex:1 1 45%; min-height:56px; font-size:24px; padding:6px 8px; }
+  html[data-device="tv"] #hostView #removeBtn, html[data-device="tv"] #hostView.playing #removeBtn { min-height:52px; font-size:20px; width:100%; }
+  html[data-device="tv"] #hostView .prompt, html[data-device="tv"] #hostView.playing .prompt { font-size:24px; margin:2px 0 6px; }
+  html[data-device="tv"] #hostView .players button, html[data-device="tv"] #hostView.playing .players button { min-height:46px; font-size:20px; padding:4px 6px; }
+  html[data-device="tv"] #hostView #sideCol .roomcode b, html[data-device="tv"] #hostView.playing #sideCol .roomcode b { font-size:52px; }
+  html[data-device="tv"] #hostView #removeBtn, html[data-device="tv"] #hostView.playing #removeBtn { min-height:46px; font-size:18px; }
+  html[data-device="tv"] #hostView #sideCol .box { padding:8px 14px; margin:0 0 8px; }
+  html[data-device="tv"] #hostView:not(.playing) #boardCol > .box:first-child { display:none; }
+  html[data-device="tv"] #hostView:not(.playing) #startGame { min-height:140px; font-size:48px; margin-top:20px; }
+  html[data-device="tv"] #hostView #sideCol .roomcode .joinqr .qrbox { width:170px !important; }
+  html[data-device="tv"] #hostView:not(.playing) #startGame { min-height:150px !important; font-size:52px !important; }
+  html[data-device="tv"] #hostView #msg:empty { display:none; }
+  /* TV lobby: How to play open on the left under Start game while people join; hidden once the game starts. */
+  html[data-device="tv"] #hostView #boardCol > details.how { margin:10px 0 0; padding:4px 22px; font-size:21px; line-height:1.3; }
+  html[data-device="tv"] #hostView #boardCol > details.how .faqh, html[data-device="tv"] #hostView #boardCol > details.how .faq { display:none; }
+  html[data-device="tv"] #hostView.playing #boardCol > details.how { display:none; }
+  /* TV lobby: the Start game button is on the left, so the side column needs only the code, a smaller QR and the player names (no scrolling with 5 or more players). */
+  html[data-device="tv"] #hostView:not(.playing) #prompt, html[data-device="tv"] #hostView:not(.playing) #msg { display:none; }
+  html[data-device="tv"] #hostView:not(.playing) #sideCol .roomcode .joinqr .qrbox { width:150px !important; }
+  html[data-device="tv"] #hostView:not(.playing) #sideCol .roomcode .joinqr .qrtext { font-size:18px; }
+  html[data-device="tv"] #hostView:not(.playing) .players button { min-height:40px; font-size:19px; }
+  html[data-device="tv"] #hostView:not(.playing) #startGame { min-height:110px !important; font-size:44px !important; margin-top:0; }
 </style>
 <link rel="stylesheet" href="../shared/style.css">
 <script src="../shared/tv.js"></script>
+<script src="../shared/kit.js"></script>
 </head>
 <body data-game="cross-clues">
 <main>
   <p><a href="../" style="color:#ffd84d;font-size:22px;font-weight:700">← All games</a></p>
-  <h1>Cross Clues</h1>
+  <h1 class="turn-only">Cross Clues</h1>
 
-  <details class="how"><summary>How to play</summary><ol>
+  <details class="how turn-only"><summary>How to play</summary><ol>
       <li>One screen shows the game for everyone: a phone, laptop or TV. On it, tap <b>Start a game here</b>. Everyone else taps <b>Join with my phone</b>, then scans the square code or types the room code.</li>
       <li>The host taps <b>Start game</b>. Each phone has a secret square, like B3, and its two words. Tap <b>Show my square</b> to see it.</li>
       <li>The board says who is <b>Next up</b>. That player says <b>one word</b> that links their two words. It can't be a word on the grid, a square name like B4, or a clue someone already used. Typing it on the phone first is optional. It adds the clue to the board's list and catches repeats.</li>
@@ -124,6 +198,15 @@
       <li>Right: that square turns green. Wrong: the real square turns red and is lost. The square the group picked stays open. Either way the clue giver gets a new square.</li>
       <li>You all play together. Try to fill the whole grid.</li>
     </ol>
+      <h3 class="faqh">Common questions</h3>
+    <dl class="faq">
+      <dt>Can my clue rhyme with a grid word?</dt>
+      <dd>Yes. Only grid words, square names like B4 and clues already used are not allowed.</dd>
+      <dt>Who guesses?</dt>
+      <dd>Everyone except the clue giver, together.</dd>
+      <dt>Can we talk it over?</dt>
+      <dd>Yes. The group talks before the host taps. The clue giver stays quiet.</dd>
+    </dl>
   </details>
 
   <!-- choose a role -->
@@ -150,8 +233,8 @@
   <!-- host: room and board -->
   <div class="box hide" id="ask"><div class="prompt" id="askText"></div><button class="big" id="askYes"></button><button class="big" id="askNo" style="background:var(--btn)"></button></div>
 
-  <div id="hostView" class="hide">
-    <div id="sideCol">
+  <div id="hostView" class="hide tv-grid">
+    <div id="sideCol" data-tv="side">
       <div class="box roomcode">Room code <b id="roomCode">----</b><span id="netStatus" class="stats"></span></div>
       <div class="box">
         <div class="prompt" id="prompt"></div>
@@ -162,7 +245,7 @@
       </div>
     </div>
     <div id="boardCol">
-      <div class="box"><table class="grid" id="hgrid"></table><div class="stats" id="stats"></div><div class="clues" id="hclues"></div></div>
+      <div class="box"><table class="grid" id="hgrid"></table><div class="stats turn-only" id="stats"></div><div class="clues" id="hclues"></div></div>
       <div class="row">
         <button class="big" id="startGame">Start game</button>
       </div>
@@ -198,33 +281,42 @@
       <button id="clueSend">Send my clue to the board</button>
       <div class="stats" id="clueStatus"></div>
     </div>
-    <div class="box"><table class="grid" id="pgrid"></table><div class="stats" id="pstats"></div><div class="clues" id="pclues"></div></div>
+    <div class="box"><table class="grid" id="pgrid"></table><div class="stats turn-only" id="pstats"></div><div class="clues" id="pclues"></div></div>
   </div>
 
   
-  <small>Phones connect over the internet through PeerJS. Only game data is sent.</small>
+  <small class="turn-only">Phones connect over the internet through PeerJS. Only game data is sent.</small>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
 <script>if (typeof Peer === "undefined") document.write('<script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"><\/script>');</script>
-<script src="../charades/words.js"></script>
+<script src="../shared/words.js"></script>
 <script>
 const PREFIX = "familygamenight-cc-";          // room ids on the PeerJS server
 const LETTERS = "ABCDE";
 const AXIS_CATS = ["Animals","Food & Drink","Objects","Places","Jobs","Nature & Weather","Sports & Hobbies"];
-const $ = id => document.getElementById(id);
+const $ = FGN.$;
 const show = (id, on) => $(id).classList.toggle("hide", !on);
 
-function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
-function group(id, items, value, onPick) {
-  const box = $(id); box.innerHTML = "";
-  items.forEach(([v, label]) => {
-    const b = document.createElement("button");
-    b.textContent = label; b.className = String(v) === String(value) ? "on" : "";
-    b.onclick = () => { onPick(v); };
-    box.appendChild(b);
-  });
+// Two words are look-alikes if they share a whole word (Fish, Gold fish; Ice cream, Ice skating),
+// one is the other plus a common start or end (Sunrise, Sunset, Snowman; Goldfish, Pancake, Pineapple),
+// or they are in this list of twins.
+const STARTS = ["sun", "snow", "ice", "fire", "star", "moon", "rain", "water"];
+const ENDS = ["fish", "cake", "apple", "house", "tree", "flower", "clock", "glasses", "bird"];
+const TWINS = [["Barber","Hair salon"],["Park","Garden"],["Coffee","Tea"],["Tea","Teapot"],["Hedgehog","Porcupine"],["Lizard","Chameleon"],
+  ["Mouse","Hamster"],["Bird","Pigeon"],["Mountain","Volcano"],["Waterfall","Niagara Falls"],["Doctor","Nurse"],
+  ["Rice","Fried rice"],["Fireworks","Firecrackers"],["Glasses","Sunglasses"]];
+function alike(a, b) {
+  a = a.toLowerCase(); b = b.toLowerCase();
+  const wa = a.split(/[\s-]+/), wb = b.split(/[\s-]+/);
+  if (wa.some(x => wb.includes(x))) return true;
+  const root = w => { for (const s of STARTS) if (w.startsWith(s)) return "s:" + s; for (const e of ENDS) if (w.endsWith(e)) return "e:" + e; return null; };
+  const ra = wa.map(root).filter(Boolean), rb = wb.map(root).filter(Boolean);
+  if (ra.some(r => rb.includes(r))) return true;
+  return TWINS.some(([x, y]) => (x.toLowerCase() === a && y.toLowerCase() === b) || (x.toLowerCase() === b && y.toLowerCase() === a));
 }
+const shuffle = FGN.shuffle;
+const group = FGN.choices;   // settings buttons: group(id, [[value, label], ...], current, onPick)
 function cellName(r, c) { return LETTERS[r] + (c + 1); }
 function wordOf(state, cell) {
   const r = LETTERS.indexOf(cell[0]), c = Number(cell.slice(1)) - 1;
@@ -324,12 +416,8 @@ function ask(text, yesLabel, noLabel, onYes, onNo) {
   $("ask").scrollIntoView({ block: "center" });
   $("askYes").focus();
 }
-// Keeps the screen on while a room is open, where the browser allows it.
-let wake = null;
-function keepAwake() {
-  try { if (navigator.wakeLock) navigator.wakeLock.request("screen").then(l => { wake = l; }).catch(() => {}); } catch (e) {}
-}
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && (peer || joined) && (!wake || wake.released)) keepAwake(); });
+// Keeps the screen on while a room is open (shared FGN.wake)
+const keepAwake = () => FGN.wake.on();
 
 /* =========================== HOST =========================== */
 let hs = null, peer = null;
@@ -390,7 +478,7 @@ function takeClue(name, conn, text) {
 
 function hostLoad() { try { return JSON.parse(localStorage.getItem("crossclues-host")); } catch (e) { return null; } }
 function hostSave() { localStorage.setItem("crossclues-host", JSON.stringify(hs)); }
-function newCode() { let s = ""; const L = "ABCDEFGHJKLMNPQRSTUVWXYZ"; for (let i = 0; i < 4; i++) s += L[Math.floor(Math.random() * L.length)]; return s; }
+const newCode = FGN.room.newCode;
 
 function hostSetupView() {
   const old = hostLoad() || {};
@@ -460,8 +548,17 @@ function stateFor(name) {
 function sendAll() { Object.entries(conns).forEach(([name, c]) => { try { if (c.open) c.send(stateFor(name)); } catch (e) {} }); }
 
 function startGame() {
-  const pool = shuffle(AXIS_CATS.flatMap(k => (DATA[k] || []).filter(w => w[4] <= 2 && w[0].length <= 14)));
-  const pickWords = pool.slice(0, hs.n * 2).map(w => [w[0], w[1], w[2]]);
+  // Words shown in the last 2 hours (any word game, shared list) go to the back. New game does not clear that list.
+  // If too few new words are left, the oldest repeats fill the grid rather than leaving it short.
+  const tonight = FGN.used("words");
+  const all = shuffle(AXIS_CATS.flatMap(k => (DATA[k] || []).filter(w => w[4] <= 2 && w[0].length <= 14)));
+  const pool = FGN.leastUsedFirst ? FGN.leastUsedFirst("words", all, w => w[0]) : all.filter(w => !tonight.has(w[0])).concat(all.filter(w => tonight.has(w[0])));   // least-used first: all-time count in shared/tv.js
+  // Skip look-alike words, so one grid never has both (Fish and Goldfish, Sunrise and Sunset).
+  const picked = [];
+  for (const w of pool) { if (picked.length >= hs.n * 2) break; if (!picked.some(p => alike(p[0], w[0]))) picked.push(w); }
+  for (const w of pool) { if (picked.length >= hs.n * 2) break; if (!picked.includes(w)) picked.push(w); }   // not enough left: fill anyway
+  const pickWords = picked.map(w => [w[0], w[1], w[2]]);
+  pickWords.forEach(w => tonight.add(w[0]));
   hs.rows = pickWords.slice(0, hs.n); hs.cols = pickWords.slice(hs.n);
   hs.filled = {}; hs.sel = null; hs.over = false; hs.started = true; hs.undo = null;
   const cells = []; for (let r = 0; r < hs.n; r++) for (let c = 0; c < hs.n; c++) cells.push(cellName(r, c));
@@ -494,6 +591,12 @@ function undoLast() {
   hs.over = false; hs.undo = null; hs.sel = u.who;
   hs.last = "Undone. Tap the square the group picked for " + u.who + ".";
   hostSave(); hostRender(); sendAll();
+}
+function tvHow() {   // TV only: How to play sits open on the left in the lobby
+  if (document.documentElement.dataset.device !== "tv") return;
+  const h = document.querySelector("details.how"), bc = $("boardCol");
+  if (!h || !bc) return;
+  if (h.parentElement !== bc) { bc.insertBefore(h, bc.children[2] || null); h.open = true; }
 }
 function hostRender() {
   // players
@@ -528,7 +631,9 @@ function hostRender() {
   cluesText($("hclues"), hs.started ? hs.clues : []);
   $("stats").textContent = hs.started ? statsText(hs) + " · Cards left " + (hs.deck.length + Object.values(hs.hands).filter(Boolean).length) : "";
   $("hostView").classList.toggle("playing", !!hs.started);
+  document.body.classList.toggle("in-turn", !!(hs.started && !hs.over));   // hides things that only matter between turns
   show("startGame", !hs.started);
+  tvHow();
   $("undoBtn").style.display = hs.started && hs.undo ? "" : "none";
   $("myCardBtn").style.display = hs.hostPlays && hs.started ? "" : "none";
   $("myCardBtn").textContent = hostCardOpen ? "Hide my card" : "Show my card";
@@ -606,6 +711,7 @@ function stopPlayer(text, fixName) {
   joined = false; pgen++; clearTimeout(retryTimer);
   try { if (ppeer) ppeer.destroy(); } catch (e) {}
   show("playerView", false); show("joinForm", true);
+  document.body.classList.remove("in-turn");
   $("joinStatus").textContent = text;
   if (fixName) $("pname").focus();
 }
@@ -621,6 +727,7 @@ document.addEventListener("visibilitychange", () => {
 function playerRender(st) {
   show("joinForm", false); show("playerView", true);
   lastState = st;
+  document.body.classList.toggle("in-turn", !!(st.started && !st.over));
   const myTurn = st.started && !st.over && st.card && st.turn === st.you;
   $("pmsg").textContent = myTurn ? "Your turn! Give a one-word clue." : (st.msg || "");
   $("pmsg").classList.toggle("turn", !!myTurn);

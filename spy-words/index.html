@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Family Game Night: Spy Words</title>
+<link rel="stylesheet" href="../shared/base.css">
+<style>
+  main { max-width:1200px; margin:0 auto; padding:14px; }
+  h1 { margin:6px 0 10px; }
+  h2 { font-size:20px; margin:12px 0 6px; }
+  .box { padding:14px 16px; margin:12px 0; }
+  button { font-size:20px; padding:12px 14px; min-height:56px; }
+  input { font-size:24px; width:100%; padding:12px; margin-bottom:10px; }
+  #code { text-transform:uppercase; letter-spacing:6px; text-align:center; font-weight:900; }
+  .stats { font-size:18px; color:var(--muted); text-align:center; }
+  .say { font-size:26px; font-weight:900; text-align:center; line-height:1.3; margin:6px 0; }
+  .hide { display:none !important; }
+  .how { padding:12px 16px; font-size:20px; margin-top:12px; }
+  .how ol { margin:6px 0 0; padding-left:22px; line-height:1.45; }
+  /* Team colors. Neutral is beige, the trap card is black. */
+  :root { --red:#e53935; --blue:#1e88e5; --neutral:#d7ccc8; --trap:#111; }
+  .top { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
+  .count { font-size:28px; font-weight:900; padding:6px 16px; border-radius:14px; color:#fff; }
+  .count.r { background:var(--red); } .count.b { background:var(--blue); }
+  .count.now { box-shadow:0 0 0 4px #fff; }
+  .turn { font-size:26px; font-weight:900; text-align:center; flex:1; }
+  .turn.r { color:#ff8a80; } .turn.b { color:#82b1ff; }
+  #endTurn { min-height:52px; font-size:22px; }
+  html[data-device="phone"] #endTurn { flex:1 1 100%; order:5; }
+  .grid { display:grid; gap:10px; grid-template-columns:repeat(5, 1fr); margin:10px 0; }
+  .tile { position:relative; min-height:86px; padding:6px; border-radius:14px; border:3px solid transparent; background:#f5eee6; color:#1b1b1b;
+          font-size:22px; font-weight:900; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; line-height:1.15;
+          box-shadow:0 5px 0 rgba(0,0,0,.35); overflow:hidden; }
+  .tile .zh { font-size:15px; font-weight:700; color:#6d4c41; margin-top:3px; }
+  .tile .py { font-size:12px; font-weight:500; color:#8d6e63; }
+  .tile.pic { padding:0; aspect-ratio:4 / 3; min-height:0; background:#0d1122; }
+  .tile.pic img { width:100%; height:100%; object-fit:cover; display:block; }
+  .tile .zoomhint { position:absolute; right:6px; bottom:6px; background:rgba(0,0,0,.65); color:#fff; font-size:15px; border-radius:8px; padding:1px 6px; }
+  /* A revealed card shows its color. */
+  .tile.open.r { background:var(--red); color:#fff; } .tile.open.b { background:var(--blue); color:#fff; }
+  .tile.open.n { background:var(--neutral); color:#3e2723; } .tile.open.a { background:var(--trap); color:#fff; }
+  .tile.open .zh, .tile.open .py { color:inherit; opacity:.85; }
+  .tile.pic.open::after { content:""; position:absolute; inset:0; opacity:.62; }
+  .tile.pic.open.r::after { background:var(--red); } .tile.pic.open.b::after { background:var(--blue); }
+  .tile.pic.open.n::after { background:var(--neutral); } .tile.pic.open.a::after { background:var(--trap); opacity:.8; }
+  .tile.pic .mark { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:30px; font-weight:900; color:#fff; z-index:2; text-shadow:0 2px 6px #000; }
+  /* Key view (spymaster): every card shows its color; revealed ones are faded. */
+  .key .tile { cursor:default; }
+  .key .tile.r { background:var(--red); color:#fff; } .key .tile.b { background:var(--blue); color:#fff; }
+  .key .tile.n { background:var(--neutral); color:#3e2723; } .key .tile.a { background:var(--trap); color:#fff; }
+  .key .tile.pic::after { content:""; position:absolute; inset:0; opacity:.45; }
+  .key .tile.pic.r::after { background:var(--red); } .key .tile.pic.b::after { background:var(--blue); }
+  .key .tile.pic.n::after { background:var(--neutral); } .key .tile.pic.a::after { background:var(--trap); opacity:.7; }
+  .key .tile.done { opacity:.35; }
+  .key .tile .zh, .key .tile .py { color:inherit; }
+  html[data-device="phone"] .grid { gap:6px; }
+  html[data-device="phone"] .tile { min-height:62px; font-size:15px; border-radius:10px; padding:3px; }
+  html[data-device="phone"] .tile .zh { font-size:12px; }
+  html[data-device="phone"] .tile.long { font-size:12.5px; } html[data-device="phone"] .tile.longer { font-size:10.5px; } html[data-device="phone"] .tile.longest { font-size:9.5px; letter-spacing:-.3px; } html[data-device="phone"] .tile .py { display:none; }
+  /* Laptop and TV: 5 rows must fit under the header, so the cards stay short. */
+  html:not([data-device="phone"]) .tile { min-height:78px; font-size:27px; }
+  html:not([data-device="phone"]) .tile.pic { min-height:0; }
+  html:not([data-device="phone"]) .grid { gap:8px; margin:6px 0; }
+  html:not([data-device="phone"]) .grid.pics { max-width:calc((100vh - 330px) * 1.6); margin:6px auto; }
+  /* Big view of one card: the picture zoom, and the "is this our guess?" step. */
+  #zoom { position:fixed; inset:0; z-index:40; background:rgba(6,8,16,.96); display:flex; flex-direction:column; align-items:center;
+          justify-content:center; padding:16px; gap:14px; }
+  #zoom img { max-width:100%; max-height:70vh; border-radius:16px; }
+  #zWord { font-size:64px; font-weight:900; background:#f5eee6; color:#1b1b1b; border-radius:20px; padding:20px 40px; text-align:center; }
+  #zWord .zh { display:block; font-size:30px; color:#6d4c41; }
+  #zoom .row { width:100%; max-width:560px; }
+  .roomline { display:flex; align-items:center; justify-content:center; gap:14px; flex-wrap:wrap; }
+  .roomline b { font-size:34px; letter-spacing:6px; color:var(--accent); }
+  #backOrNew .prompt { font-size:22px; font-weight:700; text-align:center; margin:8px 0; color:var(--accent); }
+</style>
+<link rel="stylesheet" href="../shared/style.css">
+<script src="../shared/tv.js"></script>
+<script src="../shared/kit.js"></script>
+</head>
+<body data-game="spy-words">
+<main>
+  <p><a href="../" style="font-size:22px;font-weight:800">← All games</a></p>
+  <h1>Spy Words</h1>
+
+  <details class="how"><summary>How to play</summary>
+    <p class="inspired" style="margin:4px 0 6px;font-style:italic;color:var(--muted)">Inspired by the game Codenames.</p>
+    <ol>
+      <li>Split into a <b>red</b> and a <b>blue</b> team. Each team picks one <b>spymaster</b>. The two spymasters share one phone.</li>
+      <li>The laptop or TV shows 25 words (or 20 pictures) for everyone. Tap <b>Start a game here</b> on it. The spymasters need the secret <b>key</b>: which cards are red, blue, nobody's (beige), and the one <b>trap</b> card (black). Two ways to get it:<br>• <b>Take a photo:</b> everyone else closes their eyes, the key shows on the big screen, and a spymaster takes a photo of it with their phone.<br>• <b>Phone link:</b> the spymasters scan the square code, and the key stays on their phone.</li>
+      <li>On your team's turn, your spymaster says <b>one word and one number</b>, like "Ocean, 2". The word links cards of your color. The number says how many.</li>
+      <li>Your team talks it over and taps one card at a time. Your color: keep going (up to the number plus one). Beige or the other team's color: your turn ends. The black trap card: your team loses right away.</li>
+      <li>Spymasters can't give hints with faces or point. The first team to find all its cards wins. The team that starts has one extra card.</li>
+      <li><b>One team</b> (from the real game's 2 and 3 player rules): everyone plays on one team with one spymaster. At the end of each of your turns, the other team finds one of its cards by itself. Find all of yours before they find all of theirs.</li>
+    </ol>
+  </details>
+
+  <div id="start">
+    <div class="row"><button class="big" id="asHost">Start a game here</button></div>
+    <div class="row"><button class="big" id="asKey" style="background:var(--btn);color:var(--text);box-shadow:var(--press)">I'm a spymaster: show the key</button></div>
+    <p class="stats">Best with a laptop or TV for the board, and one phone for the spymasters.</p>
+  </div>
+
+  <!-- board: settings -->
+  <div id="hostSetup" class="box hide">
+    <h2>Cards</h2>
+    <div class="row" id="kinds"></div>
+    <div class="stats" id="picNote"></div>
+    <h2>How the spymasters see the key</h2>
+    <div class="row" id="keySel"></div>
+    <h2>Teams</h2>
+    <div class="row" id="teamSel"></div>
+    <h2>Language</h2>
+    <div class="row" id="langs"></div>
+    <button class="big" id="create">Start the game</button>
+  </div>
+
+  <!-- board -->
+  <div id="hostView" class="hide">
+    <div class="top">
+      <span class="count r" id="cntR"></span>
+      <div class="turn" id="turn"></div>
+      <button id="endTurn">End our turn</button>
+      <span class="count b" id="cntB"></span>
+    </div>
+    <div class="say" id="msg"></div>
+    <div class="row hide" id="keyStepRow"><button id="keyStep" style="width:100%;min-height:52px;font-size:22px"></button></div>
+    <div class="grid" id="board"></div>
+    <div class="row"><button class="big hide" id="again">Play again</button></div>
+    <div class="row"><button id="undo" class="hide">↩ Undo the last card</button></div>
+    <div class="box roomline" id="roomBox"><span>Spymasters: scan to see the key, or open this page and type <b id="roomCode">----</b></span><span id="netStatus" class="stats"></span></div>
+    <div class="row">
+      <button id="keyHere">No phone? Show the key here</button>
+      <button id="newGame">New game</button>
+    </div>
+  </div>
+
+  <!-- phone: join -->
+  <div id="joinForm" class="box hide">
+    <h2>Room code (on the big screen)</h2>
+    <input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="ABCD">
+    <button class="big" id="join">Show the key</button>
+    <div id="joinStatus" class="stats"></div>
+  </div>
+
+  <!-- phone: key -->
+  <div id="keyView" class="hide">
+    <div class="top">
+      <span class="count r" id="kR"></span>
+      <div class="turn" id="kTurn"></div>
+      <span class="count b" id="kB"></span>
+    </div>
+    <div class="say" id="kMsg"></div>
+    <div class="grid key" id="keyGrid"></div>
+    <p class="stats">Spymasters only! Faded cards are already found. Red, blue, beige for nobody, black for the trap.</p>
+    <div class="row"><button id="keyHide">Hide the key</button></div>
+    <div class="stats" id="kStatus"></div>
+  </div>
+
+  <small>The key phone connects over the internet through PeerJS. Only game data is sent.</small>
+</main>
+
+<div id="zoom" class="hide" role="dialog" aria-label="Card">
+  <img id="zImg" alt="">
+  <div id="zWord" class="hide"></div>
+  <div class="row"><button class="big" id="zGo">This is our guess</button></div>
+  <div class="row"><button id="zBack">Back</button></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
+<script>if (typeof Peer === "undefined") document.write('<script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"><\/script>');</script>
+<script src="words.js"></script>
+<script>
+const PREFIX = "familygamenight-spy-";
+const $ = FGN.$, shuffle = FGN.shuffle, group = FGN.choices, newCode = FGN.room.newCode, backOrNew = FGN.backOrNew;   // shared/kit.js
+const show = (id, on) => $(id).classList.toggle("hide", !on);
+const TEAM = { r: "Red", b: "Blue" };
+
+// ---------- pictures ----------
+// A picture id is a file path like "images/012.jpg", or "sample:12" while the images folder is empty.
+const SAMPLE_COLORS = ["#4da3ff","#ff7a59","#5ad17a","#c77dff","#ffd84d","#4dd0e1","#f48fb1","#bcaaa4","#9ccc65","#ffb74d"];
+function picSrc(id) {
+  if (!String(id).startsWith("sample:")) return id;
+  const n = Number(id.slice(7)), c = SAMPLE_COLORS[n % SAMPLE_COLORS.length], c2 = SAMPLE_COLORS[(n * 3 + 4) % SAMPLE_COLORS.length];
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">` +
+    `<stop offset="0" stop-color="${c}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs><rect width="400" height="300" fill="url(#g)"/>` +
+    `<circle cx="${80 + (n * 37) % 240}" cy="${60 + (n * 53) % 160}" r="${30 + (n * 7) % 40}" fill="#fff" opacity=".35"/>` +
+    `<text x="200" y="190" font-family="sans-serif" font-size="90" font-weight="900" text-anchor="middle" fill="#10131a" opacity=".75">${n}</text>` +
+    `<text x="200" y="250" font-family="sans-serif" font-size="24" text-anchor="middle" fill="#10131a" opacity=".7">sample picture</text></svg>`;
+  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+}
+// Finds pictures in the images folder: 001.jpg, 002.jpg … Stops after 10 missing numbers in a row.
+async function findPictures() {
+  const exists = url => new Promise(ok => {
+    fetch(url, { method: "HEAD", cache: "no-store" }).then(r => ok(r.ok)).catch(() => {
+      const im = new Image(); im.onload = () => ok(true); im.onerror = () => ok(false); im.src = url;
+    });
+  });
+  const found = []; let miss = 0;
+  for (let i = 1; i <= MAX_PICTURES && miss < 10; i += 10) {
+    const batch = []; for (let k = i; k < i + 10 && k <= MAX_PICTURES; k++) batch.push(k);
+    const res = await Promise.all(batch.map(async k => { const base = "images/" + String(k).padStart(3, "0"); for (const ext of PICTURE_TYPES) if (await exists(base + "." + ext)) return base + "." + ext; return null; }));
+    res.forEach(r => { if (r) { found.push(r); miss = 0; } else miss++; });
+  }
+  return found;
+}
+
+// ---------- one card on screen ----------
+// card: { w: word index } or { p: picture id }. color: r, b, n or a. opts: open (revealed), key (show color), onClick.
+function tileEl(card, color, opts) {
+  const b = document.createElement(opts.onClick ? "button" : "div");
+  b.className = "tile" + (card.p ? " pic" : "") + (opts.open ? " open " + color : "") + (opts.key ? " " + color + (opts.done ? " done" : "") : "");
+  if (opts.onClick) { b.type = "button"; b.onclick = opts.onClick; }
+  if (card.p) {
+    const img = document.createElement("img"); img.src = picSrc(card.p); img.alt = "Picture"; img.loading = "lazy"; b.appendChild(img);
+    if (opts.open) { const m = document.createElement("span"); m.className = "mark"; m.textContent = { r: "RED", b: "BLUE", n: "", a: "TRAP" }[color]; b.appendChild(m); }
+    else if (opts.onClick) { const z = document.createElement("span"); z.className = "zoomhint"; z.textContent = "⤢"; b.appendChild(z); }
+    b.setAttribute("aria-label", "Picture " + (opts.n + 1));
+  } else {
+    const w = WORDS[card.w]; b.append(w[0]);
+    if (w[0].length > 5) b.classList.add(w[0].length > 9 ? "longest" : w[0].length > 6 ? "longer" : "long");   // long words get a smaller size so they fit
+    if (opts.zh) { const z = document.createElement("span"); z.className = "zh"; z.textContent = w[1]; b.appendChild(z); }   // pinyin shows in the big view
+    b.setAttribute("aria-label", w[0]);
+  }
+  return b;
+}
+
+/* =========================== BOARD (laptop or TV) =========================== */
+let hs = null, peer = null, pictures = null, keyShown = false;
+const conns = new Set();
+function hSave() { localStorage.setItem("spy-host", JSON.stringify(hs)); }
+function hLoad() { try { return JSON.parse(localStorage.getItem("spy-host")); } catch (e) { return null; } }
+const left = t => hs.cards.filter((c, i) => hs.key[i] === t && !hs.open[i]).length;
+const markUsed = (lib, word) => { if (window.FGN && FGN.used) FGN.used(lib).add(word); };
+
+// Deal a new board. Words: 5 x 5 with 9 / 8 / 7 / 1. Pictures: 5 x 4 with 8 / 7 / 4 / 1 (like the real game).
+function deal() {
+  const pics = hs.kind === "pictures", n = pics ? 20 : 25;
+  const first = hs.teams === "one" ? "r" : Math.random() < 0.5 ? "r" : "b", second = first === "r" ? "b" : "r";
+  const [a1, a2, nn] = pics ? [8, 7, 4] : [9, 8, 7];
+  hs.key = shuffle([...Array(a1).fill(first), ...Array(a2).fill(second), ...Array(nn).fill("n"), "a"]);
+  if (pics) {
+    const ids = pictures && pictures.length >= n ? pictures : Array.from({ length: 60 }, (_, i) => "sample:" + (i + 1));
+    const order = window.FGN && FGN.leastUsedFirst ? FGN.leastUsedFirst("spy-pictures", ids, x => x) : shuffle(ids.slice());
+    hs.cards = order.slice(0, n).map(p => ({ p }));
+    hs.cards.forEach(c => markUsed("spy-pictures", c.p));
+  } else {
+    // Least-used words first (all-time count in shared/tv.js), then mixed so the grid looks random.
+    const ids = [...WORDS.keys()], order = window.FGN && FGN.leastUsedFirst ? FGN.leastUsedFirst("spy-words", ids, i => WORDS[i][0]) : shuffle(ids);
+    hs.cards = shuffle(order.slice(0, n)).map(w => ({ w }));
+    hs.cards.forEach(c => markUsed("spy-words", WORDS[c.w][0]));
+  }
+  hs.open = Array(n).fill(false); hs.turn = first; hs.start = first; hs.phase = "play"; hs.winner = ""; hs.turns = 1; hs.guesses = 0;
+  hs.msg = hs.teams === "one" ? "Spymaster: give a one-word clue and a number." : TEAM[first] + " team goes first. " + TEAM[first] + " spymaster: give a one-word clue and a number.";
+  keyShown = false;
+  hs.keyStep = hs.keyOn === "phone" ? null : "eyes";   // Take a photo: show the key once, with everyone else's eyes closed
+}
+function hostSetup() {
+  const old = hLoad() || {};
+  const set = { kind: old.kind || "words", teams: old.teams || "two", lang: old.lang || "en", keyOn: old.keyOn || "photo" };
+  const draw = () => {
+    group("kinds", [["words", "Words (25)"], ["pictures", "Pictures (20)"]], set.kind, v => { set.kind = v; draw(); });
+    group("keySel", [["photo", "Take a photo of it"], ["phone", "Phone link (scan a code)"]], set.keyOn, v => { set.keyOn = v; draw(); });
+    group("teamSel", [["two", "Red vs. blue"], ["one", "One team vs. the board"]], set.teams, v => { set.teams = v; draw(); });
+    group("langs", [["en", "English"], ["zh", "English + 中文 + pīnyīn"]], set.lang, v => { set.lang = v; draw(); });
+    show("langs", set.kind === "words");
+    $("picNote").textContent = set.kind !== "pictures" ? "" : pictures === null ? "Looking for pictures…" :
+      pictures.length >= 20 ? pictures.length + " pictures found." : "No pictures yet (" + pictures.length + " found, 20 needed). Numbered sample pictures will be used for now.";
+  };
+  draw();
+  if (pictures === null) findPictures().then(list => { pictures = list; draw(); });
+  show("start", false); show("hostSetup", true);
+  $("create").onclick = () => {
+    hs = { code: (old.code && !(window.FGN && FGN.stale)) ? old.code : newCode(), kind: set.kind, teams: set.teams, lang: set.lang, keyOn: set.keyOn };
+    deal(); hSave(); openRoom();
+  };
+}
+function openRoom() {
+  show("start", false); show("hostSetup", false); show("hostView", true);
+  $("roomCode").textContent = hs.code;
+  if (window.FGN) FGN.joinQR($("roomBox"), hs.code);
+  $("netStatus").textContent = "Connecting…";
+  if (peer) peer.destroy();
+  peer = new Peer(PREFIX + hs.code);
+  peer.on("open", () => { $("netStatus").textContent = "Ready for the key phone."; });
+  peer.on("error", err => { $("netStatus").textContent = err.type === "unavailable-id" ? "That room code is busy. Wait a few seconds, then reload." : "Connection problem (" + err.type + "). The board still works; reload to try the phone again."; });
+  peer.on("disconnected", () => { $("netStatus").textContent = "Reconnecting…"; peer.reconnect(); });
+  peer.on("connection", conn => {
+    const hello = () => { conns.add(conn); send(conn); hRender(); };
+    if (conn.open) hello(); else conn.on("open", hello);
+    conn.on("close", () => { conns.delete(conn); hRender(); });
+  });
+  hRender();
+}
+function stateMsg() { return { t: "state", cards: hs.cards, key: hs.key, open: hs.open, turn: hs.turn, teams: hs.teams, lang: hs.lang, phase: hs.phase, winner: hs.winner, msg: hs.msg, turns: hs.turns, r: left("r"), b: left("b") }; }
+function send(c) { try { if (c.open) c.send(stateMsg()); } catch (e) {} }
+function sendAll() { conns.forEach(send); }
+
+// The team picked card i.
+function reveal(i) {
+  if (hs.phase !== "play" || hs.open[i]) return;
+  hs.prev = JSON.stringify({ open: hs.open, turn: hs.turn, phase: hs.phase, winner: hs.winner, msg: hs.msg, turns: hs.turns, guesses: hs.guesses });
+  hs.open[i] = true;
+  const c = hs.key[i], t = hs.turn, other = t === "r" ? "b" : "r", one = hs.teams === "one";
+  const name = hs.cards[i].w != null ? "“" + WORDS[hs.cards[i].w][0] + "”" : "That picture";
+  if (c === "a") { hs.phase = "over"; hs.winner = one ? "" : other; hs.msg = name + " was the trap! " + (one ? "Game over." : TEAM[other] + " team wins."); }
+  else if (c === t) {
+    hs.guesses++;
+    if (!left(t)) { hs.phase = "over"; hs.winner = t; hs.msg = one ? "You found all your cards before the other team!" : TEAM[t] + " team found all its cards and wins!"; }
+    else hs.msg = name + " is " + (one ? "yours" : TEAM[t].toLowerCase()) + "! Keep guessing, or end your turn.";
+  } else if (c === other) {
+    if (!left(other)) { hs.phase = "over"; hs.winner = one ? "" : other; hs.msg = name + " was " + (one ? "the other team's last card. You lose." : TEAM[other].toLowerCase() + ", their last card. " + TEAM[other] + " team wins!"); }
+    else { hs.msg = name + " was " + (one ? "not yours" : TEAM[other].toLowerCase()) + ". Turn over."; endTurn(true); }
+  } else { hs.msg = name + " belongs to nobody. Turn over."; endTurn(true); }
+  hSave(); hRender(); sendAll();
+}
+function endTurn(keepMsg) {
+  if (hs.phase !== "play") return;
+  if (hs.teams === "one") {
+    // Real 2 and 3 player rule: at the end of each turn, the other team finds one of its own cards.
+    const theirs = hs.key.map((k, i) => k === "b" && !hs.open[i] ? i : -1).filter(i => i >= 0);
+    if (theirs.length) {
+      const i = theirs[Math.floor(Math.random() * theirs.length)]; hs.open[i] = true;
+      const nm = hs.cards[i].w != null ? WORDS[hs.cards[i].w][0] : "a picture";
+      if (!left("b")) { hs.phase = "over"; hs.winner = ""; hs.msg = (keepMsg ? hs.msg + " " : "") + "The other team found " + nm + ", their last card. You lose."; return; }
+      hs.msg = (keepMsg ? hs.msg + " " : "") + "The other team found " + nm + ".";
+      keepMsg = true;
+    }
+    hs.turns++;
+  } else hs.turn = hs.turn === "r" ? "b" : "r";
+  hs.guesses = 0;
+  if (!keepMsg) hs.msg = "";
+  hs.msg = (hs.msg ? hs.msg + " " : "") + (hs.teams === "one" ? "Turn " + hs.turns + ". Spymaster: next clue." : TEAM[hs.turn] + " spymaster: give a clue.");
+}
+$("undo").onclick = () => {   // a wrong tap: put the last card back
+  if (!hs.prev) return;
+  const p = JSON.parse(hs.prev); Object.assign(hs, p); hs.prev = null; hSave(); hRender(); sendAll();
+};
+$("endTurn").onclick = () => { endTurn(false); hs.prev = null; hSave(); hRender(); sendAll(); };
+$("newGame").onclick = () => { if (hs.phase === "play" && !confirm("Start a new game? This board is lost.")) return; deal(); hs.prev = null; hSave(); hRender(); sendAll(); };
+$("again").onclick = () => { deal(); hs.prev = null; hSave(); hRender(); sendAll(); };
+$("keyStep").onclick = () => {
+  if (hs.keyStep === "eyes") { hs.keyStep = "show"; keyShown = true; }
+  else { hs.keyStep = null; keyShown = false; }
+  hSave(); hRender();
+};
+$("keyHere").onclick = () => {
+  if (!keyShown && !confirm("Everyone except the spymasters: look away. Show the key on this screen?")) return;
+  keyShown = !keyShown; hRender();
+};
+// Big view: zoom for pictures, and a second step so a wrong tap doesn't reveal a card.
+let zoomFor = -1;
+function openZoom(i) {
+  zoomFor = i; const c = hs.cards[i];
+  show("zImg", !!c.p); show("zWord", !c.p);
+  if (c.p) $("zImg").src = picSrc(c.p);
+  else { const w = WORDS[c.w]; $("zWord").innerHTML = ""; $("zWord").append(w[0]); if (hs.lang === "zh") { const z = document.createElement("span"); z.className = "zh"; z.textContent = w[1] + "  " + w[2]; $("zWord").appendChild(z); } }
+  $("zGo").textContent = (hs.teams === "one" ? "This is our guess" : TEAM[hs.turn] + " team: this is our guess");
+  show("zGo", hs.phase === "play" && !hs.open[i]);
+  show("zoom", true); (hs.phase === "play" && !hs.open[i] ? $("zGo") : $("zBack")).focus();
+}
+$("zGo").onclick = () => { show("zoom", false); reveal(zoomFor); };
+$("zBack").onclick = () => show("zoom", false);
+document.addEventListener("keydown", e => { if (e.key === "Escape") show("zoom", false); });
+
+function hRender() {
+  const one = hs.teams === "one", zh = hs.lang === "zh";
+  show("keyStepRow", !!hs.keyStep);
+  $("keyStep").textContent = hs.keyStep === "eyes" ? "Everyone but the spymasters: eyes closed. Show the key" : "Photo taken: hide the key";
+  show("roomBox", hs.keyOn === "phone");
+  $("cntR").textContent = one ? "Yours: " + left("r") : "Red " + left("r");
+  $("cntB").textContent = one ? "Theirs: " + left("b") : "Blue " + left("b");
+  $("cntR").classList.toggle("now", !one && hs.turn === "r" && hs.phase === "play"); $("cntB").classList.toggle("now", hs.turn === "b" && hs.phase === "play");
+  const t = $("turn"); t.className = "turn " + (one ? "" : hs.turn);
+  t.textContent = hs.phase === "over" ? (hs.winner ? "🏆 " + (one ? "You win!" : TEAM[hs.winner] + " team wins!") : "Game over") : one ? "Turn " + hs.turns : TEAM[hs.turn] + " team's turn";
+  $("msg").textContent = hs.keyStep === "eyes" ? "Everyone except the two spymasters: close your eyes." : hs.keyStep === "show" ? "Spymasters: take a photo of the key now." : hs.msg + (keyShown ? " (Key showing: spymasters only!)" : "");
+  const board = $("board"); board.innerHTML = "";
+  board.classList.toggle("pics", hs.kind === "pictures");
+  board.classList.toggle("key", keyShown);   // key colors show only with the key class
+  hs.cards.forEach((c, i) => {
+    const pics = hs.kind === "pictures";
+    const opts = keyShown ? { key: true, done: hs.open[i], zh, n: i, onClick: pics ? () => openZoom(i) : null }
+                          : { open: hs.open[i], zh, n: i, onClick: hs.keyStep ? null : pics ? () => openZoom(i) : () => reveal(i) };
+    board.appendChild(tileEl(c, hs.key[i], opts));
+  });
+  show("endTurn", hs.phase === "play" && !hs.keyStep);
+  show("undo", !!hs.prev);
+  show("again", hs.phase === "over");
+  $("endTurn").textContent = one ? "End this turn" : "End " + TEAM[hs.turn].toLowerCase() + "'s turn";
+  $("keyHere").textContent = keyShown ? "Hide the key" : hs.keyOn === "phone" ? "No phone? Show the key here" : "Show the key again";
+  $("newGame").textContent = hs.phase === "over" ? "Play again" : "New game";
+  $("netStatus").textContent = conns.size ? "Key phone connected." : $("netStatus").textContent;
+  if ((window.FGN_DEVICE || "phone") !== "phone") {   // TV remote: the cards are rebuilt, so keep focus on a card or button
+    const a = document.activeElement;
+    if (!a || a === document.body || a.offsetParent === null) { const f = board.querySelector("button") || $("newGame"); if (f && $("zoom").classList.contains("hide")) f.focus(); }
+  }
+}
+
+/* =========================== PHONE (spymaster key) =========================== */
+let ppeer = null, pconn = null, kst = null, retryT = null, stopped = false, joinedOnce = false, hidden = false;
+function keyJoin() {
+  show("start", false); show("joinForm", true);
+  $("code").value = (window.FGN && FGN.stale) ? "" : (localStorage.getItem("spy-key-code") || "");
+}
+function joinKey() {
+  const code = $("code").value.trim().toUpperCase();
+  if (code.length !== 4) { $("joinStatus").textContent = "Type the 4-letter code from the big screen."; return; }
+  localStorage.setItem("spy-key-code", code); sessionStorage.setItem("spy-key-active", "1");
+  $("joinStatus").textContent = "Connecting…"; stopped = false; joinedOnce = false;
+  connectBoard(code);
+}
+// Connects to the board. If the connection drops, tries again every 3 seconds.
+function connectBoard(code) {
+  clearTimeout(retryT);
+  if (ppeer) { try { ppeer.destroy(); } catch (e) {} }
+  const mine = ppeer = new Peer();
+  const retry = msg => { if (ppeer !== mine || stopped) return; if (msg) $(kst ? "kStatus" : "joinStatus").textContent = msg; clearTimeout(retryT); retryT = setTimeout(() => { if (ppeer === mine && !stopped) connectBoard(code); }, 3000); };
+  setTimeout(() => { if (!joinedOnce && ppeer === mine && !stopped) $("joinStatus").textContent = "Still connecting… Check the code. If it is right, wait a minute and try again."; }, 12000);
+  mine.on("open", () => {
+    const c = pconn = mine.connect(PREFIX + code, { reliable: true });
+    c.on("data", d => { if (d && d.t === "state") { joinedOnce = true; kst = d; $("kStatus").textContent = ""; kRender(); } });
+    c.on("close", () => { if (pconn === c) retry("Lost the connection. Reconnecting…"); });
+  });
+  mine.on("error", err => {
+    if (joinedOnce) { retry("Waiting for the board…"); return; }
+    stopped = true;
+    $("joinStatus").textContent = err.type === "peer-unavailable" ? "No game with that code. Check the code on the big screen." : "Connection problem (" + err.type + "). Try again.";
+  });
+}
+function kRender() {
+  const st = kst, one = st.teams === "one", zh = st.lang === "zh";
+  show("joinForm", false); show("keyView", true);
+  $("kR").textContent = (one ? "Left: " : "Red ") + st.r;   // in One team mode the team is red
+  $("kB").textContent = "Blue " + st.b; show("kB", !one);
+  const t = $("kTurn"); t.className = "turn " + (one ? "" : st.turn);
+  t.textContent = st.phase === "over" ? (st.winner ? "🏆 " + (one ? "You win!" : TEAM[st.winner] + " wins!") : "Game over") : one ? "Turn " + st.turns : TEAM[st.turn] + "'s turn";
+  $("kMsg").textContent = st.msg;
+  const g = $("keyGrid"); g.innerHTML = "";
+  show("keyGrid", !hidden);
+  st.cards.forEach((c, i) => g.appendChild(tileEl(c, st.key[i], { key: true, done: st.open[i], zh, n: i, onClick: c.p ? () => phoneZoom(c) : null })));
+  $("keyHide").textContent = hidden ? "Show the key" : "Hide the key";
+}
+function phoneZoom(c) { show("zImg", true); show("zWord", false); $("zImg").src = picSrc(c.p); show("zGo", false); show("zoom", true); }
+$("keyHide").onclick = () => { hidden = !hidden; kRender(); };
+$("join").onclick = joinKey;
+$("code").addEventListener("keydown", e => { if (e.key === "Enter") joinKey(); });
+
+/* =========================== START =========================== */
+$("asHost").onclick = () => {
+  const old = hLoad();
+  if (old && old.cards && old.phase === "play" && !(window.FGN && FGN.stale)) backOrNew("You have a game in progress (room " + old.code + ").", "Go back to room " + old.code, "Start a new game", () => { hs = old; openRoom(); }, hostSetup);
+  else hostSetup();
+};
+$("asKey").onclick = keyJoin;
+// Opened from the board's QR code: go straight to the key.
+const joinCode = new URLSearchParams(location.search).get("join");
+if (joinCode) { keyJoin(); $("code").value = joinCode.toUpperCase().slice(0, 4); joinKey(); }
+else if (sessionStorage.getItem("spy-key-active") && localStorage.getItem("spy-key-code")) { keyJoin(); joinKey(); }
+// On a phone, the spymaster button comes first.
+if (window.FGN_DEVICE === "phone") $("start").prepend($("asKey").parentNode);
+if (typeof Peer === "undefined") $("start").insertAdjacentHTML("beforeend", "<p class='stats'>Could not load the connection tool. The board still works with “Show the key here”.</p>");
+</script>
+</body>
+</html>

@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Family Game Night: Best Match</title>
+<link rel="stylesheet" href="../shared/base.css">
+<style>
+  main { max-width:900px; margin:0 auto; padding:14px; }
+  h1 { margin:6px 0 10px; }
+  h2 { font-size:20px; margin:12px 0 6px; }
+  .box { padding:14px 16px; margin:12px 0; }
+  button { font-size:20px; padding:12px 14px; min-height:56px; }
+  input { font-size:24px; width:100%; padding:12px; margin-bottom:10px; }
+  #code { text-transform:uppercase; letter-spacing:6px; text-align:center; font-weight:900; }
+  .roomcode { font-size:20px; text-align:center; color:var(--muted); }
+  .roomcode b { display:block; font-size:58px; letter-spacing:10px; color:var(--accent); }
+  .stats { color:var(--muted); text-align:center; }
+  .say { font-size:26px; font-weight:900; text-align:center; line-height:1.3; margin:6px 0; }
+  .msg { font-size:24px; font-weight:900; text-align:center; margin:8px 0; }
+  .chips { text-align:center; }
+  .chips span { display:inline-block; background:var(--btn); border-radius:999px; padding:6px 14px; margin:4px; font-size:20px; font-weight:700; }
+  .chips span.done { background:var(--ok); color:#10131a; }
+  .chips span.judge { background:var(--accent); color:#10131a; }
+  .pl { display:flex; justify-content:space-between; align-items:center; font-size:24px; padding:8px 4px; border-bottom:1px solid var(--line); }
+  .pl:last-child { border-bottom:0; }
+  .pl b { color:var(--accent); }
+  .how { padding:12px 16px; font-size:20px; }
+  .how ol { margin:6px 0 0; padding-left:22px; line-height:1.45; }
+  .hide { display:none !important; }
+  /* Green card: the describing word. Red cards: things to play. */
+  .green { background:#2e7d32; color:#fff; border-radius:20px; padding:16px; text-align:center; margin:10px auto; max-width:520px; box-shadow:0 8px 20px rgba(0,0,0,.35); }
+  .green .w { font-size:46px; font-weight:900; line-height:1.1; }
+  .green .h { font-size:20px; opacity:.9; margin-top:4px; }
+  .green .z { font-size:30px; font-weight:800; color:#fff59d; margin-top:6px; }
+  .green .p { font-size:20px; color:#e3f2fd; }
+  .reds { display:grid; gap:10px; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); }
+  .red { display:flex; flex-direction:column; justify-content:center; text-align:center; background:#c62828; color:#fff; border-radius:16px;
+         padding:12px 10px; min-height:110px; border:4px solid transparent; font-size:21px; font-weight:800; line-height:1.2; box-shadow:0 5px 0 rgba(0,0,0,.35); }
+  .red .z { font-size:19px; color:#fff59d; margin-top:4px; font-weight:700; }
+  .red .p { font-size:15px; color:#ffe0e0; font-weight:500; }
+  .red .who { font-size:16px; font-weight:700; color:#fff; background:rgba(0,0,0,.35); border-radius:8px; padding:3px 6px; margin-top:8px; }
+  .red.sel { border-color:#fff59d; box-shadow:0 0 0 4px #fff59d88; }
+  .red.win { border-color:var(--ok); background:#1f7a3d; }
+  .red.dim { opacity:.6; }
+  .confirm { position:sticky; bottom:8px; z-index:5; margin-top:10px; }
+  .confirm button { box-shadow:0 0 0 6px var(--bg); }
+  /* Laptop and TV board: bigger cards that are easy to read across the room. */
+  html:not([data-device="phone"]) #hostView .reds { grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); }
+  html:not([data-device="phone"]) #hostView .red { font-size:26px; min-height:140px; }
+  #hostView.playing:not(.showcode) #roomBox { display:none; }
+  #codeLine button { min-height:40px; padding:4px 12px; font-size:16px; margin-left:6px; }
+  .won { display:block; font-size:16px; color:var(--muted); font-weight:500; margin-top:2px; }
+  .pl span:first-child { text-align:left; }
+  #removeBox button { flex:1 1 30%; }
+  /* During a round (play or judge) show only the green card, the red cards and the main button on one screen. */
+  body.in-turn main { padding-top:6px; padding-bottom:6px; }
+  body.in-turn .box { margin:6px 0; padding:8px 12px; }
+  body.in-turn .say { font-size:20px; margin:2px 0; }
+  body.in-turn .stats { font-size:16px; }
+  body.in-turn .green { margin:4px auto; padding:8px 12px; }
+  body.in-turn .green .w { font-size:34px; }
+  body.in-turn .green .z { font-size:24px; margin-top:2px; }
+  body.in-turn .green .h, body.in-turn .green .p { font-size:16px; margin-top:0; }
+  body.in-turn .reds { gap:6px; grid-template-columns:repeat(auto-fill, minmax(140px, 1fr)); }
+  body.in-turn .red { min-height:64px; font-size:19px; padding:6px 8px; border-width:3px; box-shadow:0 3px 0 rgba(0,0,0,.35); }
+  body.in-turn .red .z { font-size:15px; margin-top:0; line-height:1.1; }
+  body.in-turn .red .p { font-size:12px; line-height:1.1; }
+  body.in-turn .red .who { margin-top:4px; }
+  body.in-turn .confirm button { min-height:56px; font-size:22px; }
+  body.in-turn #deviceLine { display:none; }
+  html[data-device="phone"] body.in-turn .reds { grid-template-columns:repeat(auto-fill, minmax(112px, 1fr)); }
+  html[data-device="phone"] body.in-turn .red { font-size:17px; }
+  html[data-device="phone"] body.in-turn #hChips { display:none; }   /* the line above already says who is missing */
+  html:not([data-device="phone"]) body.in-turn .reds { grid-template-columns:repeat(auto-fit, minmax(120px, 1fr)); }
+  html:not([data-device="phone"]) body.in-turn .red { font-size:20px; min-height:60px; }
+  html:not([data-device="phone"]) body.in-turn #hostView .red { font-size:20px; min-height:60px; }
+</style>
+<link rel="stylesheet" href="../shared/style.css">
+<script src="../shared/tv.js"></script>
+<script src="../shared/kit.js"></script>
+</head>
+<body data-game="best-match">
+<main>
+  <p><a href="../" style="font-size:22px;font-weight:800">← All games</a></p>
+  <h1 class="turn-only">Best Match</h1>
+
+  <details class="how turn-only"><summary>How to play</summary><p class="inspired" style="margin:4px 0 6px;font-style:italic;color:var(--muted)">Inspired by the game Apples to Apples.</p><ol>
+      <li>One phone, laptop or TV starts the game: tap <b>Start a game here</b>. Everyone else taps <b>Join with my phone</b>, then scans the square code or types the room code. The phone that starts the game can play too. 3 to 10 players.</li>
+      <li>Each round, one player is the <b>judge</b>. A <b>green card</b> shows a describing word, like <b>Crunchy</b>.</li>
+      <li>Everyone else plays the <b>red card</b> from their hand that fits it best. Funny picks are welcome.</li>
+      <li>The judge sees the red cards with no names and picks the best one. That player wins the green card.</li>
+      <li><b>Worst match</b> (in Game settings, from the real game's "Crab Apples" rule): the judge picks the card that fits the worst. You can also mix in worst-match rounds now and then.</li>
+      <li>The judge changes each round. The first player to win enough green cards wins: 8 with 3 or 4 players, 7 with 5, 6 with 6, 5 with 7, and 4 with 8 or more. A short game stops at 5 or fewer.</li>
+    </ol>
+  </details>
+
+  <div id="start">
+    <div class="row"><button class="big" id="asHost">Start a game here</button></div>
+    <div class="row"><button class="big" id="asPlayer" style="background:var(--btn);color:var(--text);box-shadow:var(--press)">Join with my phone</button></div>
+    <p class="stats">Each player needs a phone. A laptop or TV is optional.</p>
+  </div>
+
+  <!-- the device that starts the game: settings -->
+  <div id="hostSetup" class="box hide">
+    <h2>Game length</h2>
+    <div class="row" id="lens"></div>
+    <h2>Language</h2>
+    <div class="row" id="langs"></div>
+    <h2>The judge picks</h2>
+    <div class="row" id="crabSel"></div>
+    <h2>Red cards</h2>
+    <div class="row" id="shareSel"></div>
+    <h2>Does this device also play?</h2>
+    <div class="row" id="hostPlays"></div>
+    <div id="hostNameBox"><h2>Your name</h2><input id="hostName" maxlength="20" autocomplete="off" placeholder="Name"></div>
+    <button class="big" id="create">Create room</button>
+    <div class="stats" id="setupMsg"></div>
+  </div>
+
+  <!-- board (and the host's own play, if this device plays) -->
+  <div id="hostView" class="hide">
+    <div class="box roomcode" id="roomBox">Room code <b id="roomCode">----</b><span id="netStatus" class="stats"></span></div>
+    <div class="box">
+      <div class="stats turn-only"><span id="codeLine"></span><button type="button" id="codeBtn" class="hide">Show join code</button></div>
+      <div class="stats turn-only" id="awakeNote"></div>
+      <div class="say" id="hSay"></div>
+      <div id="hGreen"></div>
+      <div class="chips" id="hChips"></div>
+      <div class="msg" id="hMsg"></div>
+      <div class="reds" id="hTable"></div>
+      <div class="confirm hide" id="hPickRow"><button class="big" id="hPick">Pick this card</button></div>
+    </div>
+    <div class="box hide" id="hostPlay"><h2 id="hpTitle"></h2><div class="stats" id="hpHint"></div><div class="reds" id="hpHand"></div>
+      <div class="confirm hide" id="hpGoRow"><button class="big" id="hpGo">Play this card</button></div></div>
+    <div class="row" id="nextRow"><button class="big" id="hNext">Start game</button></div>
+    <div class="row hide" id="skipRow"><button id="hSkip">Go on without the missing players</button></div>
+    <div class="box turn-only"><h2>Green cards won</h2><div id="hScores"></div></div>
+    <div class="row turn-only"><button id="hRemove">Remove a player</button><button id="hNew">New game</button></div>
+    <div class="box hide" id="removeBox"><h2>Who left the game? Their cards go back in the pile.</h2><div class="row" id="removeList"></div>
+      <div class="row"><button id="removeCancel">Cancel</button></div></div>
+  </div>
+
+  <!-- phone: join -->
+  <div id="joinForm" class="box hide">
+    <h2>Room code</h2>
+    <input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="ABCD">
+    <h2>Your name</h2>
+    <input id="pname" maxlength="20" autocomplete="off" placeholder="Name">
+    <button class="big" id="join">Join</button>
+    <div id="joinStatus" class="stats"></div>
+  </div>
+
+  <!-- phone: player -->
+  <div id="playerView" class="hide">
+    <div class="say" id="pSay"></div>
+    <div id="pGreen"></div>
+    <div class="stats" id="pHint"></div>
+    <div class="reds" id="pCards"></div>
+    <div class="confirm hide" id="pGoRow"><button class="big" id="pGo"></button></div>
+    <div class="box turn-only"><h2>Green cards won</h2><div id="pScores"></div><div class="stats" id="pStatus"></div></div>
+  </div>
+
+  <small class="turn-only">Phones connect over the internet through PeerJS. Only game data is sent.</small>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
+<script>if (typeof Peer === "undefined") document.write('<script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"><\/script>');</script>
+<script src="../shared/words.js"></script>
+<script src="../heads-up/people.js"></script>
+<script src="cards.js"></script>
+<script>
+const PREFIX = "familygamenight-match-";
+// Red cards: this game's own cards, then things, animals, places and people from the other games' word lists.
+// Each is [English, Chinese, pinyin, library]. The library tells FGN which "used tonight" list it belongs to.
+const ALLREDS = (() => {
+  const out = REDS.map(r => [r[0], r[1], r[2], "best-match"]), seen = new Set(out.map(r => r[0].toLowerCase()));
+  const addAll = (list) => list.forEach(w => { const k = w[0].toLowerCase(); if (!seen.has(k) && w[1]) { seen.add(k); out.push([w[0], w[1], w[2], "words"]); } });
+  if (typeof DATA !== "undefined") Object.entries(DATA).forEach(([k, list]) => { if (k !== "Phrases") addAll(list); });   // sayings don't work as red cards
+  if (typeof PEOPLE !== "undefined") Object.values(PEOPLE).forEach(addAll);
+  return out;
+})();
+const OWN = REDS.length;   // the first OWN cards are this game's own
+// Deck order: not used tonight first, then the cards used the fewest times ever (see FGN.leastUsedFirst in shared/tv.js).
+// The deck is drawn from the end, so the order is reversed.
+function redOrder(withShared) {
+  const ids = [...ALLREDS.keys()].filter(i => withShared || i < OWN);
+  const by = lib => window.FGN && FGN.leastUsedFirst ? FGN.leastUsedFirst(lib, ids.filter(i => ALLREDS[i][3] === lib), i => ALLREDS[i][0]) : shuffle(ids.filter(i => ALLREDS[i][3] === lib));
+  // Mix the two libraries evenly, each in its own least-used order.
+  const a = by("best-match"), b = by("words"), out = [];
+  while (a.length || b.length) { if (a.length) out.push(a.shift()); if (b.length && (!a.length || Math.random() < b.length / (a.length + b.length + 1))) out.push(b.shift()); }
+  return out.reverse();
+}
+function greenOrder(skip) {
+  const ids = [...GREENS.keys()].filter(i => !(skip || []).includes(i));
+  return (window.FGN && FGN.leastUsedFirst ? FGN.leastUsedFirst("best-match-green", ids, i => GREENS[i][0]) : shuffle(ids)).reverse();
+}
+const markUsed = (lib, word) => { if (window.FGN && FGN.used) FGN.used(lib).add(word); };
+const HAND = 7;                                   // rulebook: 7 red cards in each hand
+const $ = FGN.$;
+const show = (id, on) => $(id).classList.toggle("hide", !on);
+const shuffle = FGN.shuffle;
+const group = FGN.choices;   // a row of setting buttons (shared)
+// Green cards needed to win, from the rulebook. A short game stops at 5 or fewer.
+function target(n, short) { const t = n <= 4 ? 8 : n === 5 ? 7 : n === 6 ? 6 : n === 7 ? 5 : 4; return short ? Math.min(5, t) : t; }
+function namesList(arr) { return arr.length > 1 ? arr.slice(0, -1).join(", ") + " and " + arr[arr.length - 1] : arr[0] || ""; }
+
+// ---------- cards on screen ----------
+function greenEl(gi, zh) {
+  const g = GREENS[gi], d = document.createElement("div"); d.className = "green";
+  d.innerHTML = "<div class='w'></div><div class='h'></div>" + (zh ? "<div class='z'></div><div class='p'></div>" : "");
+  d.querySelector(".w").textContent = g[0]; d.querySelector(".h").textContent = "(" + g[3] + ")";
+  if (zh) { d.querySelector(".z").textContent = g[1]; d.querySelector(".p").textContent = g[2]; }
+  return d;
+}
+function redEl(ri, zh, opts) {
+  opts = opts || {};
+  const r = ALLREDS[ri], b = document.createElement(opts.onClick ? "button" : "div");
+  b.className = "red" + (opts.cls ? " " + opts.cls : "");
+  if (opts.onClick) { b.type = "button"; b.onclick = opts.onClick; }
+  b.append(r[0]);
+  if (zh) { const z = document.createElement("span"); z.className = "z"; z.textContent = r[1]; b.appendChild(z);
+            const p = document.createElement("span"); p.className = "p"; p.textContent = r[2]; b.appendChild(p); }
+  if (opts.who) { const w = document.createElement("span"); w.className = "who"; w.textContent = opts.who; b.appendChild(w); }
+  return b;
+}
+
+/* =========================== HOST (the device that started the game) =========================== */
+let hs = null, peer = null, hSel = -1, hpSel = -1, boardPick = false;
+const conns = {}, cidOf = {};
+function hSave() { localStorage.setItem("match-host", JSON.stringify(hs)); }
+function hLoad() { try { return JSON.parse(localStorage.getItem("match-host")); } catch (e) { return null; } }
+const newCode = FGN.room.newCode;
+const judge = () => hs.players[hs.judge % hs.players.length];
+const others = () => hs.players.filter(p => p !== judge());
+const goal = () => target(hs.players.length, hs.short);
+const me = () => hs.hostPlays ? hs.hostName : null;
+
+function drawRed() {
+  if (!hs.redDeck.length) { hs.redDeck = shuffle(hs.redDiscard); hs.redDiscard = []; }
+  return hs.redDeck.pop();
+}
+function drawGreen() {
+  if (!hs.greenDeck.length) { const won = Object.values(hs.won).flat(); hs.greenDeck = greenOrder(won.concat(hs.green)); }
+  return hs.greenDeck.pop();
+}
+function fillHands() { hs.players.forEach(p => { hs.hands[p] = hs.hands[p] || []; while (hs.hands[p].length < HAND && (hs.redDeck.length || hs.redDiscard.length)) hs.hands[p].push(drawRed()); }); }
+
+function hostSetup() {
+  const old = hLoad() || {};
+  const set = { crab: old.crab || "best", short: !!old.short, lang: old.lang || "en", shared: old.shared !== false, hostPlays: old.hostPlays != null ? old.hostPlays : window.FGN_DEVICE === "phone" };
+  $("hostName").value = old.hostName || "";
+  const draw = () => {
+    group("lens", [[false, "Real rules"], [true, "Short game"]], set.short, v => { set.short = v; draw(); });
+    group("langs", [["en", "English"], ["zh", "English + 中文 + pīnyīn"]], set.lang, v => { set.lang = v; draw(); });
+    group("crabSel", [["best", "Best match"], ["worst", "Worst match"], ["mix", "Mix: some rounds worst"]], set.crab, v => { set.crab = v; draw(); });
+    group("shareSel", [[true, "Add cards from other games (" + ALLREDS.length + ")"], [false, "Only Best Match cards (" + OWN + ")"]], set.shared, v => { set.shared = v; draw(); });
+    group("hostPlays", [[true, "Yes, I play too"], [false, "No, board only"]], set.hostPlays, v => { set.hostPlays = v; draw(); });
+    show("hostNameBox", set.hostPlays);
+  };
+  draw();
+  show("start", false); show("hostSetup", true);
+  $("create").onclick = () => {
+    const name = $("hostName").value.trim().slice(0, 20);
+    if (set.hostPlays && !name) { $("setupMsg").textContent = "Type your name first."; $("hostName").focus(); return; }
+    hs = { code: newCode(), crab: set.crab, worst: false, short: set.short, lang: set.lang, hostPlays: set.hostPlays, hostName: set.hostPlays ? name : "",
+           players: set.hostPlays ? [name] : [], waiting: [], scores: {}, won: {}, hands: {},
+           shared: set.shared, redDeck: redOrder(set.shared), redDiscard: [], greenDeck: greenOrder(),
+           judge: 0, phase: "lobby", green: null, plays: {}, table: [], pick: -1, msg: "", winner: "", winners: 0 };
+    if (set.hostPlays) { hs.scores[name] = 0; hs.won[name] = []; }
+    hSave(); openRoom();
+  };
+}
+// The game lives on this device, so keep its screen on while the room is open (shared FGN.wake).
+function openRoom() {
+  FGN.wake.on();
+  show("start", false); show("hostSetup", false); show("hostView", true);
+  $("roomCode").textContent = hs.code;
+  if (window.FGN) FGN.joinQR($("roomBox"), hs.code);   // phones scan this to join
+  $("netStatus").textContent = "Connecting…";
+  if (peer) peer.destroy();
+  peer = new Peer(PREFIX + hs.code);
+  peer.on("open", () => { $("netStatus").textContent = "Ready. Players can join now."; });
+  setTimeout(() => { if (peer && !peer.open) $("netStatus").textContent = "Still connecting… The free connection server may be slow. Wait a minute, then reload."; }, 12000);
+  peer.on("error", err => {
+    $("netStatus").textContent = err.type === "unavailable-id" ? "That room code is busy. Wait a few seconds, then reload." : "Connection problem (" + err.type + "). Check the internet, then reload.";
+  });
+  peer.on("disconnected", () => { $("netStatus").textContent = "Reconnecting…"; peer.reconnect(); });
+  peer.on("connection", conn => {
+    conn.on("data", d => {
+      if (!d) return;
+      if (d.t === "join") {
+        const name = String(d.name || "Player").trim().slice(0, 20) || "Player", cid = String(d.cid || "");
+        // A name already in use by the host, or by another phone that is still connected, is refused.
+        if (name === me() || (conns[name] && conns[name] !== conn && conns[name].open && cidOf[name] && cidOf[name] !== cid)) { conn.send({ t: "taken" }); return; }
+        cidOf[name] = cid; conn.pname = name; conns[name] = conn;
+        if (!hs.players.includes(name) && !hs.waiting.includes(name)) {
+          if (hs.phase === "lobby" && hs.players.length < 10) { hs.players.push(name); hs.scores[name] = 0; hs.won[name] = []; }
+          else if (hs.players.length + hs.waiting.length < 10) hs.waiting.push(name);   // joins at the next round
+        }
+      } else if (d.t === "play") play(conn.pname, d.card);
+      else if (d.t === "pick") pick(conn.pname, d.n);
+      hSave(); hRender(); sendAll();
+    });
+    conn.on("close", () => { if (conns[conn.pname] === conn) delete conns[conn.pname]; hRender(); });
+  });
+  hRender();
+}
+// What each phone is told. Other hands stay secret, and names on the red cards stay hidden until the judge picks.
+function stateFor(name) {
+  const st = { t: "state", phase: hs.phase, you: name, judge: hs.phase === "lobby" ? "" : judge(), worst: !!hs.worst, green: hs.green, lang: hs.lang,
+               scores: hs.scores, goal: hs.players.length ? goal() : 0, players: hs.players, waiting: hs.waiting.includes(name),
+               hand: hs.hands[name] || [], played: name in hs.plays, myCard: hs.plays[name], winner: hs.winner, winners: hs.winners, msg: hs.msg, won: hs.won,
+               removed: hs.phase !== "lobby" && !hs.players.includes(name) && !hs.waiting.includes(name) };
+  if (hs.phase === "judge") st.table = hs.table.map(c => ({ red: c.red, mine: c.owner === name }));
+  if (hs.phase === "reveal" || hs.phase === "over") { st.table = hs.table.map(c => ({ red: c.red, owner: c.owner, mine: c.owner === name })); st.pick = hs.pick; }
+  return st;
+}
+function sendAll() { Object.entries(conns).forEach(([n, c]) => { try { if (c.open) c.send(stateFor(n)); } catch (e) {} }); }
+
+function startRound() {
+  hs.players.push(...hs.waiting.filter(p => !hs.players.includes(p)));
+  hs.waiting.forEach(p => { if (!(p in hs.scores)) { hs.scores[p] = 0; hs.won[p] = []; } }); hs.waiting = [];
+  fillHands();
+  hs.worst = hs.crab === "worst" || (hs.crab === "mix" && Math.random() < 1 / 3);   // Crab Apples: the judge picks the worst match
+  hs.green = drawGreen(); markUsed("best-match-green", GREENS[hs.green][0]); hs.phase = "play"; hs.plays = {}; hs.table = []; hs.pick = -1; hs.msg = "";
+  hSel = -1; hpSel = -1; boardPick = false;
+}
+function play(name, ri) {
+  if (hs.phase !== "play" || !others().includes(name) || name in hs.plays) return;
+  const h = hs.hands[name] || [], i = h.indexOf(ri); if (i < 0) return;
+  h.splice(i, 1); hs.plays[name] = ri;
+  if (others().every(p => p in hs.plays)) toJudge();
+}
+function toJudge() {
+  hs.table = shuffle(Object.entries(hs.plays).map(([owner, red]) => ({ red, owner }))); hs.phase = "judge"; hSel = -1;
+  hs.table.forEach(c => markUsed(ALLREDS[c.red][3], ALLREDS[c.red][0]));   // shown to everyone: counts as used
+}
+function pick(name, n) {
+  if (hs.phase !== "judge" || (name !== judge() && name !== "(board)")) return;
+  n = Number(n); const c = hs.table[n]; if (!c) return;
+  hs.pick = n; hs.scores[c.owner] = (hs.scores[c.owner] || 0) + 1; (hs.won[c.owner] = hs.won[c.owner] || []).push(hs.green);
+  hs.msg = c.owner + " wins the green card with “" + ALLREDS[c.red][0] + "”!";
+  hs.redDiscard.push(...hs.table.map(x => x.red));
+  const top = Math.max(...hs.players.map(p => hs.scores[p] || 0));
+  if (top >= goal()) { const w = hs.players.filter(p => hs.scores[p] === top); hs.winner = namesList(w); hs.winners = w.length; hs.phase = "over"; }
+  else hs.phase = "reveal";
+  if (navigator.vibrate) navigator.vibrate(80);
+}
+function newGame() {
+  hs.players.forEach(p => { hs.scores[p] = 0; hs.won[p] = []; hs.hands[p] = []; });
+  hs.redDeck = redOrder(hs.shared !== false); hs.redDiscard = []; hs.greenDeck = greenOrder();
+  hs.phase = "lobby"; hs.green = null; hs.plays = {}; hs.table = []; hs.pick = -1; hs.msg = ""; hs.winner = ""; hs.winners = 0;
+  hSave(); hRender(); sendAll();
+}
+$("hNext").onclick = () => {
+  if (hs.phase === "lobby") { if (hs.players.length < 3) return; hs.judge = Math.floor(Math.random() * hs.players.length); startRound(); }
+  else if (hs.phase === "reveal") { hs.judge = (hs.judge + 1) % hs.players.length; startRound(); }
+  else if (hs.phase === "over") { newGame(); return; }
+  else return;
+  hSave(); hRender(); sendAll();
+};
+// Someone's phone went quiet: go on with the cards that are in, or let the board pick for a missing judge.
+$("hSkip").onclick = () => {
+  if (hs.phase === "play" && Object.keys(hs.plays).length >= 1) toJudge();
+  else if (hs.phase === "judge") { boardPick = true; hRender(); return; }
+  else return;
+  hSave(); hRender(); sendAll();
+};
+$("codeBtn").onclick = () => { $("hostView").classList.toggle("showcode"); hRender(); };
+$("hRemove").onclick = () => {
+  const box = $("removeList"); box.innerHTML = "";
+  hs.players.concat(hs.waiting).filter(p => p !== me()).forEach(p => {
+    const b = document.createElement("button"); b.textContent = p; b.onclick = () => { removePlayer(p); show("removeBox", false); hSave(); hRender(); sendAll(); };
+    box.appendChild(b);
+  });
+  if (!box.children.length) box.textContent = "No one to remove.";
+  show("removeBox", true); $("removeBox").scrollIntoView({ block: "center" });
+};
+$("removeCancel").onclick = () => show("removeBox", false);
+// A player who left for good: their cards go back in the pile, and the round goes on without them.
+function removePlayer(name) {
+  hs.waiting = hs.waiting.filter(p => p !== name);
+  const i = hs.players.indexOf(name); if (i < 0) return;
+  const wasJudge = hs.phase !== "lobby" && judge() === name;
+  hs.redDiscard.push(...(hs.hands[name] || [])); delete hs.hands[name];
+  if (name in hs.plays) { hs.redDiscard.push(hs.plays[name]); delete hs.plays[name]; }
+  hs.table = hs.table.filter(c => c.owner !== name);
+  hs.players.splice(i, 1);
+  if (i < hs.judge || hs.judge >= hs.players.length) hs.judge = Math.max(0, hs.judge - (i < hs.judge ? 1 : 0)) % Math.max(1, hs.players.length);
+  if (hs.players.length < 2) { hs.phase = "lobby"; hs.msg = ""; return; }
+  if (hs.phase === "play") {
+    if (wasJudge) { Object.entries(hs.plays).forEach(([p, r]) => (hs.hands[p] = hs.hands[p] || []).push(r)); hs.plays = {}; startRound(); return; }   // new judge, new green card; played cards go back to their hands
+    if (Object.keys(hs.plays).length && others().every(p => p in hs.plays)) toJudge();
+  } else if (hs.phase === "judge") {
+    if (!hs.table.length) { startRound(); return; }
+    if (wasJudge) boardPick = true;
+  }
+}
+$("hNew").onclick = () => { if (confirm("Start a new game? Players stay in the room. Green cards go back to 0.")) newGame(); };
+$("hPick").onclick = () => { if (hSel < 0) return; pick(boardPick && judge() !== me() ? "(board)" : me(), hSel); hSave(); hRender(); sendAll(); };
+$("hpGo").onclick = () => { if (hpSel < 0) return; play(me(), hpSel); hpSel = -1; hSave(); hRender(); sendAll(); };
+
+function scoreList(box, scores, players, goalN, won) {
+  box.innerHTML = "";
+  players.slice().sort((a, b) => (scores[b] || 0) - (scores[a] || 0)).forEach(p => {
+    const d = document.createElement("div"); d.className = "pl";
+    const a = document.createElement("span"); a.textContent = p;
+    if (won && won[p] && won[p].length) { const w = document.createElement("span"); w.className = "won"; w.textContent = won[p].map(g => GREENS[g][0]).join(", "); a.appendChild(w); }
+    const b = document.createElement("b"); b.textContent = (scores[p] || 0) + (goalN ? " / " + goalN : "");
+    d.append(a, b); box.appendChild(d);
+  });
+  if (!players.length) box.textContent = "No players yet.";
+}
+function hRender() {
+  const ph = hs.phase, j = ph === "lobby" ? "" : judge(), zh = hs.lang === "zh", mine = me();
+  $("hostView").classList.toggle("playing", ph !== "lobby");
+  document.body.classList.toggle("in-turn", ph === "play" || ph === "judge");
+  $("codeLine").textContent = ph === "lobby" ? "" : "Room code " + hs.code;
+  show("codeBtn", ph !== "lobby");
+  $("codeBtn").textContent = $("hostView").classList.contains("showcode") ? "Hide join code" : "Show join code";
+  $("awakeNote").textContent = ph === "lobby" ? "Keep this screen on. The game runs here." : "";
+  const left = others().filter(p => !(p in hs.plays));
+  $("hSay").textContent = {
+    lobby: hs.players.length < 3 ? "Waiting for players to join… (3 to 10 players)" : "When everyone has joined, tap Start game." + (hs.players.length === 3 ? " 3 players works, but 4 or more is more fun." : ""),
+    play: (hs.worst ? "WORST MATCH round! " : "") + j + " is the judge. Everyone else: play the red card that fits " + (hs.worst ? "worst." : "best.") + (left.length ? " Waiting for: " + left.join(", ") + "." : ""),
+    judge: j + ": read the red cards out loud and pick the " + (hs.worst ? "WORST" : "best") + " match.",
+    reveal: "", over: "🏆 " + hs.winner + (hs.winners > 1 ? " win!" : " wins!")
+  }[ph];
+  $("hGreen").innerHTML = ""; if (hs.green != null && ph !== "lobby") $("hGreen").appendChild(greenEl(hs.green, zh));
+  const chips = $("hChips"); chips.innerHTML = "";
+  hs.players.concat(hs.waiting).forEach(p => {
+    const s = document.createElement("span");
+    const online = p === mine || !!(conns[p] && conns[p].open);
+    const done = ph === "play" && p in hs.plays;
+    s.textContent = (online ? "" : "⚠ not connected: ") + p + (p === j ? " (judge)" : "") + (hs.waiting.includes(p) ? " (next round)" : "") + (done ? " ✓" : "");
+    s.className = p === j ? "judge" : done ? "done" : "";
+    chips.appendChild(s);
+  });
+  $("hMsg").textContent = ph === "reveal" || ph === "over" ? hs.msg : "";
+  // The table: no names while judging. The board can pick only if the judge is this device, or the judge's phone is missing.
+  const canPick = ph === "judge" && (j === mine || boardPick);
+  const box = $("hTable"); box.innerHTML = "";
+  if (ph === "judge") hs.table.forEach((c, i) => box.appendChild(redEl(c.red, zh, canPick ? { cls: hSel === i ? "sel" : "", onClick: () => { hSel = i; hRender(); } } : {})));
+  if (ph === "reveal" || ph === "over") hs.table.forEach((c, i) => box.appendChild(redEl(c.red, zh, { cls: i === hs.pick ? "win" : "dim", who: c.owner })));
+  show("hPickRow", canPick && hSel >= 0);
+  $("hPick").textContent = hSel >= 0 && hs.table[hSel] ? "Pick “" + ALLREDS[hs.table[hSel].red][0] + "”" : "Pick this card";
+  hostPlayRender();
+  const label = { lobby: "Start game", play: "Waiting for red cards…", judge: "Waiting for the judge…", reveal: "Next round", over: "Play again" }[ph];
+  $("hNext").textContent = label; $("hNext").disabled = !["lobby", "reveal", "over"].includes(ph) || (ph === "lobby" && hs.players.length < 3);
+  show("nextRow", ["lobby", "reveal", "over"].includes(ph));
+  show("skipRow", (ph === "play" && Object.keys(hs.plays).length >= 1 && left.length > 0) || (ph === "judge" && j !== mine && !boardPick));
+  $("hSkip").textContent = ph === "judge" ? "Judge's phone is off: pick here instead" : "Go on without the missing players";
+  scoreList($("hScores"), hs.scores, hs.players, hs.players.length ? goal() : 0, hs.won);
+  if ((window.FGN_DEVICE || "phone") !== "phone") {   // TV remote and keyboard: buttons are rebuilt, so put focus where the next press belongs
+    const a = document.activeElement;
+    if (!a || a === document.body || a.offsetParent === null) { const f = [$("hPick"), box.querySelector("button"), $("hpGo"), $("hpHand").querySelector("button"), $("hNext"), $("hSkip")].find(b => b && b.offsetParent !== null && !b.disabled); if (f) f.focus(); }
+  }
+}
+// If this device also plays: its own hand, below the board.
+function hostPlayRender() {
+  const mine = me(), ph = hs.phase, on = !!mine && ph === "play";
+  show("hostPlay", on); show("hpGoRow", false);
+  if (!on) return;
+  const zh = hs.lang === "zh", hand = $("hpHand"); hand.innerHTML = "";
+  if (judge() === mine) { $("hpTitle").textContent = mine + ", you're the judge this round."; $("hpHint").textContent = "Wait for the red cards."; return; }
+  if (mine in hs.plays) { $("hpTitle").textContent = mine + ", your card is in."; $("hpHint").textContent = "Waiting for the others…"; return; }
+  $("hpTitle").textContent = mine + ", your red cards"; $("hpHint").textContent = "Tap a card, then tap Play. Others, don't look!";
+  (hs.hands[mine] || []).forEach(ri => hand.appendChild(redEl(ri, zh, { cls: hpSel === ri ? "sel" : "", onClick: () => { hpSel = ri; hRender(); } })));
+  show("hpGoRow", hpSel >= 0 && (hs.hands[mine] || []).includes(hpSel));
+  if (hpSel >= 0) $("hpGo").textContent = "Play “" + ALLREDS[hpSel][0] + "”";
+}
+
+/* =========================== PHONE (player) =========================== */
+let ppeer = null, pconn = null, pst = null, pSel = null, retryT = null, stopped = false, joinedOnce = false;
+const cid = localStorage.getItem("match-cid") || (() => { const c = Math.random().toString(36).slice(2); localStorage.setItem("match-cid", c); return c; })();
+function playerJoin() {
+  show("start", false); show("joinForm", true);
+  const s = JSON.parse(localStorage.getItem("match-player") || "{}");
+  $("code").value = window.FGN && FGN.stale ? "" : s.code || ""; $("pname").value = s.name || "";
+}
+function pStatus(msg) { (pst ? $("pStatus") : $("joinStatus")).textContent = msg; }
+function joinGame() {
+  const code = $("code").value.trim().toUpperCase(), name = $("pname").value.trim();
+  if (code.length !== 4 || !name) { $("joinStatus").textContent = "Type the 4-letter code and your name."; return; }
+  localStorage.setItem("match-player", JSON.stringify({ code, name }));
+  sessionStorage.setItem("match-active", "1");
+  $("joinStatus").textContent = "Connecting…";
+  stopped = false; joinedOnce = false; pst = null;
+  connectHost(code, name);
+}
+// Connects to the game. If the connection drops, tries again every 3 seconds with the same name, so the hand comes back.
+function connectHost(code, name) {
+  clearTimeout(retryT);
+  if (ppeer) { try { ppeer.destroy(); } catch (e) {} }
+  const mine = ppeer = new Peer();
+  const retry = msg => {
+    if (ppeer !== mine || stopped) return;
+    if (msg) pStatus(msg);
+    clearTimeout(retryT);
+    retryT = setTimeout(() => { if (ppeer === mine && !stopped) connectHost(code, name); }, 3000);
+  };
+  setTimeout(() => { if (!joinedOnce && ppeer === mine && !stopped) $("joinStatus").textContent = "Still connecting… Check the code. If it is right, wait a minute and tap Join again."; }, 12000);
+  mine.on("open", () => {
+    const c = pconn = mine.connect(PREFIX + code, { reliable: true });
+    c.on("open", () => c.send({ t: "join", name, cid }));
+    c.on("data", d => {
+      if (!d) return;
+      if (d.t === "state") { joinedOnce = true; if (!pst || pst.phase !== d.phase || pst.green !== d.green) pSel = null; pst = d; pRender(); }
+      if (d.t === "taken") {
+        stopped = true; pst = null; sessionStorage.removeItem("match-active");
+        show("playerView", false); show("joinForm", true); document.body.classList.remove("in-turn");
+        $("joinStatus").textContent = "That name is in use. Pick another name.";
+      }
+    });
+    c.on("close", () => { if (pconn === c) retry("Lost the connection. Reconnecting…"); });
+  });
+  mine.on("error", err => {
+    if (joinedOnce) { retry("Waiting for the game…"); return; }
+    stopped = true;
+    $("joinStatus").textContent = err.type === "peer-unavailable" ? "No room with that code. Check the code on the screen that started the game." : "Connection problem (" + err.type + "). Try again.";
+    show("joinForm", true); show("playerView", false); document.body.classList.remove("in-turn");
+  });
+}
+function pRender() {
+  const st = pst, me = st.you, zh = st.lang === "zh", isJudge = st.judge === me;
+  show("joinForm", false); show("playerView", true); show("pGoRow", false);
+  document.body.classList.toggle("in-turn", (st.phase === "play" || st.phase === "judge") && !st.waiting && !st.removed);
+  const box = $("pCards"); box.innerHTML = "";
+  $("pGreen").innerHTML = ""; if (st.green != null && st.phase !== "lobby" && !st.waiting && !st.removed) $("pGreen").appendChild(greenEl(st.green, zh));
+  let say = "", hint = "";
+  if (st.removed) say = "You were taken out of this game. Reload and join again to come back.";
+  else if (st.waiting) say = "You're in! You'll join at the next round.";
+  else if (st.phase === "lobby") say = "You're in! Waiting for the game to start…";
+  else if (st.phase === "play") {
+    if (isJudge) { say = "You're the judge!"; hint = "Wait while everyone plays a red card."; }
+    else if (st.played) { say = "Your card is in."; hint = "Waiting for the others…"; box.appendChild(redEl(st.myCard, zh)); }
+    else {
+      say = st.worst ? "Worst match round! Play the card that fits WORST." : "Play the red card that fits best."; hint = "Tap a card, then tap Play. " + st.judge + " is the judge.";
+      st.hand.forEach(ri => box.appendChild(redEl(ri, zh, { cls: pSel === ri ? "sel" : "", onClick: () => { pSel = ri; pRender(); } })));
+      if (pSel != null && st.hand.includes(pSel)) { show("pGoRow", true); $("pGo").textContent = "Play “" + ALLREDS[pSel][0] + "”"; $("pGo").onclick = () => pconn.send({ t: "play", card: pSel }); }
+    }
+  } else if (st.phase === "judge") {
+    if (isJudge) {
+      say = "Read the red cards out loud. Then pick the " + (st.worst ? "WORST" : "best") + " match."; hint = "Tap a card, then tap Pick.";
+      st.table.forEach((c, i) => box.appendChild(redEl(c.red, zh, { cls: pSel === i ? "sel" : "", onClick: () => { pSel = i; pRender(); } })));
+      if (pSel != null && st.table[pSel]) { show("pGoRow", true); $("pGo").textContent = "Pick “" + ALLREDS[st.table[pSel].red][0] + "”"; $("pGo").onclick = () => pconn.send({ t: "pick", n: pSel }); }
+    } else {
+      say = st.judge + " is choosing…"; hint = "The red cards played:";
+      st.table.forEach(c => box.appendChild(redEl(c.red, zh, { cls: c.mine ? "sel" : "", who: c.mine ? "Yours" : "" })));
+    }
+  } else {
+    const won = st.table[st.pick];
+    say = st.phase === "over" ? "🏆 " + st.winner + (st.winners > 1 ? " win!" : " wins!") : won && won.owner === me ? "You won the green card!" : st.msg;
+    hint = st.phase === "over" ? st.msg : "";
+    st.table.forEach((c, i) => box.appendChild(redEl(c.red, zh, { cls: i === st.pick ? "win" : "dim", who: c.owner })));
+  }
+  $("pSay").textContent = say; $("pHint").textContent = hint;
+  scoreList($("pScores"), st.scores, st.players, st.goal, st.won);
+  $("pStatus").textContent = "You are " + me + (isJudge && st.phase !== "lobby" ? ", the judge this round." : ".");
+}
+$("join").onclick = joinGame;
+$("pname").addEventListener("keydown", e => { if (e.key === "Enter") joinGame(); });
+
+/* =========================== START =========================== */
+// Two clear buttons on the page instead of a pop-up where "Cancel" secretly means "new room".
+const backOrNew = FGN.backOrNew;   // shared/kit.js
+
+$("asHost").onclick = () => {
+  const old = hLoad();
+  if (old && old.code && old.phase && old.phase !== "over" && !(window.FGN && FGN.stale)) backOrNew("You have a game in progress (room " + old.code + ").", "Go back to room " + old.code, "Make a new room", () => { hs = old; openRoom(); }, hostSetup);
+  else hostSetup();
+};
+$("asPlayer").onclick = playerJoin;
+// Opened from the QR code: go straight to Join with the room code filled in.
+const joinCode = new URLSearchParams(location.search).get("join");
+if (joinCode) { $("asPlayer").click(); $("code").value = joinCode.toUpperCase().slice(0, 4); $("pname").focus(); }
+else if (sessionStorage.getItem("match-active")) {   // reloaded in the middle of a game: rejoin with the same code and name
+  const sv = JSON.parse(localStorage.getItem("match-player") || "{}");
+  if (sv.code && sv.name) { playerJoin(); joinGame(); }
+}
+if (typeof Peer === "undefined") $("start").insertAdjacentHTML("beforeend", "<p class='stats'>Could not load the connection tool. Check the internet and reload.</p>");
+</script>
+</body>
+</html>

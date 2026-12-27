@@ -1,0 +1,20 @@
+/* Family Game Night: base rules shared by the games. Each game loads this before its own <style>,
+   so a game's own rules still win. shared/style.css loads after both. */
+* { box-sizing:border-box; }
+body { margin:0; font-size:20px; }
+main { max-width:640px; margin:0 auto; padding:12px; }
+h2 { font-size:18px; margin:12px 0 6px; }
+details { padding:8px 10px; margin-bottom:12px; }
+summary { font-size:22px; padding:8px 4px; cursor:pointer; }
+.row { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
+.row button { flex:1 1 22%; }
+button { font:inherit; padding:12px 14px; min-height:56px; }
+button.big { width:100%; font-size:26px; min-height:72px; }
+.how ol { margin:6px 0 0; padding-left:22px; }
+.team.now { background:#2b3550; font-weight:800; }
+small { display:block; text-align:center; margin-top:14px; }
+.faq dd { margin:2px 0 0 0; }
+.faqh { font-size:20px; margin:14px 0 4px; }
+.team .nameInput { flex:1; min-width:0; margin-right:10px; min-height:44px; }
+.faq dt { font-weight:800; margin-top:10px; }
+.nameInput { font:inherit; font-size:20px; min-height:52px; padding:8px 12px; border-radius:12px; border:2px solid #4a5578; background:#0e1224; color:inherit; }

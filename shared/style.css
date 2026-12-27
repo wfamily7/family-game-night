@@ -30,12 +30,16 @@ body[data-game="family-feud"]    { --game: #ffd84d; }
 body[data-game="wavelength"]     { --game: #7fe3d6; }
 body[data-game="herd-mentality"] { --game: #ff8fc8; }
 body[data-game="three-rounds"]   { --game: #f2c79b; }
+body[data-game="riddle-remix"]   { --game: #e0b0ff; }
 body[data-game="trivia"]         { --game: #ffc061; }
 body[data-game="undercover"]     { --game: #9fe870; }
 body[data-game="name-snap"]      { --game: #ff9e6b; }
 body[data-game="memory"]         { --game: #9fd3ff; }
 body[data-game="picture-tales"]  { --game: #ffb3a7; }
 body[data-game="dont-say-it"]    { --game: #ff8a80; }
+body[data-game="best-match"]     { --game: #ef5350; }
+body[data-game="spy-words"]      { --game: #b39ddb; }
+body[data-game="letter-lists"]   { --game: #8fd3ff; }
 
 html { background: var(--bg); }
 body {
@@ -147,6 +151,12 @@ button:focus-visible { outline: 5px solid var(--accent); outline-offset: 3px; }
   body:not([data-game]) main { max-width: 1400px !important; zoom: 1.15; }
   body:not([data-game]) .games { grid-template-columns: repeat(3, 1fr); }
 }
+/* TV page zoomed to fit (tv.js adds fgn-fit when Silk lays the TV out smaller than 1700 px wide):
+   use the same sizes as a full-size 1920 x 1080 page. */
+html.fgn-fit main { zoom: 1.4; }
+html.fgn-fit body:not([data-game]) main { max-width: 1400px !important; zoom: 1.15; }
+html.fgn-fit body:not([data-game]) .games { grid-template-columns: repeat(3, 1fr); }
+html.fgn-fit { --z: 1.4; }
 /* Device: phone, desktop or tv (set by tv.js). */
 html[data-device="desktop"] .phoneonly, html[data-device="tv"] .phoneonly { display: none !important; }
 html[data-device="phone"] .notphone { display: none !important; }
@@ -209,3 +219,60 @@ html:not([data-device="phone"]) .joinqr .qrtext { margin: 0; max-width: 260px; t
 html[data-device="phone"] .joinqr .qrToggle { display: none; }
 /* TV: small notes, labels and pinyin are hard to read from across the room. */
 html[data-device="tv"] main :is(.how, h2, small, #cat, #sub, .stats, .qnum, .hint, .topic, .chip, .chips span, .steps span, .ans .py, .labels .py) { font-size: 22px; }
+
+/* New game button: top right on every game, next to "All games". Added by shared/tv.js. */
+main > p.topbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+#topNew { width: auto !important; flex: 0 0 auto; min-height: 44px; margin: 0; padding: 8px 18px; font-size: 18px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); }
+.fgn-moved { display: none !important; }
+
+/* Device picker: Phone / Laptop / TV, the current one highlighted. */
+#deviceLine button[aria-pressed="true"] { background: var(--accent); color: #10131a; }
+
+/* Timer games, shared look:
+   .timer-bar keeps the timer (and the letter or word, if any) at the top while you scroll.
+   .paused shows a paused timer. button.risky is a small button for actions that end a turn early. */
+.timer-bar { position: sticky; top: 0; z-index: 5; background: var(--card); border-radius: 16px; padding: 4px 8px; }
+.paused, .timer-bar .paused { color: var(--muted) !important; }
+button.risky { display: block; width: 100%; min-height: 48px; font-size: 18px; background: var(--btn); color: var(--text); box-shadow: var(--press); margin-top: 10px; }
+/* ---------- TV (Fire TV Silk): the remote moves an arrow on screen, OK clicks ---------- */
+/* Show clearly what the arrow is on, the same way as keyboard focus. */
+html[data-device="tv"] :is(button, a, summary, input, select, [tabindex]):hover { outline: 5px solid var(--accent); outline-offset: 3px; }
+/* Full screen button sits next to New game. */
+#topFull { width: auto !important; flex: 0 0 auto; min-height: 44px; margin: 0 0 0 auto; padding: 8px 18px; font-size: 18px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); }
+
+/* ---------- TV layout: two columns (tv.js builds them from data-tv="side") ---------- */
+/* The page is 1920 wide and main is zoomed 1.4, so 1340 here fills about 1880 of the TV. */
+html[data-device="tv"] body[data-game] main.tv-has-cols { max-width: 1340px !important; width: 100%; }
+html[data-device="tv"] .tv-cols { display: flex; gap: 22px; align-items: flex-start; }
+html[data-device="tv"] .tv-play { flex: 1 1 auto; min-width: 0; }
+html[data-device="tv"] .tv-side { flex: 0 0 var(--tv-side, 400px); min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+html[data-device="tv"] .tv-side > * { margin-top: 0 !important; margin-bottom: 0 !important; }
+/* How to play and Game settings sit full width in the side column, one under the other. */
+html[data-device="tv"] .tv-side > details:not([open]) { display: block !important; width: auto !important; margin: 0 !important; }
+/* An open How to play or Game settings scrolls inside the column, so the game does not move. */
+html[data-device="tv"] .tv-side > details[open] { max-height: calc(var(--vh100, 100vh) / 1.4 - 160px); overflow: auto; }
+
+/* Standard score list (FGN.scoreList in shared/kit.js). */
+.fgn-score { display: flex; justify-content: space-between; align-items: center; font-size: 24px; padding: 8px 10px; border-left: 8px solid transparent; border-bottom: 1px solid var(--line); border-radius: 8px; }
+.fgn-score:last-child { border-bottom: 0; }
+.fgn-score.now { background: var(--btn); font-weight: 800; }
+.fgn-score b { color: var(--accent); font-size: 26px; }
+/* During a turn, show only what the turn needs: the timer, the word and the action buttons, all on one screen.
+   Games add class "turn-only" to things that only matter between turns (round, totals, skips). */
+body.in-turn .turn-only { display: none !important; }
+/* No score, just for fun (see FGN.keepScore in tv.js): hide scores and points. */
+html.fgn-noscore [data-score] { display: none !important; }
+
+/* ---------- Phone: only the game during play ---------- */
+/* While a game marks <body> as playing, inturn or writing, hide everything that is not the game.
+   The Menu button (added by shared/tv.js) or the game's own Pause brings it back. */
+#fgnMenu { display: none; }
+html[data-device="phone"] body:is(.playing, .inturn, .writing, .fgn-play) #fgnMenu {
+  display: block; position: fixed; top: 8px; right: 8px; z-index: 40; width: auto; min-height: 40px;
+  padding: 6px 14px; font-size: 16px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); box-shadow: none; opacity: .9;
+}
+html[data-device="phone"] body:is(.playing, .inturn, .writing, .fgn-play):not(.menu-open) :is(main > p.topbar, main > p:first-child, main > h1, main > details, #deviceLine, main > small) { display: none !important; }
+html[data-device="phone"] body:is(.playing, .inturn, .writing, .fgn-play):not(.menu-open) main { padding-top: 54px; }
+/* Charades and Pictionary: while the clock runs, End turn waits behind Pause, and Undo is smaller. */
+html[data-device="phone"] body.fgn-play:not(.menu-open) #passRow { display: none !important; }
+html[data-device="phone"] body.fgn-play #undo { min-height: 44px; font-size: 16px; padding: 6px 12px; }
