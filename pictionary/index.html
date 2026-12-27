@@ -492,7 +492,8 @@ const clock = FGN.timer({
 });
 // During a turn the page shows only the clock, the word and the buttons (things marked turn-only hide).
 function showTurnView() { document.body.classList.toggle("in-turn", isTel() ? tel.phase === "step" : (midTurn() || pre)); }function start() {
-  if (clock.running() || pre) return;
+  if (clock.running()) return;
+  if (pre) { endPeek(); return; }   // "Start the clock" during the peek: the drawer has seen the word
   const resuming = paused;          // Resume after a pause: keep the same word and the time left
   if (resuming) { paused = false; draw(); banner(""); $("start").textContent = "Start"; }
   if (isTel()) {                      // in Telephone mode the timer only runs during a step
@@ -520,15 +521,20 @@ function beginPeek() {
   $("card").classList.add("pre");
   $("waitMsg").innerHTML = "Drawer only: everyone else, look away.<br>Press <b>Show word</b>, read it, then press <b>Hide word</b>. The clock starts then.";
   $("got").disabled = true; $("skip").disabled = true;
+  $("start").textContent = "Start the clock";
+}
+function endPeek() {
+  pre = false; peeked = false;
+  $("card").classList.remove("pre");
+  $("got").disabled = false; $("skip").disabled = false;
+  $("start").textContent = "Start";
+  clock.start(left);
 }
 new MutationObserver(() => {
   if (!pre) return;
   if (!$("card").classList.contains("peek-hidden")) { peeked = true; return; }
   if (!peeked) return;
-  pre = false; peeked = false;
-  $("card").classList.remove("pre");
-  $("got").disabled = false; $("skip").disabled = false;
-  clock.start(left);
+  endPeek();
 }).observe($("card"), { attributes: true, attributeFilter: ["class"] });
 // Laptop and TV: Got it / Skip sit under the timer. They are hidden in Telephone mode, like the rest of the classic game.
 if (window.FGN_DEVICE === "tv") document.querySelector("main").insertBefore($("score"), $("classic"));   // TV: the score goes in the right column (tv.js); Got it / Skip stay under the word
@@ -563,7 +569,7 @@ if (window.FGN && FGN.onClose) FGN.onClose(pauseTurn);   // screen hidden (phone
 function reset() { stop(); left = START; draw(); waitFor(true); }
 // Before a turn starts, the word stays hidden and Got it / Skip are off.
 const WAIT_TEXT = $("waitMsg").innerHTML;
-function waitFor(on) { if (on) { $("waitMsg").innerHTML = WAIT_TEXT; pre = false; $("card").classList.remove("pre"); showTurnView(); } $("card").classList.toggle("waiting", on); $("got").disabled = on; $("skip").disabled = on; }
+function waitFor(on) { if (on) { $("waitMsg").innerHTML = WAIT_TEXT; if (pre && $("start").textContent === "Start the clock") $("start").textContent = "Start"; pre = false; $("card").classList.remove("pre"); showTurnView(); } $("card").classList.toggle("waiting", on); $("got").disabled = on; $("skip").disabled = on; }
 $("start").onclick = start;
 $("stop").onclick = pauseTurn;
 $("reset").onclick = () => {

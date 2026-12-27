@@ -18,8 +18,8 @@
   .hide { display:none !important; }
   .how { padding:12px 16px; font-size:20px; margin-top:12px; }
   .how ol { margin:6px 0 0; padding-left:22px; line-height:1.45; }
-  /* Team colors. Neutral is beige, the trap card is black. */
-  :root { --red:#e53935; --blue:#1e88e5; --neutral:#d7ccc8; --trap:#111; }
+  /* Team colors. Cards not yet picked are cream. Nobody's cards are gray, so they do not look like cream. The trap is black with a red edge and a skull. */
+  :root { --red:#e53935; --blue:#1e88e5; --neutral:#9aa0ab; --trap:#111; }
   .top { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
   .count { font-size:28px; font-weight:900; padding:6px 16px; border-radius:14px; color:#fff; }
   .count.r { background:var(--red); } .count.b { background:var(--blue); }
@@ -39,16 +39,20 @@
   .tile .zoomhint { position:absolute; right:6px; bottom:6px; background:rgba(0,0,0,.65); color:#fff; font-size:15px; border-radius:8px; padding:1px 6px; }
   /* A revealed card shows its color. */
   .tile.open.r { background:var(--red); color:#fff; } .tile.open.b { background:var(--blue); color:#fff; }
-  .tile.open.n { background:var(--neutral); color:#3e2723; } .tile.open.a { background:var(--trap); color:#fff; }
+  .tile.open.n { background:var(--neutral); color:#1b1b1b; } .tile.open.a { background:var(--trap); color:#fff; }
+  .tile.open.a, .key .tile.a { border-color:#ff5252; box-shadow:0 0 0 3px #ff5252, 0 5px 0 rgba(0,0,0,.35); }
+  .tile .skull { font-size:1.3em; line-height:1; margin-bottom:2px; }
+  .tile.pic.open.n img, .key .tile.pic.n img { filter:grayscale(1); }
   .tile.open .zh, .tile.open .py { color:inherit; opacity:.85; }
   .tile.pic.open::after { content:""; position:absolute; inset:0; opacity:.62; }
   .tile.pic.open.r::after { background:var(--red); } .tile.pic.open.b::after { background:var(--blue); }
   .tile.pic.open.n::after { background:var(--neutral); } .tile.pic.open.a::after { background:var(--trap); opacity:.8; }
-  .tile.pic .mark { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:30px; font-weight:900; color:#fff; z-index:2; text-shadow:0 2px 6px #000; }
+  .tile.pic { container-type:inline-size; }   /* the RED / BLUE / NOBODY / TRAP label grows and shrinks with the card */
+  .tile.pic .mark { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:clamp(13px, 14cqw, 30px); font-weight:900; color:#fff; z-index:2; text-shadow:0 2px 6px #000; }
   /* Key view (spymaster): every card shows its color; revealed ones are faded. */
   .key .tile { cursor:default; }
   .key .tile.r { background:var(--red); color:#fff; } .key .tile.b { background:var(--blue); color:#fff; }
-  .key .tile.n { background:var(--neutral); color:#3e2723; } .key .tile.a { background:var(--trap); color:#fff; }
+  .key .tile.n { background:var(--neutral); color:#1b1b1b; } .key .tile.a { background:var(--trap); color:#fff; }
   .key .tile.pic::after { content:""; position:absolute; inset:0; opacity:.45; }
   .key .tile.pic.r::after { background:var(--red); } .key .tile.pic.b::after { background:var(--blue); }
   .key .tile.pic.n::after { background:var(--neutral); } .key .tile.pic.a::after { background:var(--trap); opacity:.7; }
@@ -63,6 +67,19 @@
   html:not([data-device="phone"]) .tile.pic { min-height:0; }
   html:not([data-device="phone"]) .grid { gap:8px; margin:6px 0; }
   html:not([data-device="phone"]) .grid.pics { max-width:calc((100vh - 330px) * 1.6); margin:6px auto; }
+  /* Laptop: point at a picture to see it bigger. TV: the picture the remote is on gets bigger, until the first card is picked. */
+  .grid.pics .tile.pic { transition:transform .15s; }
+  @media (hover:hover) { html[data-device="desktop"] .grid.pics .tile.pic:hover { transform:scale(1.8); z-index:5; box-shadow:0 10px 30px rgba(0,0,0,.7); } }
+  html[data-device="tv"] .grid.pics.fresh:not(.key) .tile.pic:focus { transform:scale(1.6); z-index:5; box-shadow:0 10px 30px rgba(0,0,0,.7); }
+  .grid.pics .tile.pic:nth-child(5n+1) { transform-origin:left center; } .grid.pics .tile.pic:nth-child(5n) { transform-origin:right center; }
+  .grid.pics .tile.pic:nth-child(-n+5) { transform-origin:center top; } .grid.pics .tile.pic:nth-child(n+16) { transform-origin:center bottom; }
+  .grid.pics .tile.pic:nth-child(1) { transform-origin:left top; } .grid.pics .tile.pic:nth-child(5) { transform-origin:right top; }
+  .grid.pics .tile.pic:nth-child(16) { transform-origin:left bottom; } .grid.pics .tile.pic:nth-child(20) { transform-origin:right bottom; }
+  /* During the game, only the game shows. Menu brings back the title, How to play and All games. (Phones get the same from shared/style.css.) */
+  body.playing:not(.menu-open) :is(main > p:first-child, main > p.topbar, main > h1, main > details, #deviceLine, main > small) { display:none !important; }
+  html[data-device="phone"] #menuBtn { display:none; }
+  /* Photo of the key: only the cards, the message and the hide button. */
+  body.keyphoto #hostView > :not(#msg):not(#keyStepRow):not(#board) { display:none !important; }
   /* Big view of one card: the picture zoom, and the "is this our guess?" step. */
   #zoom { position:fixed; inset:0; z-index:40; background:rgba(6,8,16,.96); display:flex; flex-direction:column; align-items:center;
           justify-content:center; padding:16px; gap:14px; }
@@ -87,9 +104,9 @@
     <p class="inspired" style="margin:4px 0 6px;font-style:italic;color:var(--muted)">Inspired by the game Codenames.</p>
     <ol>
       <li>Split into a <b>red</b> and a <b>blue</b> team. Each team picks one <b>spymaster</b>. The two spymasters share one phone.</li>
-      <li>The laptop or TV shows 25 words (or 20 pictures) for everyone. Tap <b>Start a game here</b> on it. The spymasters need the secret <b>key</b>: which cards are red, blue, nobody's (beige), and the one <b>trap</b> card (black). Two ways to get it:<br>• <b>Take a photo:</b> everyone else closes their eyes, the key shows on the big screen, and a spymaster takes a photo of it with their phone.<br>• <b>Phone link:</b> the spymasters scan the square code, and the key stays on their phone.</li>
+      <li>The laptop or TV shows 25 words (or 20 pictures) for everyone. Tap <b>Start a game here</b> on it. The spymasters need the secret <b>key</b>: which cards are red, blue, nobody's (gray), and the one <b>trap</b> card (black, with a skull ☠). Two ways to get it:<br>• <b>Take a photo:</b> everyone else closes their eyes, the key shows on the big screen, and a spymaster takes a photo of it with their phone.<br>• <b>Phone link:</b> the spymasters scan the square code, and the key stays on their phone.</li>
       <li>On your team's turn, your spymaster says <b>one word and one number</b>, like "Ocean, 2". The word links cards of your color. The number says how many.</li>
-      <li>Your team talks it over and taps one card at a time. Your color: keep going (up to the number plus one). Beige or the other team's color: your turn ends. The black trap card: your team loses right away.</li>
+      <li>Your team talks it over and taps one card at a time. Your color: keep going (up to the number plus one). Gray or the other team's color: your turn ends. The black trap card: your team loses right away.</li>
       <li>Spymasters can't give hints with faces or point. The first team to find all its cards wins. The team that starts has one extra card.</li>
       <li><b>One team</b> (from the real game's 2 and 3 player rules): everyone plays on one team with one spymaster. At the end of each of your turns, the other team finds one of its cards by itself. Find all of yours before they find all of theirs.</li>
     </ol>
@@ -132,6 +149,7 @@
     <div class="row">
       <button id="keyHere">No phone? Show the key here</button>
       <button id="newGame">New game</button>
+      <button id="menuBtn" type="button">☰ Menu</button>
     </div>
   </div>
 
@@ -152,7 +170,7 @@
     </div>
     <div class="say" id="kMsg"></div>
     <div class="grid key" id="keyGrid"></div>
-    <p class="stats">Spymasters only! Faded cards are already found. Red, blue, beige for nobody, black for the trap.</p>
+    <p class="stats">Spymasters only! Faded cards are already found. Red, blue, gray for nobody, black with a skull ☠ for the trap.</p>
     <div class="row"><button id="keyHide">Hide the key</button></div>
     <div class="stats" id="kStatus"></div>
   </div>
@@ -213,11 +231,13 @@ function tileEl(card, color, opts) {
   if (opts.onClick) { b.type = "button"; b.onclick = opts.onClick; }
   if (card.p) {
     const img = document.createElement("img"); img.src = picSrc(card.p); img.alt = "Picture"; img.loading = "lazy"; b.appendChild(img);
-    if (opts.open) { const m = document.createElement("span"); m.className = "mark"; m.textContent = { r: "RED", b: "BLUE", n: "", a: "TRAP" }[color]; b.appendChild(m); }
+    if (opts.open || (opts.key && color === "a")) { const m = document.createElement("span"); m.className = "mark"; m.textContent = { r: "RED", b: "BLUE", n: "NOBODY", a: "☠ TRAP" }[color]; b.appendChild(m); }
     else if (opts.onClick) { const z = document.createElement("span"); z.className = "zoomhint"; z.textContent = "⤢"; b.appendChild(z); }
     b.setAttribute("aria-label", "Picture " + (opts.n + 1));
   } else {
-    const w = WORDS[card.w]; b.append(w[0]);
+    const w = WORDS[card.w];
+    if (color === "a" && (opts.open || opts.key)) { const s = document.createElement("span"); s.className = "skull"; s.textContent = "☠"; s.setAttribute("aria-hidden", "true"); b.appendChild(s); }
+    b.append(w[0]);
     if (w[0].length > 5) b.classList.add(w[0].length > 9 ? "longest" : w[0].length > 6 ? "longer" : "long");   // long words get a smaller size so they fit
     if (opts.zh) { const z = document.createElement("span"); z.className = "zh"; z.textContent = w[1]; b.appendChild(z); }   // pinyin shows in the big view
     b.setAttribute("aria-label", w[0]);
@@ -361,10 +381,13 @@ function openZoom(i) {
 }
 $("zGo").onclick = () => { show("zoom", false); reveal(zoomFor); };
 $("zBack").onclick = () => show("zoom", false);
+$("menuBtn").onclick = () => { const on = document.body.classList.toggle("menu-open"); $("menuBtn").textContent = on ? "✕ Close menu" : "☰ Menu"; if (on) scrollTo(0, 0); };
 document.addEventListener("keydown", e => { if (e.key === "Escape") show("zoom", false); });
 
 function hRender() {
   const one = hs.teams === "one", zh = hs.lang === "zh";
+  document.body.classList.add("playing");   // hides the title, How to play and All games (Menu brings them back)
+  document.body.classList.toggle("keyphoto", hs.keyStep === "show");
   show("keyStepRow", !!hs.keyStep);
   $("keyStep").textContent = hs.keyStep === "eyes" ? "Everyone but the spymasters: eyes closed. Show the key" : "Photo taken: hide the key";
   show("roomBox", hs.keyOn === "phone");
@@ -377,6 +400,7 @@ function hRender() {
   const board = $("board"); board.innerHTML = "";
   board.classList.toggle("pics", hs.kind === "pictures");
   board.classList.toggle("key", keyShown);   // key colors show only with the key class
+  board.classList.toggle("fresh", !hs.open.some(Boolean));   // TV zoom on pictures until the first card is picked
   hs.cards.forEach((c, i) => {
     const pics = hs.kind === "pictures";
     const opts = keyShown ? { key: true, done: hs.open[i], zh, n: i, onClick: pics ? () => openZoom(i) : null }
@@ -390,11 +414,24 @@ function hRender() {
   $("keyHere").textContent = keyShown ? "Hide the key" : hs.keyOn === "phone" ? "No phone? Show the key here" : "Show the key again";
   $("newGame").textContent = hs.phase === "over" ? "Play again" : "New game";
   $("netStatus").textContent = conns.size ? "Key phone connected." : $("netStatus").textContent;
+  fitBoard();
   if ((window.FGN_DEVICE || "phone") !== "phone") {   // TV remote: the cards are rebuilt, so keep focus on a card or button
     const a = document.activeElement;
     if (!a || a === document.body || a.offsetParent === null) { const f = board.querySelector("button") || $("newGame"); if (f && $("zoom").classList.contains("hide")) f.focus(); }
   }
 }
+
+// Laptop and TV: make the picture grid small enough that the board and its buttons fit on the screen, with no scrolling.
+function fitBoard() {
+  const g = $("board");
+  if ((window.FGN_DEVICE || "phone") === "phone" || !g.classList.contains("pics") || $("hostView").classList.contains("hide")) { g.style.maxWidth = ""; return; }
+  g.style.maxWidth = "";
+  const r = g.getBoundingClientRect(); if (!r.height || !g.offsetWidth) return;
+  const below = Math.max(0, document.documentElement.scrollHeight - (r.bottom + scrollY));   // the buttons under the grid
+  const room = innerHeight - (r.top + scrollY) - below - 8;
+  if (r.height > room && room > 100) g.style.maxWidth = Math.floor(g.offsetWidth * room / r.height) + "px";
+}
+addEventListener("resize", () => { if (hs) fitBoard(); });
 
 /* =========================== PHONE (spymaster key) =========================== */
 let ppeer = null, pconn = null, kst = null, retryT = null, stopped = false, joinedOnce = false, hidden = false;
@@ -429,6 +466,7 @@ function connectBoard(code) {
 }
 function kRender() {
   const st = kst, one = st.teams === "one", zh = st.lang === "zh";
+  document.body.classList.add("playing");
   show("joinForm", false); show("keyView", true);
   $("kR").textContent = (one ? "Left: " : "Red ") + st.r;   // in One team mode the team is red
   $("kB").textContent = "Blue " + st.b; show("kB", !one);

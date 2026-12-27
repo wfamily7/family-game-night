@@ -259,7 +259,7 @@ html[data-device="tv"] .tv-side > details[open] { max-height: calc(var(--vh100, 
 .fgn-score b { color: var(--accent); font-size: 26px; }
 /* During a turn, show only what the turn needs: the timer, the word and the action buttons, all on one screen.
    Games add class "turn-only" to things that only matter between turns (round, totals, skips). */
-body.in-turn .turn-only { display: none !important; }
+body.in-turn:not(.menu-open) .turn-only { display: none !important; }
 /* No score, just for fun (see FGN.keepScore in tv.js): hide scores and points. */
 html.fgn-noscore [data-score] { display: none !important; }
 

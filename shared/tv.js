@@ -245,7 +245,8 @@
     if (device === "phone" && document.body.dataset.game) {
       const menu = document.createElement("button");
       menu.type = "button"; menu.id = "fgnMenu"; menu.textContent = "☰ Menu";
-      menu.onclick = () => { document.body.classList.toggle("menu-open"); menu.textContent = document.body.classList.contains("menu-open") ? "✕ Close menu" : "☰ Menu"; };
+      // Opening the menu pauses the clock first (same as closing the screen), so settings and How to play can be used.
+      menu.onclick = () => { const opening = !document.body.classList.contains("menu-open"); if (opening) runClose(); document.body.classList.toggle("menu-open", opening); menu.textContent = document.body.classList.contains("menu-open") ? "✕ Close menu" : "☰ Menu"; };
       document.body.appendChild(menu);
       // Games with a clock (#time): while it is counting down, mark the page "fgn-play".
       // When it stops (pause, time up, end of turn), the mark comes off and everything shows again.
