@@ -43,6 +43,11 @@
   html[data-device="tv"] #hCards, html[data-device="desktop"] #hCards { grid-template-columns:repeat(auto-fit, minmax(120px, 180px)); justify-content:center; }
   /* Phone: three small cards per row. Tap one to see it big. */
   #pCards { grid-template-columns:repeat(3, 1fr); gap:10px; }
+  /* One phone, passed around: the hand of the player holding it. */
+  html[data-device="phone"] #passCards { grid-template-columns:repeat(3, 1fr); gap:10px; }
+  html:not([data-device="phone"]) #passCards { grid-template-columns:repeat(auto-fit, minmax(120px, 170px)); justify-content:center; }
+  #passNames input { margin-bottom:8px; }
+  #passBox .say { color:var(--accent); }
   /* Laptop and TV, once the game has started: all cards in one row, tighter text, and the main button stays at the bottom of the screen. */
   html:not([data-device="phone"]) #hostView.playing > .box { padding:8px 14px; margin:6px 0; }
   html:not([data-device="phone"]) #hostView.playing .say { font-size:26px; line-height:1.2; margin:2px 0; }
@@ -117,6 +122,7 @@
 
   <details class="how turn-only"><summary>How to play</summary><p class="inspired" style="margin:4px 0 6px;font-style:italic;color:var(--muted)">Inspired by the game Dixit.</p><ol>
       <li>The laptop or TV shows the game for everyone. On it, tap <b>Start a game here</b>. Everyone else taps <b>Join with my phone</b>, then scans the square code. Each phone holds a secret hand of picture cards. 3 to 8 players.</li>
+      <li><b>Only 1 phone?</b> Tap <b>Play with 1 phone</b> and type everyone's names. Pass the phone around. When the phone says your name, take it and look. Everyone else looks away.</li>
       <li>One player is the <b>storyteller</b>. They pick one card from their hand and say a clue out loud: a word, a sentence, a song or even a sound.</li>
       <li>Everyone else picks the card from their own hand that best fits the clue. With 3 players, each picks two.</li>
       <li>The cards are mixed and shown on the big screen with numbers. Everyone except the storyteller votes on their phone for the storyteller's card. You can't vote for your own card.</li>
@@ -137,7 +143,8 @@
   <div id="start">
     <div class="row"><button class="big" id="asHost">Start a game here</button></div>
     <div class="row"><button class="big" id="asPlayer" style="background:var(--btn);color:var(--text);box-shadow:var(--press)">Join with my phone</button></div>
-    <p class="stats">Best with a laptop or TV for the big pictures, and one phone per player.</p>
+    <div class="row"><button class="big" id="asPass" style="background:var(--btn);color:var(--text);box-shadow:var(--press)">Play with 1 phone (pass it around)</button></div>
+    <p class="stats">Best with a laptop or TV for the big pictures, and one phone per player. Or pass one phone or laptop around.</p>
   </div>
 
   <!-- board: settings -->
@@ -146,6 +153,17 @@
     <div class="row" id="goals"></div>
     <p class="stats" id="cardCount">Looking for picture cards…</p>
     <button class="big" id="create">Create room</button>
+  </div>
+
+  <!-- one phone: names -->
+  <div id="passSetup" class="box hide">
+    <h2>Players (3 to 8)</h2>
+    <div id="passNames"></div>
+    <h2>Points to win</h2>
+    <div class="row" id="passGoals"></div>
+    <p class="stats" id="passCount">Looking for picture cards…</p>
+    <button class="big" id="passGo">Start game</button>
+    <div class="stats" id="passErr"></div>
   </div>
 
   <!-- board -->
@@ -160,6 +178,7 @@
       <div class="msg" id="hMsg"></div>
       <div class="cards" id="hCards"></div>
     </div>
+    <div class="box hide" id="passBox"><div class="say" id="passSay"></div><div class="row" id="passBtnRow"><button class="big" id="passBtn"></button></div><div class="stats" id="passHint"></div><div class="cards" id="passCards"></div></div>
     <div class="row" id="nextRow"><button class="big" id="hNext">Start game</button></div>
     <div class="row hide" id="skipRow" data-tv="side"><button id="hSkip">Go on without the missing players</button></div>
     <div class="box turn-only tv-keep" data-tv="side"><h2>Points</h2><div id="hScores"></div></div>
@@ -414,7 +433,7 @@ $("hNext").onclick = () => {
     if (hs.cards < needCards(hs.players.length)) { $("hSay").textContent = "This needs at least " + needCards(hs.players.length) + " picture cards for " + hs.players.length + " players. Add more pictures, or play with fewer people."; return; }
     hs.teller = hs.first == null || hs.first < 0 ? Math.floor(Math.random() * hs.players.length) : hs.first; startRound();
     document.querySelector(".joinqr")?.setOff?.(true);   // hide the join QR once play starts; its button shows it again
-  } else if (hs.phase === "reveal") { hs.teller = (hs.teller + 1) % hs.players.length; startRound(); }
+  } else if (hs.phase === "reveal") { hs.teller = (hs.teller + 1) % hs.players.length; passOpen = false; startRound(); }
   else if (hs.phase === "over") { newGame(); return; }
   else return;
   hSave(); hRender(); sendAll();
@@ -437,6 +456,7 @@ function newGame() {
   // Every card back in the pile once: table cards may already be in the discard pile.
   hs.deck = dealOrder([...new Set(hs.deck.concat(hs.discard).filter(Boolean))]); hs.discard = []; hs.picks = {};
   hs.winner = ""; hs.winners = 0; hs.phase = "lobby"; hs.table = []; hs.clue = ""; hs.story = null; hs.last = {};
+  if (hs.mode === "pass") { hs.teller = Math.floor(Math.random() * hs.players.length); passOpen = false; startRound(); }   // one phone: no lobby, the next game starts right away
   hSave(); hRender(); sendAll();
 }
 // Points list, highest first, "12 / 30  (+3)" (shared FGN.scoreList).
@@ -450,13 +470,13 @@ function tvHow() {   // TV only: How to play sits open on the left in the lobby
   if (h.parentElement !== pl) { pl.insertBefore(h, $("nextRow").nextSibling); h.open = true; }
 }
 function hRender() {
-  const ph = hs.phase, t = ph === "lobby" ? "" : teller();
+  const ph = hs.phase, t = ph === "lobby" ? "" : teller(), pass = hs.mode === "pass";
   $("hostView").classList.toggle("playing", ph !== "lobby");
   document.body.classList.toggle("in-turn", ["tell", "pick", "vote"].includes(ph));   // hides the turn-only extras so the cards and buttons fit
   $("hostView").classList.toggle("late", ph === "vote" || ph === "reveal" || ph === "over");
-  show("roomBox", ph === "lobby");   // after the start, the big code box gives its space to the cards
-  $("codeLine").textContent = ph === "lobby" ? "" : "Room code " + hs.code + " (to join again)";
-  show("starterBox", ph === "lobby" && hs.players.length >= 3);
+  show("roomBox", ph === "lobby" && !pass);   // after the start, the big code box gives its space to the cards
+  $("codeLine").textContent = ph === "lobby" || pass ? "" : "Room code " + hs.code + " (to join again)";
+  show("starterBox", ph === "lobby" && hs.players.length >= 3 && !pass);
   if (ph === "lobby" && hs.players.length >= 3) group("starter", [[-1, "Random"], ...hs.players.map((p, i) => [i, p])], hs.first == null ? -1 : hs.first, v => { hs.first = Number(v); hSave(); hRender(); });
   const say = {
     lobby: hs.players.length < 3 ? "Waiting for players to join… (3 to 8 players)" : "When everyone has joined, tap Start game.",
@@ -465,20 +485,21 @@ function hRender() {
     vote: "Which card is " + t + "'s? Vote on your phone. You can't vote for your own card.",
     reveal: "Here are the answers!", over: "🏆 " + hs.winner + (hs.winners > 1 ? " win!" : " wins!")
   }[ph];
-  $("hSay").textContent = say;
+  $("hSay").textContent = !pass ? say : { tell: t + " is the storyteller.", pick: "Everyone else picks a card that fits the clue" + (picksEach() === 2 ? " (two each)." : "."),
+    vote: "Everyone votes for " + t + "'s card." }[ph] || say;
   $("hClue").textContent = ph !== "lobby" && ph !== "tell" ? (hs.clue ? "“" + hs.clue + "”" : "") : "";
   const chips = $("hChips"); chips.innerHTML = "";
   hs.players.concat(hs.waiting).forEach(p => {
     const s = document.createElement("span");
     const online = !!(conns[p] && conns[p].open);
     const done = (ph === "tell" && p === t && hs.story) || (ph === "pick" && hs.picks[p]) || (ph === "vote" && p in hs.votes);
-    s.textContent = (online ? "" : "⚠ ") + p + (p === t ? " (storyteller)" : "") + (hs.waiting.includes(p) ? " (next round)" : "") + (done ? " ✓" : "");
+    s.textContent = (online || pass ? "" : "⚠ ") + p + (p === t ? " (storyteller)" : "") + (hs.waiting.includes(p) ? " (next round)" : "") + (done ? " ✓" : "");
     s.className = p === t ? "teller" : done ? "done" : "";
     chips.appendChild(s);
   });
   $("hMsg").textContent = ph === "reveal" || ph === "over" ? hs.msg : "";
   const box = $("hCards"); box.innerHTML = "";
-  if (ph === "vote") hs.table.forEach((c, i) => box.appendChild(cardEl(c.id, { num: i + 1, label: "Card " + (i + 1) })));
+  if (ph === "vote" && !(pass && passOpen)) hs.table.forEach((c, i) => box.appendChild(cardEl(c.id, { num: i + 1, label: "Card " + (i + 1) })));
   if (ph === "reveal" || ph === "over") hs.table.forEach((c, i) => {
     const vs = Object.keys(hs.votes).filter(v => hs.votes[v] === i);
     const story = c.owner === t;
@@ -488,7 +509,10 @@ function hRender() {
   const label = { lobby: "Start game", tell: "Waiting for the storyteller…", pick: "Waiting for cards…", vote: "Waiting for votes…", reveal: "Next round", over: "Play again" }[ph];
   $("hNext").textContent = label; $("hNext").disabled = !["lobby", "reveal", "over"].includes(ph) || (ph === "lobby" && hs.players.length < 3);
   tvHow();
-  show("skipRow", ph === "tell" || ph === "pick" || ph === "vote");
+  show("skipRow", !pass && (ph === "tell" || ph === "pick" || ph === "vote"));
+  show("nextRow", !pass || ["reveal", "over"].includes(ph));
+  if (pass) passRender(); else show("passBox", false);
+  document.body.classList.toggle("playing", pass && ["tell", "pick", "vote"].includes(ph));   // phone: hides the top bar and title during a turn (Menu brings them back)
   $("hSkip").textContent = ph === "tell" ? "Skip this storyteller" : "Go on without the missing players";
   scoreList($("hScores"), hs.scores, hs.players, hs.goal, ph === "reveal" || ph === "over" ? hs.last : null);
   $("hSample").textContent = hs.sample ? "Using sample cards. Put your pictures in the images folder as 001.jpg, 002.jpg … to use them." : hs.cards + " picture cards." + (hs.players.length >= 3 ? " " + handSize() + " cards in each hand." : "");
@@ -604,13 +628,105 @@ function pRender() {
 }
 $("join").onclick = joinGame;
 
+/* =========================== ONE PHONE (pass it around) =========================== */
+// Same rules and points as the room game. The phone (or laptop) asks for each player by name; that player looks, the others look away.
+let passOpen = false, passChosen = [];
+const SAMPLES = () => Array.from({ length: 84 }, (_, i) => "sample:" + (i + 1));
+function passSetup() {
+  const old = hLoad() || {};
+  const names = (old.mode === "pass" && old.players ? old.players : []).slice(0, 8);
+  const set = { goal: old.goal || 30 };
+  const box = $("passNames"); box.innerHTML = "";
+  for (let i = 0; i < 8; i++) {
+    const inp = document.createElement("input"); inp.maxLength = 20; inp.autocomplete = "off";
+    inp.placeholder = "Player " + (i + 1) + (i < 3 ? "" : " (if playing)"); inp.value = names[i] || ""; inp.setAttribute("aria-label", "Player " + (i + 1));
+    box.appendChild(inp);
+  }
+  const drawSet = () => group("passGoals", [[15, "15 (short)"], [20, "20"], [30, "30 (real game)"]], set.goal, v => { set.goal = v; drawSet(); });
+  drawSet();
+  show("start", false); show("passSetup", true); $("passErr").textContent = "";
+  $("passGo").disabled = true;
+  findCards().then(list => {
+    found = list;
+    $("passCount").textContent = list.length ? list.length + " picture cards found." : "No pictures in the images folder yet. The game will use numbered sample cards so you can try it.";
+    $("passGo").disabled = false;
+  });
+  $("passGo").onclick = () => {
+    const ps = [...box.querySelectorAll("input")].map(x => x.value.trim().slice(0, 20)).filter(Boolean);
+    if (ps.length < 3) { $("passErr").textContent = "Type at least 3 names."; return; }
+    if (new Set(ps).size !== ps.length) { $("passErr").textContent = "Each player needs a different name."; return; }
+    const ids = found && found.length ? found : SAMPLES();
+    if (ids.length < needCards(ps.length)) { $("passErr").textContent = "This needs at least " + needCards(ps.length) + " picture cards for " + ps.length + " players."; return; }
+    hs = { mode: "pass", code: "", goal: set.goal, cards: ids.length, sample: !(found && found.length), players: ps, waiting: [], scores: Object.fromEntries(ps.map(p => [p, 0])),
+           hands: {}, deck: dealOrder(ids), discard: [], teller: Math.floor(Math.random() * ps.length), phase: "lobby", clue: "", story: null,
+           picks: {}, table: [], votes: {}, last: {}, msg: "", winner: "" };
+    startRound(); hSave(); openPass();
+  };
+}
+function openPass() {
+  show("start", false); show("passSetup", false); show("hostView", true);
+  passOpen = false; passChosen = []; hRender();
+}
+// Who holds the phone next: the storyteller, then each player who still has to pick, then each player who still has to vote.
+function passActor() {
+  if (hs.phase === "tell") return hs.story ? null : teller();
+  if (hs.phase === "pick") return others().find(p => !hs.picks[p]) || null;
+  if (hs.phase === "vote") return voters().find(p => !(p in hs.votes)) || null;
+  return null;
+}
+function passDone(fn) { passOpen = false; passChosen = []; fn(); hSave(); hRender(); scrollTo(0, 0); }
+function passRender() {
+  const who = passActor(), ph = hs.phase, box = $("passCards"); box.innerHTML = "";
+  show("passBox", !!who);
+  if (!who) return;
+  if (!passOpen) {   // hand-off screen: nothing secret shows
+    $("passSay").textContent = "Pass the phone to " + who + ".";
+    $("passHint").textContent = ph === "vote" ? "Only " + who + " looks. Votes stay secret." : "Only " + who + " looks. Everyone else, look away.";
+    $("passBtn").textContent = "I'm " + who + ": show " + (ph === "vote" ? "the vote" : "my cards");
+    $("passBtn").onclick = () => { passOpen = true; passChosen = []; hRender(); };
+    show("passBtnRow", true);
+    return;
+  }
+  show("passBtnRow", false);
+  const hand = hs.hands[who] || [];
+  if (ph === "tell") {
+    $("passSay").textContent = who + ", you're the storyteller!";
+    $("passHint").textContent = "Tap a card to see it big. Choose one, then say your clue out loud.";
+    hand.forEach(id => box.appendChild(cardEl(id, { onClick: () => zoom(id, "Use this card", clue => passDone(() => tell(who, id, clue)), true) })));
+  } else if (ph === "pick") {
+    const need = picksEach();
+    $("passSay").textContent = who + ": " + (need === 2 ? "pick two cards that fit the clue." : "pick the card that best fits the clue.");
+    $("passHint").textContent = (need === 2 ? "Chosen " + passChosen.length + " of 2. " : "") + "Tap a card to see it big.";
+    hand.forEach(id => box.appendChild(cardEl(id, { cls: passChosen.includes(id) ? "chosen" : "", onClick: () => {
+      if (passChosen.includes(id)) { passChosen = passChosen.filter(x => x !== id); hRender(); return; }
+      zoom(id, need === 2 ? "Choose this card" : "Give this card", () => {
+        passChosen.push(id);
+        if (passChosen.length >= need) { const c = passChosen.slice(0, need); passDone(() => pick(who, c)); } else hRender();
+      });
+    } })));
+  } else if (ph === "vote") {
+    $("passSay").textContent = who + ": which card is " + teller() + "'s?";
+    $("passHint").textContent = "Tap a card to see it big, then vote. Your own card is dimmed.";
+    hs.table.forEach((c, i) => {
+      const mine = c.owner === who;
+      box.appendChild(cardEl(c.id, { num: i + 1, cls: mine ? "mine" : "", label: "Card " + (i + 1),
+        onClick: mine ? () => { $("passHint").textContent = "That's your card. Pick another one."; } : () => zoom(c.id, "Vote for card " + (i + 1), () => passDone(() => vote(who, i))) }));
+    });
+  }
+}
+$("asPass").onclick = () => {
+  const old = hLoad();
+  if (old && old.mode === "pass" && old.phase && old.phase !== "over" && !(window.FGN && FGN.stale)) backOrNew("You have a 1-phone game in progress.", "Go back to the game", "Start a new game", () => { hs = old; openPass(); }, passSetup);
+  else passSetup();
+};
+
 /* =========================== START =========================== */
 // Two clear buttons on the page instead of a pop-up where "Cancel" secretly means "new room".
 const backOrNew = FGN.backOrNew;   // shared/kit.js
 
 $("asHost").onclick = () => {
   const old = hLoad();
-  if (old && old.code && old.phase && old.phase !== "over" && !(window.FGN && FGN.stale)) backOrNew("You have a game in progress (room " + old.code + ").", "Go back to room " + old.code, "Make a new room", () => { hs = old; openRoom(); }, hostSetup);
+  if (old && old.code && old.mode !== "pass" && old.phase && old.phase !== "over" && !(window.FGN && FGN.stale)) backOrNew("You have a game in progress (room " + old.code + ").", "Go back to room " + old.code, "Make a new room", () => { hs = old; openRoom(); }, hostSetup);
   else hostSetup();
 };
 $("asPlayer").onclick = playerJoin;
